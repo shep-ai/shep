@@ -84,6 +84,9 @@ pub enum PollReply {
     Running {
         status: Option<AgentStatus>,
         screen: String,
+        /// Absent from holders older than it.
+        #[serde(default)]
+        titles: Vec<String>,
     },
     Exited {
         code: Option<i32>,

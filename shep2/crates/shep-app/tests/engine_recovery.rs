@@ -255,3 +255,23 @@ fn a_turn_marked_done_before_the_agent_starts_does_not_end_it() {
     assert_eq!(w.f.sessions.spawned().len(), 1);
     assert!(w.f.sessions.killed().is_empty(), "the old mark was cleared");
 }
+
+#[test]
+fn an_agent_whose_title_says_its_turn_is_over_is_stopped_and_its_work_goes_on() {
+    let w = World::started();
+    w.f.agents
+        .get(AgentKind::ClaudeCode)
+        .over_when_titled("ready");
+    let (coder, _) = w.session();
+    w.f.sessions.title(&coder, &["ready", "working"]);
+    w.engine.tick();
+    assert!(w.f.sessions.killed().is_empty(), "still working");
+
+    let wt = w.f.git.worktrees().last().cloned().unwrap();
+    w.f.git.touch(&wt);
+    w.f.sessions.title(&coder, &["ready", "working", "ready"]);
+    w.engine.tick();
+    assert_eq!(w.f.sessions.killed(), [coder]);
+    assert_eq!(w.f.git.pushes(), [BRANCH]);
+    assert!(w.kinds(1).contains(&EventKind::AgentFinished));
+}

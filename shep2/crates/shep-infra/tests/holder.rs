@@ -86,6 +86,24 @@ fn screen(state: &SessionState) -> &str {
 }
 
 #[test]
+fn the_titles_a_program_gives_its_terminal_are_kept_in_order() {
+    let h = holder();
+    let id = h.spawn(
+        "printf '\\033]0;Ready   \\007'; printf '\\033]2;Working\\033\\\\'; \
+         printf '\\033]0;Working\\007'; printf '\\033]0;Ready\\007'; echo shown; sleep 30",
+    );
+    let state = h.wait_for(&id, |s| screen(s).contains("shown"));
+    let SessionState::Running { titles, .. } = state else {
+        panic!("{state:?}");
+    };
+    assert_eq!(
+        titles,
+        ["Ready", "Working", "Ready"],
+        "padding trimmed, a repeat counted once"
+    );
+}
+
+#[test]
 fn a_session_reports_over_osc_and_shows_its_screen() {
     let h = holder();
     let id = h.spawn(
@@ -109,6 +127,7 @@ fn a_session_reports_over_osc_and_shows_its_screen() {
                 message: Some("Which?".into())
             }),
             screen: screen(&state).to_owned(),
+            titles: Vec::new(),
         }
     );
     assert!(

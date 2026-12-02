@@ -1,5 +1,6 @@
 //! What the mock model answers. A task prompt gets one shell command (Claude Code's `Bash`
-//! tool), chosen by what the prompt asks; the tool's result ends the turn with a short text.
+//! tool, Gemini CLI's `run_shell_command`), chosen by what the prompt asks; the tool's result
+//! ends the turn with a short text.
 //!
 //! | Prompt | Command |
 //! | ------ | ------- |
@@ -53,7 +54,11 @@ pub fn reply(request: &Value) -> Reply {
     if !has_tools || last["role"] != USER_ROLE || has_tool_result(last) {
         return Reply::Text(DONE.into());
     }
-    let prompt = text_of(last);
+    task(text_of(last))
+}
+
+/// The shell command for a task prompt, chosen by what it asks (the table above).
+pub fn task(prompt: String) -> Reply {
     let command = if prompt.contains(REVIEWER) {
         REVIEW
     } else if prompt.contains(CI_FIX) {
@@ -67,6 +72,11 @@ pub fn reply(request: &Value) -> Reply {
         prompt,
         command: command.into(),
     }
+}
+
+/// What ends every turn once its command ran.
+pub fn done() -> Reply {
+    Reply::Text(DONE.into())
 }
 
 fn has_tool_result(message: &Value) -> bool {

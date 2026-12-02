@@ -29,6 +29,14 @@ const CLAUDE_CODE_CHILD_MARKERS: [&str; 8] = [
     "CLAUDE_PID",
 ];
 
+/// Set by Gemini CLI for its shell commands; a Gemini that inherits them refuses to start its
+/// terminal UI.
+const GEMINI_CHILD_MARKERS: [&str; 3] = [
+    "GEMINI_CLI",
+    "GEMINI_CLI_IN_SHELL",
+    "GEMINI_CLI_NESTED_SESSION",
+];
+
 /// Every agent Shep knows, found on a search path (normally `PATH`).
 pub struct CliAgents {
     search_path: Arc<Vec<PathBuf>>,
@@ -87,7 +95,8 @@ impl CliAgent {
     fn child_markers(&self) -> &'static [&'static str] {
         match self.kind {
             AgentKind::ClaudeCode => &CLAUDE_CODE_CHILD_MARKERS,
-            AgentKind::Codex | AgentKind::Gemini => &[],
+            AgentKind::Gemini => &GEMINI_CHILD_MARKERS,
+            AgentKind::Codex => &[],
         }
     }
 
@@ -121,13 +130,7 @@ impl AgentProvider for CliAgent {
                 args.push(prompt);
                 args
             }
-            AgentKind::Gemini => {
-                let mut args = vec!["-p".into(), prompt, "-y".into()];
-                if r.resume {
-                    args.extend(["--resume".into(), "latest".into()]);
-                }
-                args
-            }
+            AgentKind::Gemini => gemini(r),
         };
         AgentCommand {
             program: self.program().into(),
@@ -138,6 +141,10 @@ impl AgentProvider for CliAgent {
 
     fn read_screen(&self, screen: &str) -> Option<AgentStatus> {
         self.manifest().read(screen)
+    }
+
+    fn turn_over(&self, titles: &[String]) -> bool {
+        self.manifest().turn_over(titles)
     }
 
     fn installed(&self) -> bool {
@@ -176,6 +183,27 @@ fn claude_code(r: &AgentRequest<'_>) -> Vec<String> {
         conversation_flag.into(),
         r.conversation.to_owned(),
         r.prompt.to_owned(),
+    ]
+}
+
+/// A new conversation in Gemini CLI's terminal UI, which says in its title when the turn is
+/// over. A resumed one in print mode: Gemini CLI 0.72 sends an `-i` prompt before it has loaded
+/// the conversation it resumes, so the turn would start without it. Gemini is told to trust the
+/// folder: in one it does not trust it turns `-y` off and stops to ask. Shep names the
+/// conversation, so a resume finds this task's own.
+fn gemini(r: &AgentRequest<'_>) -> Vec<String> {
+    let (prompt_flag, conversation_flag) = if r.resume {
+        ("-p", "--resume")
+    } else {
+        ("-i", "--session-id")
+    };
+    vec![
+        prompt_flag.into(),
+        r.prompt.to_owned(),
+        "-y".into(),
+        "--skip-trust".into(),
+        conversation_flag.into(),
+        r.conversation.to_owned(),
     ]
 }
 

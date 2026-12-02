@@ -106,7 +106,15 @@ impl AgentSessions for HolderSessions {
             },
         )?;
         Ok(match reply {
-            PollReply::Running { status, screen } => SessionState::Running { status, screen },
+            PollReply::Running {
+                status,
+                screen,
+                titles,
+            } => SessionState::Running {
+                status,
+                screen,
+                titles,
+            },
             PollReply::Exited {
                 code,
                 status,

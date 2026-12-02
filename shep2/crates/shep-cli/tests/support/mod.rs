@@ -1,6 +1,6 @@
 //! A sandbox for running the real `shep` binary: its own `SHEP_HOME`, a working directory that is
 //! not a git repository, a PATH holding only fake agents and `gh` plus the system tools, and
-//! none of the developer's `ANTHROPIC_*` / `CLAUDE*` variables.
+//! none of the developer's `ANTHROPIC_*` / `CLAUDE*` / `GEMINI_*` / `GOOGLE_*` variables.
 //! Nothing a test runs can reach this repository or a real agent.
 
 #![allow(dead_code)]
@@ -13,7 +13,7 @@ use assert_cmd::Command;
 
 const SYSTEM_PATH: &str = "/usr/bin:/bin";
 /// Inherited variables that could hand a test the developer's own agent login or settings.
-const PRIVATE_PREFIXES: [&str; 2] = ["ANTHROPIC_", "CLAUDE"];
+const PRIVATE_PREFIXES: [&str; 4] = ["ANTHROPIC_", "CLAUDE", "GEMINI_", "GOOGLE_"];
 pub const WAIT: Duration = Duration::from_secs(60);
 
 pub struct Home {
@@ -79,6 +79,48 @@ impl Home {
             c.env(key, value);
         }
         c
+    }
+
+    /// Puts `program` in the sandbox as a script that runs the real one from this process's
+    /// PATH, with that one's folder and `node`'s on PATH.
+    pub fn install_real(&self, program: &str, package: &str) {
+        let real = on_path(program).unwrap_or_else(|| {
+            panic!("install {package} (npm install -g {package}) to run this test")
+        });
+        let mut dirs = vec![real.parent().unwrap_or(Path::new("/")).to_path_buf()];
+        dirs.extend(on_path("node").and_then(|n| n.parent().map(Path::to_path_buf)));
+        let dirs: Vec<String> = dirs.iter().map(|d| d.display().to_string()).collect();
+        self.install(
+            program,
+            &format!(
+                "#!/bin/sh\nPATH=\"{}:$PATH\" exec \"{}\" \"$@\"\n",
+                dirs.join(":"),
+                real.display()
+            ),
+        );
+    }
+
+    /// Everything the agents' terminals showed, task by task (`tasks/<id>/agent-<ts>.log`).
+    pub fn agent_terminals(&self) -> Vec<String> {
+        let mut logs = Vec::new();
+        for task in std::fs::read_dir(self.file("tasks"))
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            for file in std::fs::read_dir(task.path())
+                .into_iter()
+                .flatten()
+                .flatten()
+            {
+                let path = file.path();
+                let is_log = path.extension().is_some_and(|e| e == "log");
+                if is_log && file.file_name().to_string_lossy().starts_with("agent-") {
+                    logs.push(String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned());
+                }
+            }
+        }
+        logs
     }
 
     pub fn set_env(&self, key: &str, value: &str) {
@@ -200,6 +242,14 @@ impl Drop for Home {
     }
 }
 
+/// The first `program` on this process's PATH.
+fn on_path(program: &str) -> Option<PathBuf> {
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .map(|dir| dir.join(program))
+        .find(|p| p.is_file())
+}
+
 pub fn alive(pid: &str) -> bool {
     std::process::Command::new("kill")
         .args(["-0", pid])
@@ -255,6 +305,27 @@ case "$1 $2" in
   "pr view") echo '{"comments":[]}';;
   "api user") echo "night-owl";;
   "pr edit"|"pr ready"|"pr merge"|"pr close") ;;
+  *) echo "fake gh: unexpected $*" >&2; exit 1;;
+esac
+"#;
+
+/// `gh`: issue #7, draft PR #12, and CI that fails `lint` once, then passes.
+pub const FAKE_GH_RED_ONCE: &str = r#"#!/bin/sh
+printf '%s' "$*" | tr '\n' ' ' >> "$FAKE_LOG/gh.calls"; echo >> "$FAKE_LOG/gh.calls"
+case "$1 $2" in
+  "issue view") echo '{"title":"Fix login redirect loop","body":"Users land on /login again.","url":"https://github.com/acme/app/issues/7","state":"OPEN"}';;
+  "pr view") echo '{"comments":[]}';;
+  "api user") echo "night-owl";;
+  "pr create") echo "https://github.com/acme/app/pull/12";;
+  "pr checks")
+    n=$(cat "$FAKE_LOG/checks" 2>/dev/null || echo 0); echo $((n + 1)) > "$FAKE_LOG/checks"
+    if [ "$n" = 0 ]; then
+      echo '[{"name":"lint","bucket":"fail","link":"https://github.com/acme/app/actions/runs/31/job/32"}]'
+    else
+      echo '[{"name":"lint","bucket":"pass","link":""}]'
+    fi;;
+  "run view") echo "session.ts:3 error: unused import";;
+  "pr edit"|"pr ready"|"pr merge") ;;
   *) echo "fake gh: unexpected $*" >&2; exit 1;;
 esac
 "#;

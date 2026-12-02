@@ -8,10 +8,10 @@
 
 mod support;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use shep_mock_model::MockModel;
-use support::{git, Home};
+use support::{git, Home, FAKE_GH_RED_ONCE};
 
 const BRANCH: &str = "shep/1-fix-login-redirect-loop";
 const NEEDS_CLAUDE: &str = "runs the real Claude Code CLI; needs `claude` on PATH";
@@ -28,50 +28,11 @@ const PARENT_CLAUDE_CODE: [(&str, &str); 5] = [
     ("CLAUDE_PID", "4242"),
 ];
 
-/// `gh`: issue #7, draft PR #12, and CI that fails `lint` once, then passes.
-const GH_RED_ONCE: &str = r#"#!/bin/sh
-printf '%s' "$*" | tr '\n' ' ' >> "$FAKE_LOG/gh.calls"; echo >> "$FAKE_LOG/gh.calls"
-case "$1 $2" in
-  "issue view") echo '{"title":"Fix login redirect loop","body":"Users land on /login again.","url":"https://github.com/acme/app/issues/7","state":"OPEN"}';;
-  "pr view") echo '{"comments":[]}';;
-  "api user") echo "night-owl";;
-  "pr create") echo "https://github.com/acme/app/pull/12";;
-  "pr checks")
-    n=$(cat "$FAKE_LOG/checks" 2>/dev/null || echo 0); echo $((n + 1)) > "$FAKE_LOG/checks"
-    if [ "$n" = 0 ]; then
-      echo '[{"name":"lint","bucket":"fail","link":"https://github.com/acme/app/actions/runs/31/job/32"}]'
-    else
-      echo '[{"name":"lint","bucket":"pass","link":""}]'
-    fi;;
-  "run view") echo "session.ts:3 error: unused import";;
-  "pr edit"|"pr ready"|"pr merge") ;;
-  *) echo "fake gh: unexpected $*" >&2; exit 1;;
-esac
-"#;
-
-/// The real `claude` on this process's PATH.
-fn real_claude() -> PathBuf {
-    let path = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&path)
-        .map(|dir| dir.join("claude"))
-        .find(|p| p.is_file())
-        .expect("install Claude Code (npm install -g @anthropic-ai/claude-code) to run this test")
-}
-
 /// Puts a `claude` in the sandbox that runs the real one, with its own folder (and so `node`)
 /// on PATH, and points it at the mock model with a config home of its own: that of a person
 /// who already uses Claude Code in `repo` (set up, the API key approved, the folder trusted).
 fn use_real_claude(home: &Home, model: &MockModel, repo: &Path) {
-    let claude = real_claude();
-    let dir = claude.parent().unwrap_or(Path::new("/"));
-    home.install(
-        "claude",
-        &format!(
-            "#!/bin/sh\nPATH=\"{}:$PATH\" exec \"{}\" \"$@\"\n",
-            dir.display(),
-            claude.display()
-        ),
-    );
+    home.install_real("claude", "@anthropic-ai/claude-code");
     let config = home.dir.path().join("claude-home");
     std::fs::create_dir_all(&config).unwrap();
     // Task worktrees are checkouts of `repo`, so Claude Code trusts them as it trusts `repo`.
@@ -118,29 +79,6 @@ fn conversations(home: &Home) -> Vec<(String, String)> {
     found
 }
 
-/// Everything the agents' terminals showed, task by task (`tasks/<id>/agent-<ts>.log`).
-fn agent_terminals(home: &Home) -> Vec<String> {
-    let mut logs = Vec::new();
-    for task in std::fs::read_dir(home.file("tasks"))
-        .into_iter()
-        .flatten()
-        .flatten()
-    {
-        for file in std::fs::read_dir(task.path())
-            .into_iter()
-            .flatten()
-            .flatten()
-        {
-            let path = file.path();
-            let is_log = path.extension().is_some_and(|e| e == "log");
-            if is_log && file.file_name().to_string_lossy().starts_with("agent-") {
-                logs.push(String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned());
-            }
-        }
-    }
-    logs
-}
-
 #[test]
 #[ignore = "runs the real Claude Code CLI; needs `claude` on PATH"]
 fn claude_code_carries_a_task_through_a_ci_fix_to_a_ready_pr() {
@@ -149,7 +87,7 @@ fn claude_code_carries_a_task_through_a_ci_fix_to_a_ready_pr() {
     let home = Home::new();
     let (origin, checkout) = home.repos();
     use_real_claude(&home, &model, &checkout);
-    home.install("gh", GH_RED_ONCE);
+    home.install("gh", FAKE_GH_RED_ONCE);
     // Shep started by a person's own Claude Code (its Bash tool runs `shep go`): every command
     // it runs carries these, and a Claude Code that inherits them saves no conversation.
     for (key, value) in PARENT_CLAUDE_CODE {
@@ -173,7 +111,7 @@ fn claude_code_carries_a_task_through_a_ci_fix_to_a_ready_pr() {
 
     // The coder ran in Claude Code's terminal UI, which shows each command as it runs (print
     // mode shows only the last words, at the end), so the split view had something to show.
-    let terminals = agent_terminals(&home);
+    let terminals = home.agent_terminals();
     assert!(
         terminals.iter().any(|t| t.contains("MOCK_CHANGE.md")),
         "no agent terminal showed the coder's command: {terminals:#?}"
@@ -244,7 +182,7 @@ fn a_question_from_claude_code_waits_for_the_answer() {
     let home = Home::new();
     let (_origin, checkout) = home.repos();
     use_real_claude(&home, &model, &checkout);
-    home.install("gh", GH_RED_ONCE);
+    home.install("gh", FAKE_GH_RED_ONCE);
 
     home.shep_in(&checkout)
         .args(["add", "Store uploads [mock:ask]"])

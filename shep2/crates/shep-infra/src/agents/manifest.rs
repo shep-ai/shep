@@ -19,6 +19,9 @@ pub struct Manifest {
     pub limit: &'static [&'static str],
     pub blocked: &'static [&'static str],
     pub working: &'static [&'static str],
+    /// How the terminal's title starts while the agent waits for its next message, for an agent
+    /// that keeps its title up to date.
+    pub ready_title: Option<&'static str>,
 }
 
 pub static CLAUDE_CODE: Manifest = Manifest {
@@ -33,6 +36,7 @@ pub static CLAUDE_CODE: Manifest = Manifest {
         "enter to confirm",
     ],
     working: &["esc to interrupt"],
+    ready_title: None,
 };
 
 pub static CODEX: Manifest = Manifest {
@@ -43,6 +47,7 @@ pub static CODEX: Manifest = Manifest {
         "do you trust the contents of this directory?",
     ],
     working: &["esc to interrupt"],
+    ready_title: None,
 };
 
 pub static GEMINI: Manifest = Manifest {
@@ -56,9 +61,21 @@ pub static GEMINI: Manifest = Manifest {
         "waiting for user confirmation",
     ],
     working: &["esc to cancel"],
+    // Gemini CLI's dynamic window title (on unless `ui.dynamicWindowTitle` is off).
+    ready_title: Some("\u{25c7}  Ready"),
 };
 
 impl Manifest {
+    /// The title is back to ready after the agent worked: before the prompt is sent the title
+    /// is already ready, so a ready title alone does not count.
+    pub fn turn_over(&self, titles: &[String]) -> bool {
+        let Some(ready) = self.ready_title else {
+            return false;
+        };
+        let is_ready = |t: &String| t.starts_with(ready);
+        titles.last().is_some_and(is_ready) && titles.iter().any(|t| !is_ready(t))
+    }
+
     pub fn read(&self, screen: &str) -> Option<AgentStatus> {
         let text = screen.to_lowercase().replace('\u{2019}', "'");
         let limit_area = last_lines(&text, LIMIT_LINES);

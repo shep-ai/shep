@@ -1,8 +1,10 @@
-//! A scripted stand-in for the Anthropic Messages API. Point the real Claude Code CLI at it
-//! (`ANTHROPIC_BASE_URL`, any `ANTHROPIC_API_KEY`) and it runs a whole task with no key and no
-//! cost: Shep's prompts, the PTY, sessions, resume and exit codes are all real; only the model
-//! is not. See [`script`] for what it answers.
+//! A scripted stand-in for the Anthropic Messages API and the Gemini API. Point the real Claude
+//! Code CLI at it (`ANTHROPIC_BASE_URL`, any `ANTHROPIC_API_KEY`), or the real Gemini CLI
+//! (`GOOGLE_GEMINI_BASE_URL`, any `GEMINI_API_KEY`), and it runs a whole task with no key and
+//! no cost: Shep's prompts, the PTY, sessions, resume and exit codes are all real; only the
+//! model is not. See [`script`] for what it answers.
 
+mod gemini;
 mod http;
 pub mod script;
 
@@ -13,6 +15,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use serde_json::Value;
 
 use script::Reply;
+
+/// A Gemini API call that is not a turn (`…:generateContent`).
+const GEMINI_HELPER: &str = ":generateContent";
 
 /// When set, every request is appended to this file, one JSON object per line.
 pub const LOG_ENV: &str = "SHEP_MOCK_MODEL_LOG";
@@ -79,17 +84,34 @@ fn answer(mut stream: TcpStream, prompts: &Mutex<Vec<String>>) -> std::io::Resul
         let entry = serde_json::json!({ "line": line, "bytes": body.len(), "request": request });
         writeln!(file, "{entry}")?;
     }
-    let reply = script::reply(&request);
-    if let Reply::Command { prompt, .. } = &reply {
-        prompts
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(prompt.clone());
+    if line.contains(gemini::TURN) {
+        let reply = gemini::reply(&request);
+        record(&reply, prompts);
+        stream.write_all(http::STREAM_HEADER.as_bytes())?;
+        write!(stream, "data: {}\r\n\r\n", gemini::turn_chunk(&reply))?;
+        return stream.flush();
     }
+    if line.contains(GEMINI_HELPER) {
+        let body = gemini::helper_answer().to_string();
+        write!(stream, "{}{}\r\n\r\n{body}", http::JSON_HEADER, body.len())?;
+        return stream.flush();
+    }
+    let reply = script::reply(&request);
+    record(&reply, prompts);
     let model = request["model"].as_str().unwrap_or("mock");
     stream.write_all(http::STREAM_HEADER.as_bytes())?;
     for (event, data) in script::events(&reply, model) {
         write!(stream, "event: {event}\ndata: {data}\n\n")?;
     }
     stream.flush()
+}
+
+/// Keeps a task prompt for [`MockModel::prompts`].
+fn record(reply: &Reply, prompts: &Mutex<Vec<String>>) {
+    if let Reply::Command { prompt, .. } = reply {
+        prompts
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(prompt.clone());
+    }
 }

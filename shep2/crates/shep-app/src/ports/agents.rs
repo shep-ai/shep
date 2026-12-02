@@ -32,12 +32,16 @@ pub struct AgentCommand {
 /// not report its status itself.
 ///
 /// An agent that stays open after its turn (an interactive terminal UI, so a person can watch
-/// and type) must create the file named in `SHEP_TURN_DONE_FILE` when the turn ends; Shep then
-/// stops it. An agent that exits when done needs nothing more.
+/// and type) must say when the turn ends: by creating the file named in `SHEP_TURN_DONE_FILE`,
+/// or in its terminal's title ([`AgentProvider::turn_over`]). Shep then stops it. An agent that
+/// exits when done needs nothing more.
 pub trait AgentProvider: Send + Sync {
     fn command(&self, request: &AgentRequest<'_>) -> AgentCommand;
     /// The status the screen shows, if it shows one (the fallback to OSC 7501).
     fn read_screen(&self, screen: &str) -> Option<AgentStatus>;
+    /// Whether the terminal's titles (oldest first) show that the agent's turn is over, for an
+    /// agent that stays open after it and says so in its title.
+    fn turn_over(&self, titles: &[String]) -> bool;
     /// Whether the CLI is installed.
     fn installed(&self) -> bool;
     /// The command that installs it, for a person to run.
@@ -72,6 +76,9 @@ pub enum SessionState {
         status: Option<AgentStatus>,
         /// The visible screen, for reading when the agent reports nothing.
         screen: String,
+        /// The titles the agent gave its terminal, oldest first, a repeat counted once; only
+        /// the latest few are kept.
+        titles: Vec<String>,
     },
     Exited {
         code: Option<i32>,

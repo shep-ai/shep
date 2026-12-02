@@ -70,7 +70,7 @@ with Shep 1's pnpm workspace.
 | `shep-rpc` | Presentation | The daemon protocol: methods, server, `RemoteShep` client, OpenRPC schema |
 | `shep-infra` | Infrastructure | SQLite, git worktrees, `gh`, the PTY holder, agent CLIs, OSC 7501, keep-awake; later sources and keychain |
 | `shep-cli` | Presentation | The `shep` binary: the four commands, the daemon and the holder (`__daemon`, `__holder`, hidden) |
-| `shep-mock-model` | Test tooling | A scripted Anthropic Messages API for running the real Claude Code CLI without a key. Never shipped. |
+| `shep-mock-model` | Test tooling | A scripted Anthropic Messages API and Gemini API for running the real Claude Code and Gemini CLIs without a key. Never shipped. |
 
 Dependencies point inward, and the crate graph enforces it.
 
@@ -161,25 +161,37 @@ where it stopped. Agents run in the holder (`shep __holder`), a process of its o
 restart or upgrade does not stop them; status comes over OSC 7501 when the agent reports it,
 and from its screen otherwise.
 
-Claude Code runs as its own terminal UI in the worktree, so the split view shows it working and
-takes your keys. The task prompt is its first message; a `Stop` hook, added with `--settings`
-alongside your own settings, creates `$SHEP_TURN_DONE_FILE` when the turn ends, and Shep then
-stops it and goes on. Claude Code trusts a worktree as it trusts your repository, so run
-`claude` there once and accept "trust this folder" first; otherwise each task stops at that
-question until you answer it in the split view. The reviewer's folder is Shep's own, so the reviewer runs in print
-mode. Codex (`codex exec`) streams its output; Gemini still runs in print mode (`-p`). While anything works the machine is kept awake (`caffeinate`,
+Claude Code and Gemini CLI run as their own terminal UIs, so the split view shows them working
+and takes your keys; the task prompt is their first message.
+
+- **Claude Code**: a `Stop` hook, added with `--settings` alongside your own settings, creates
+  `$SHEP_TURN_DONE_FILE` when the turn ends, and Shep then stops it and goes on. Claude Code
+  trusts a worktree as it trusts your repository, so run `claude` there once and accept "trust
+  this folder" first; otherwise the task shows **Needs you** until you answer that question in
+  the split view. The reviewer's folder is Shep's own, so the reviewer runs in print mode.
+- **Gemini CLI**: its window title goes back to "◇ Ready" when the turn ends, and Shep then
+  stops it, so keep `ui.dynamicWindowTitle` on (the default). It runs with `--skip-trust`
+  (in a folder it does not trust, Gemini turns `-y` off) and in a conversation Shep names. A
+  resumed turn (a CI fix, your answer) runs in print mode: Gemini CLI 0.72 sends an `-i` prompt
+  before it has loaded the conversation it resumes.
+- **Codex** (`codex exec`) streams its output and exits when done.
+
+Shep clears what a running agent sets for its own commands (`CLAUDECODE`,
+`CLAUDE_CODE_CHILD_SESSION`, `GEMINI_CLI_IN_SHELL`, …), so `shep go` typed by your agent starts
+agents that keep their conversations. While anything works the machine is kept awake (`caffeinate`,
 `systemd-inhibit`).
 
 Verified end to end against a real git origin with a fake `gh`, two ways:
 
 - a fake agent script (`crates/shep-cli/tests/e2e.rs`, runs everywhere);
-- **the real Claude Code CLI against a mock model** (`crates/shep-cli/tests/real_claude.rs`):
-  Shep's prompts, the PTY, Claude Code's terminal UI and flags, its `Stop` hook, `--session-id`,
-  `--resume`, its tools and exit codes are all real; only the model is scripted. No API key, no cost. Opt-in locally (needs
-  `claude` on `PATH`), always on in CI:
+- **the real Claude Code and Gemini CLIs against a mock model** (`crates/shep-cli/tests/real_claude.rs`,
+  `real_gemini.rs`): Shep's prompts, the PTY, the agents' terminal UIs and flags, Claude Code's
+  `Stop` hook, Gemini's title, `--session-id`, `--resume`, their tools and exit codes are all
+  real; only the model is scripted. No API key, no cost. Opt-in locally (needs `claude` and
+  `gemini` on `PATH`), always on in CI:
 
   ```bash
-  cargo test -p shep-cli --test real_claude -- --include-ignored
+  cargo test -p shep-cli --test real_claude --test real_gemini -- --include-ignored
   ```
 
 Not yet run against GitHub or a real model.
@@ -210,12 +222,13 @@ The first task added from an agent makes the agent's working directory Shep's re
 
 ## Running Shep without an API key
 
-`shep-mock-model` stands in for the Anthropic Messages API, so a real night can be rehearsed on
-a throwaway repository with real `gh` and no model costs:
+`shep-mock-model` stands in for the Anthropic Messages API and the Gemini API, so a real night
+can be rehearsed on a throwaway repository with real `gh` and no model costs:
 
 ```bash
 cargo run -p shep-mock-model                     # serves http://127.0.0.1:8765
 export ANTHROPIC_BASE_URL=http://127.0.0.1:8765 ANTHROPIC_API_KEY=mock
+export GOOGLE_GEMINI_BASE_URL=http://127.0.0.1:8765 GEMINI_API_KEY=mock   # for `gemini`
 shep add "#1" && shep go                         # from inside the throwaway repository
 ```
 

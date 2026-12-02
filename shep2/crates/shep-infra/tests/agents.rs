@@ -125,6 +125,56 @@ fn claude_code_is_not_made_a_child_of_the_claude_code_that_started_shep() {
 }
 
 #[test]
+fn gemini_is_not_made_a_child_of_the_gemini_that_started_shep() {
+    let cleared = agents()
+        .provider(AgentKind::Gemini)
+        .command(&AgentRequest {
+            prompt: "Fix it",
+            conversation: CONVERSATION,
+            resume: false,
+            in_repository: true,
+        })
+        .clear_env;
+    for marker in [
+        "GEMINI_CLI",
+        "GEMINI_CLI_IN_SHELL",
+        "GEMINI_CLI_NESTED_SESSION",
+    ] {
+        assert!(
+            cleared.iter().any(|c| c == marker),
+            "{marker} in {cleared:?}"
+        );
+    }
+}
+
+fn turn_over(kind: AgentKind, titles: &[&str]) -> bool {
+    let titles: Vec<String> = titles.iter().map(|&t| t.to_owned()).collect();
+    agents().provider(kind).turn_over(&titles)
+}
+
+#[test]
+fn geminis_turn_is_over_when_its_title_is_back_to_ready() {
+    const READY: &str = "\u{25c7}  Ready (wt)";
+    const WORKING: &str = "\u{2726}  Working\u{2026} (wt)";
+    const SHELL: &str = "\u{23f2}  Working\u{2026} (wt)";
+    const ASKING: &str = "\u{270b}  Action Required (wt)";
+    use AgentKind::{ClaudeCode, Codex, Gemini};
+    assert!(!turn_over(Gemini, &[]));
+    assert!(
+        !turn_over(Gemini, &[READY]),
+        "ready before the prompt is sent"
+    );
+    assert!(!turn_over(Gemini, &[READY, WORKING]));
+    assert!(!turn_over(Gemini, &[READY, WORKING, ASKING]));
+    assert!(turn_over(Gemini, &[READY, WORKING, READY]));
+    assert!(turn_over(Gemini, &[READY, WORKING, SHELL, READY]));
+    assert!(turn_over(Gemini, &[WORKING, READY]));
+    for other in [ClaudeCode, Codex] {
+        assert!(!turn_over(other, &[READY, WORKING, READY]));
+    }
+}
+
+#[test]
 fn outside_the_repository_claude_code_runs_headless() {
     // The reviewer's folder is Shep's own: Claude Code would stop at its "trust this folder?"
     // prompt there, which print mode skips.
@@ -171,12 +221,31 @@ fn each_agent_runs_unattended_and_resumes_its_own_conversation() {
             command(AgentKind::Gemini, false, in_repository),
             (
                 "gemini".into(),
-                ["-p", "Fix it", "-y"].map(String::from).to_vec()
-            )
+                [
+                    "-i",
+                    "Fix it",
+                    "-y",
+                    "--skip-trust",
+                    "--session-id",
+                    CONVERSATION
+                ]
+                .map(String::from)
+                .to_vec()
+            ),
+            "Gemini's terminal UI, trusting the folder Shep runs it in"
         );
         assert_eq!(
             command(AgentKind::Gemini, true, in_repository).1,
-            ["-p", "Fix it", "-y", "--resume", "latest"].map(String::from)
+            [
+                "-p",
+                "Fix it",
+                "-y",
+                "--skip-trust",
+                "--resume",
+                CONVERSATION
+            ]
+            .map(String::from),
+            "a resumed turn in print mode, which loads the conversation before the prompt"
         );
     }
     assert_eq!(

@@ -38,13 +38,17 @@ impl Engine {
             .poll(&session)
             .map_err(|e| StepError::new("check on the agent", e))?;
         match state {
-            SessionState::Running { status, screen } => {
+            SessionState::Running {
+                status,
+                screen,
+                titles,
+            } => {
                 if let Some(resets) = usage_limit(status.clone(), &screen, provider.as_ref()) {
                     let _ = self.ports.sessions.kill(&session);
                     self.park(task, run, job, resets);
                     return Ok(Flow::Wait);
                 }
-                if !self.turn_done(task)? {
+                if !(provider.turn_over(&titles) || self.turn_done(task)?) {
                     return Ok(Flow::Wait);
                 }
                 // The agent stays open for a person to type to; its turn is over, so stop it

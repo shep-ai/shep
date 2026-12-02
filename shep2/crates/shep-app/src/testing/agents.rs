@@ -20,6 +20,7 @@ pub const FAKE_AGENT_PARENT: &str = "FAKE_AGENT_PARENT";
 pub struct FakeProvider {
     installed: AtomicBool,
     screen_rules: Mutex<Vec<(String, AgentStatus)>>,
+    over_title: Mutex<Option<String>>,
 }
 
 impl Default for FakeProvider {
@@ -27,6 +28,7 @@ impl Default for FakeProvider {
         Self {
             installed: AtomicBool::new(true),
             screen_rules: Mutex::default(),
+            over_title: Mutex::default(),
         }
     }
 }
@@ -37,6 +39,10 @@ impl FakeProvider {
     }
     pub fn on_screen(&self, text: &str, status: AgentStatus) {
         lock(&self.screen_rules).push((text.to_owned(), status));
+    }
+    /// The turn counts as over once this is the terminal's latest title.
+    pub fn over_when_titled(&self, title: &str) {
+        *lock(&self.over_title) = Some(title.to_owned());
     }
 }
 
@@ -64,6 +70,11 @@ impl AgentProvider for FakeProvider {
             .iter()
             .find(|(text, _)| screen.contains(text.as_str()))
             .map(|(_, status)| status.clone())
+    }
+    fn turn_over(&self, titles: &[String]) -> bool {
+        lock(&self.over_title)
+            .as_ref()
+            .is_some_and(|over| titles.last() == Some(over))
     }
     fn installed(&self) -> bool {
         self.installed.load(Ordering::SeqCst)
@@ -146,6 +157,18 @@ impl FakeSessions {
             SessionState::Running {
                 status,
                 screen: screen.to_owned(),
+                titles: Vec::new(),
+            },
+        );
+    }
+    /// The running session's terminal has had these titles, oldest first.
+    pub fn title(&self, id: &SessionId, titles: &[&str]) {
+        self.set(
+            id,
+            SessionState::Running {
+                status: None,
+                screen: String::new(),
+                titles: titles.iter().map(|&t| t.to_owned()).collect(),
             },
         );
     }
@@ -223,6 +246,7 @@ impl AgentSessions for FakeSessions {
             SessionState::Running {
                 status: None,
                 screen: String::new(),
+                titles: Vec::new(),
             },
         );
         Ok(id)
