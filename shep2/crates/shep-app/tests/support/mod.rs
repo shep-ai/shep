@@ -12,8 +12,8 @@ pub use shep_app::{
     AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE, AGENT_ENV_TURN_DONE_FILE,
 };
 pub use shep_domain::{
-    AgentKind, AgentStatus, CheckState, CiCheck, ClockTime, EventKind, ResetAt, ReviewAction,
-    SessionId, TaskId, TaskState,
+    AgentKind, AgentStatus, BlockKind, CheckState, CiCheck, ClockTime, EventKind, ResetAt,
+    ReviewAction, SessionId, TaskId, TaskState,
 };
 
 pub const REPO: &str = "/code/app";

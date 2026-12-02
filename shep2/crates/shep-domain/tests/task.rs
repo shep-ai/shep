@@ -62,6 +62,23 @@ fn asking_a_question_needs_you_and_answering_resumes_work() {
 }
 
 #[test]
+fn an_agent_that_carries_on_by_itself_takes_the_question_away() {
+    let mut t = queued();
+    t.move_to(TaskState::Working, UnixTime(200)).unwrap();
+    t.ask("The agent is waiting at its terminal", UnixTime(300))
+        .unwrap();
+    t.carry_on(UnixTime(400)).unwrap();
+    assert_eq!(t.state, TaskState::Working);
+    assert_eq!(t.question, None);
+    assert_eq!(t.note, None, "nobody said anything");
+    assert_eq!(t.updated_at, UnixTime(400));
+    assert!(
+        t.carry_on(UnixTime(500)).is_err(),
+        "only a task that needs you"
+    );
+}
+
+#[test]
 fn ready_work_is_merged_or_sent_back_with_a_note() {
     let mut t = queued();
     t.move_to(TaskState::Working, UnixTime(200)).unwrap();

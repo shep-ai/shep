@@ -14,6 +14,7 @@ mod publish;
 mod screenshots;
 mod sources;
 mod steps;
+mod terminal;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -142,6 +143,8 @@ impl Engine {
         if self.shep.shift_open() {
             let _ = self.shep.start_queued();
         }
+        let Ok(board) = self.shep.board() else { return };
+        self.watch_terminals(&board);
         let Ok(board) = self.shep.board() else { return };
         for task in &board.working {
             self.drive(task);

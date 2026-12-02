@@ -115,6 +115,10 @@ pub struct Run {
     pub not_before: Option<UnixTime>,
     /// The question the agent last asked, kept to remind it when the answer comes.
     pub asked: Option<String>,
+    /// What the running agent waits on at its terminal (a prompt on its screen): the task needs
+    /// you until it carries on, and an answer from the board is typed into it.
+    #[serde(default)]
+    pub at_terminal: Option<String>,
     /// When CI was last asked about.
     pub checked_at: Option<UnixTime>,
     /// The CI checks as last read.
@@ -140,6 +144,7 @@ impl Run {
             failures: 0,
             not_before: None,
             asked: None,
+            at_terminal: None,
             checked_at: None,
             checks: Vec::new(),
             review: None,

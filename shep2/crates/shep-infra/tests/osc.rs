@@ -49,7 +49,6 @@ fn clear_child_records_queries_and_bad_reports_are_handled() {
     assert_eq!(feed_all(&[b"\x1b]7501;state=clear\x07"]), [Report::Clear]);
     let ignored: &[&[u8]] = &[
         b"\x1b]7501;state=working:id=deploy/us-east\x07",
-        b"\x1b]7501;?\x07",
         b"\x1b]7501;state=sleeping\x07",
         b"\x1b]7501;app=x\x07",
         b"\x1b]7501;state=working:app=bad value\x07",
@@ -67,4 +66,11 @@ fn an_oversized_sequence_is_dropped_and_the_stream_recovers() {
     big.extend(std::iter::repeat_n(b'A', 5000));
     big.extend(b"\x07\x1b]7501;state=done\x07");
     assert_eq!(feed_all(&[&big]), [Report::Status(AgentStatus::Done)]);
+}
+
+#[test]
+fn a_program_asking_whether_the_terminal_speaks_the_protocol_is_heard() {
+    // Claude Code asks this at start and reports its status only when answered.
+    assert_eq!(feed_all(&[b"\x1b]7501;?\x1b\\"]), [Report::Query]);
+    assert_eq!(feed_all(&[b"\x1b]7501;?\x07"]), [Report::Query]);
 }

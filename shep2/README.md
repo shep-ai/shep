@@ -158,14 +158,19 @@ Without the file, the agent is asked to save screenshots itself.
 
 An agent that hits its usage limit is parked until the reset (read from its screen) and picks up
 where it stopped. Agents run in the holder (`shep __holder`), a process of its own, so a daemon
-restart or upgrade does not stop them; status comes over OSC 7501 when the agent reports it,
-and from its screen otherwise.
+restart or upgrade does not stop them; status comes over OSC 7501 when the agent reports it
+(the holder answers the protocol's `?`, which Claude Code asks before it reports), and from its
+screen otherwise. An agent that waits for you in its terminal (a folder to trust, a permission,
+a question on its screen) puts the task in **Needs you** with what it shows; answer in the split
+view and the task carries on. An answer given on the board is typed into the terminal,
+followed by Enter.
 
 Claude Code and Gemini CLI run as their own terminal UIs, so the split view shows them working
 and takes your keys; the task prompt is their first message.
 
-- **Claude Code**: a `Stop` hook, added with `--settings` alongside your own settings, creates
-  `$SHEP_TURN_DONE_FILE` when the turn ends, and Shep then stops it and goes on. Claude Code
+- **Claude Code**: it reports `done` over OSC 7501 when the turn ends, and for versions that do
+  not, a `Stop` hook added with `--settings` (alongside your own settings) creates
+  `$SHEP_TURN_DONE_FILE`; Shep then stops it and goes on. Claude Code
   trusts a worktree as it trusts your repository, so run `claude` there once and accept "trust
   this folder" first; otherwise the task shows **Needs you** until you answer that question in
   the split view. The reviewer's folder is Shep's own, so the reviewer runs in print mode.

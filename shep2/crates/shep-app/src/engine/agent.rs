@@ -48,7 +48,13 @@ impl Engine {
                     self.park(task, run, job, resets);
                     return Ok(Flow::Wait);
                 }
-                if !(provider.turn_over(&titles) || self.turn_done(task)?) {
+                // The turn is over when the agent says so over OSC 7501, in its title, or with
+                // the turn-done file.
+                let over = status == Some(AgentStatus::Done)
+                    || provider.turn_over(&titles)
+                    || self.turn_done(task)?;
+                if !over {
+                    self.waits_at_terminal(task, run, status, &screen, provider.as_ref());
                     return Ok(Flow::Wait);
                 }
                 // The agent stays open for a person to type to; its turn is over, so stop it
@@ -80,7 +86,7 @@ impl Engine {
         }
     }
 
-    fn provider(&self) -> Result<Arc<dyn AgentProvider>, StepError> {
+    pub(super) fn provider(&self) -> Result<Arc<dyn AgentProvider>, StepError> {
         let settings = self
             .ports
             .settings

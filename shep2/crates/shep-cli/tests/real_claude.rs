@@ -10,12 +10,25 @@ mod support;
 
 use std::path::Path;
 
+use std::time::Duration;
+
+use shep_app::ShepApi;
+use shep_domain::TaskId;
+use shep_infra::ShepHome;
 use shep_mock_model::MockModel;
+use shep_rpc::RemoteShep;
 use support::{git, Home, FAKE_GH_RED_ONCE};
 
 const BRANCH: &str = "shep/1-fix-login-redirect-loop";
 const NEEDS_CLAUDE: &str = "runs the real Claude Code CLI; needs `claude` on PATH";
 const MOCK_API_KEY: &str = "sk-ant-mock";
+const ARROW_DOWN: &[u8] = b"\x1b[B";
+/// Keys typed apart, as a person types them: a terminal UI may read an escape and the key
+/// right after it as one.
+const KEY_GAP: Duration = Duration::from_millis(300);
+/// How long a person takes to answer, and how often the answer is tried.
+const ANSWER_PAUSE: Duration = Duration::from_secs(3);
+const ANSWER_TRIES: usize = 5;
 /// What Claude Code 2.1 sets for the commands it runs.
 const PARENT_CLAUDE_CODE: [(&str, &str); 5] = [
     ("CLAUDECODE", "1"),
@@ -32,12 +45,18 @@ const PARENT_CLAUDE_CODE: [(&str, &str); 5] = [
 /// on PATH, and points it at the mock model with a config home of its own: that of a person
 /// who already uses Claude Code in `repo` (set up, the API key approved, the folder trusted).
 fn use_real_claude(home: &Home, model: &MockModel, repo: &Path) {
+    use_real_claude_trusting(home, model, Some(repo));
+}
+
+/// As [`use_real_claude`], with `trusted` the one folder the person trusted, if any.
+fn use_real_claude_trusting(home: &Home, model: &MockModel, trusted: Option<&Path>) {
     home.install_real("claude", "@anthropic-ai/claude-code");
     let config = home.dir.path().join("claude-home");
     std::fs::create_dir_all(&config).unwrap();
     // Task worktrees are checkouts of `repo`, so Claude Code trusts them as it trusts `repo`.
     let mut projects = serde_json::Map::new();
-    for path in [repo.to_path_buf(), repo.canonicalize().unwrap()] {
+    let trusted = trusted.map(|r| [r.to_path_buf(), r.canonicalize().unwrap()]);
+    for path in trusted.into_iter().flatten() {
         projects.insert(
             path.display().to_string(),
             serde_json::json!({ "hasTrustDialogAccepted": true }),
@@ -198,4 +217,49 @@ fn a_question_from_claude_code_waits_for_the_answer() {
         board.contains("Which bucket should this use, prod or staging?"),
         "{board}"
     );
+}
+
+#[test]
+#[ignore = "runs the real Claude Code CLI; needs `claude` on PATH"]
+fn claude_code_asking_to_trust_the_repository_needs_you_until_answered() {
+    let model = MockModel::start().unwrap();
+    let home = Home::new();
+    let (_origin, checkout) = home.repos();
+    use_real_claude_trusting(&home, &model, None);
+    home.install("gh", FAKE_GH_RED_ONCE);
+
+    home.shep_in(&checkout)
+        .args(["add", "#7"])
+        .assert()
+        .success();
+    home.shep()
+        .args(["config", "--agent", "claude-code"])
+        .assert()
+        .success();
+    home.shep().arg("go").assert().success();
+    let board = home.wait_for_board("Needs you (1)");
+    assert!(board.contains("waiting for you in its terminal"), "{board}");
+    assert!(
+        board.contains("trust"),
+        "Claude Code's own question: {board}"
+    );
+    assert!(model.prompts().is_empty(), "nothing ran before the answer");
+
+    // The person answers in the split view: down to "Yes, I trust", then Enter. Claude Code
+    // reads keys once it has finished starting, so the answer is tried until it takes.
+    let daemon = RemoteShep::connect(&ShepHome::new(home.shep_home()).daemon_socket()).unwrap();
+    for _ in 0..ANSWER_TRIES {
+        std::thread::sleep(ANSWER_PAUSE);
+        if !model.prompts().is_empty() {
+            break;
+        }
+        daemon.send_to_agent(TaskId(1), ARROW_DOWN).unwrap();
+        std::thread::sleep(KEY_GAP);
+        daemon.send_to_agent(TaskId(1), b"\r").unwrap();
+    }
+    home.wait_for("the agent to work", || {
+        (!model.prompts().is_empty()).then_some(())
+    });
+    let board = home.wait_for_board("Ready (1)");
+    assert!(!board.contains("waiting for you"), "{board}");
 }

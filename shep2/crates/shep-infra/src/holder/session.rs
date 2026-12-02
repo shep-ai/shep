@@ -12,7 +12,7 @@ use shep_domain::AgentStatus;
 use shep_jsonrpc::Peer;
 
 use super::protocol::{OutputParams, PollReply, SpawnParams, OUTPUT};
-use crate::osc::{OscScanner, Report};
+use crate::osc::{OscScanner, Report, QUERY_REPLY};
 
 const ROWS: u16 = 50;
 const COLS: u16 = 200;
@@ -142,11 +142,16 @@ impl Session {
             let _ = log.write_all(bytes);
             let mut inner = lock(&self.inner);
             inner.screen.process(bytes);
+            let mut asked = false;
             for report in inner.osc.feed(bytes) {
-                inner.status = match report {
-                    Report::Status(status) => Some(status),
-                    Report::Clear => None,
-                };
+                match report {
+                    Report::Status(status) => inner.status = Some(status),
+                    Report::Clear => inner.status = None,
+                    Report::Query => asked = true,
+                }
+            }
+            if asked {
+                let _ = self.write(QUERY_REPLY);
             }
             let output = OutputParams {
                 id: self.id.clone(),

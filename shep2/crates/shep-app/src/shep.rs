@@ -97,6 +97,11 @@ impl Shep {
         self.update(id, |task, now| task.ask(question, now))
     }
 
+    /// The agent the task waited on moved on by itself.
+    pub fn carry_on(&self, id: TaskId) -> Result<Task, AppError> {
+        self.update(id, Task::carry_on)
+    }
+
     /// The source gave the task a better title than the reference it was added with.
     pub fn retitle(&self, id: TaskId, title: &str) -> Result<Task, AppError> {
         self.update(id, |task, now| {

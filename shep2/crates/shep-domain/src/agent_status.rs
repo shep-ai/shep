@@ -27,6 +27,10 @@ impl AgentStatus {
     pub fn is_usage_limit(&self) -> bool {
         matches!(self, Self::UsageLimit { .. })
     }
+
+    pub fn is_blocked(&self) -> bool {
+        matches!(self, Self::Blocked { .. })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

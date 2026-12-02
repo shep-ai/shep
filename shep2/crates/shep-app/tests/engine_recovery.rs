@@ -275,3 +275,117 @@ fn an_agent_whose_title_says_its_turn_is_over_is_stopped_and_its_work_goes_on() 
     assert_eq!(w.f.git.pushes(), [BRANCH]);
     assert!(w.kinds(1).contains(&EventKind::AgentFinished));
 }
+
+/// Claude Code's "trust this folder?" question, as the screen shows it.
+const TRUST_SCREEN: &str = "Quick safety check: Is this a project you created or one you trust?\n\
+                            > 1. Yes, I trust this folder\n  2. No, exit\n\
+                            Enter to confirm · Esc to cancel";
+
+fn agent_asks_at_its_terminal(w: &World) -> SessionId {
+    w.f.agents.get(AgentKind::ClaudeCode).on_screen(
+        "Enter to confirm",
+        AgentStatus::Blocked {
+            kind: Some(BlockKind::Permission),
+            message: None,
+        },
+    );
+    let (coder, _) = w.session();
+    w.f.sessions.show(&coder, None, TRUST_SCREEN);
+    coder
+}
+
+fn asked(w: &World) -> usize {
+    w.kinds(1)
+        .iter()
+        .filter(|k| **k == EventKind::Asked)
+        .count()
+}
+
+#[test]
+fn an_agent_waiting_at_its_terminal_needs_you_until_it_carries_on() {
+    let w = World::started();
+    let coder = agent_asks_at_its_terminal(&w);
+    w.engine.tick();
+    let task = w.task(1);
+    assert_eq!(task.state, TaskState::NeedsYou);
+    let question = task.question.unwrap();
+    assert!(
+        question.contains("Is this a project you created"),
+        "{question}"
+    );
+    assert!(question.contains("split view"), "{question}");
+    assert!(w.f.sessions.killed().is_empty(), "the agent keeps waiting");
+
+    w.engine.tick();
+    assert_eq!(asked(&w), 1, "asked once");
+    assert_eq!(w.f.sessions.spawned().len(), 1);
+
+    // The person answered in the split view; the agent works on.
+    w.f.sessions
+        .show(&coder, None, "Working… (esc to interrupt)");
+    w.engine.tick();
+    let task = w.task(1);
+    assert_eq!(task.state, TaskState::Working);
+    assert_eq!(task.question, None);
+
+    let wt = w.f.git.worktrees().last().cloned().unwrap();
+    w.f.git.touch(&wt);
+    w.f.files.put(TURN_DONE, "");
+    w.engine.tick();
+    assert_eq!(w.f.git.pushes(), [BRANCH], "and its work goes out");
+}
+
+#[test]
+fn an_answer_from_the_board_is_typed_into_the_waiting_agent() {
+    let w = World::started();
+    let coder = agent_asks_at_its_terminal(&w);
+    w.engine.tick();
+    w.shep
+        .review(TaskId(1), ReviewAction::Answer { text: "1".into() })
+        .unwrap();
+    w.engine.tick();
+    assert_eq!(w.f.sessions.typed(&coder), b"1\r");
+    assert_eq!(w.f.sessions.spawned().len(), 1, "no second agent");
+
+    // Still on the same question after the keys: asked again.
+    w.engine.tick();
+    assert_eq!(w.state(1), TaskState::NeedsYou);
+    assert_eq!(asked(&w), 2);
+    assert_eq!(w.f.sessions.typed(&coder), b"1\r", "typed once");
+}
+
+#[test]
+fn a_question_reported_over_osc_says_what_the_agent_asks() {
+    let w = World::started();
+    let (coder, _) = w.session();
+    w.f.sessions.show(
+        &coder,
+        Some(AgentStatus::Blocked {
+            kind: Some(BlockKind::Question),
+            message: Some("Which bucket, prod or staging?".into()),
+        }),
+        "",
+    );
+    w.engine.tick();
+    let task = w.task(1);
+    assert_eq!(task.state, TaskState::NeedsYou);
+    assert!(task
+        .question
+        .unwrap()
+        .contains("Which bucket, prod or staging?"));
+}
+
+#[test]
+fn an_agent_reporting_done_over_osc_is_stopped_and_its_work_goes_on() {
+    let w = World::started();
+    let (coder, _) = w.session();
+    w.f.sessions.show(&coder, Some(AgentStatus::Working), "");
+    w.engine.tick();
+    assert!(w.f.sessions.killed().is_empty(), "still working");
+    let wt = w.f.git.worktrees().last().cloned().unwrap();
+    w.f.git.touch(&wt);
+    w.f.sessions.show(&coder, Some(AgentStatus::Done), "");
+    w.engine.tick();
+    assert_eq!(w.f.sessions.killed(), [coder]);
+    assert_eq!(w.f.git.pushes(), [BRANCH]);
+}

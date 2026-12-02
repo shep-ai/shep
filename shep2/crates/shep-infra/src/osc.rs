@@ -19,12 +19,19 @@ const PREFIX: &[u8] = b"7501;";
 const MAX_SEQUENCE: usize = 4096;
 const PAD: char = '=';
 
+/// The answer to [`Report::Query`]: this terminal reads the protocol.
+pub const QUERY_REPLY: &[u8] = b"\x1b]7501;?\x1b\\";
+const QUERY: &str = "?";
+
 /// What one report says.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Report {
     Status(AgentStatus),
     /// The program withdrew its status.
     Clear,
+    /// The program asks whether the terminal reads the protocol, and reports only if it does
+    /// (Claude Code does): answer with [`QUERY_REPLY`].
+    Query,
 }
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
@@ -94,6 +101,9 @@ fn allowed_value(v: &str) -> bool {
 
 /// Reads one report's body. Anything malformed drops the whole report, as the spec says.
 fn parse(body: &str) -> Option<Report> {
+    if body.starts_with(QUERY) {
+        return Some(Report::Query);
+    }
     let mut state = None;
     let mut kind = None;
     let mut message = None;

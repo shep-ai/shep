@@ -104,6 +104,21 @@ fn the_titles_a_program_gives_its_terminal_are_kept_in_order() {
 }
 
 #[test]
+fn a_program_asking_for_the_status_protocol_gets_an_answer() {
+    let h = holder();
+    let id = h.spawn(
+        "stty -icanon -echo min 1; printf '\\033]7501;?\\033\\\\'; \
+         reply=$(dd bs=1 count=10 2>/dev/null | od -An -c | tr -d ' \\n'); \
+         echo \"reply=$reply\"; sleep 30",
+    );
+    let state = h.wait_for(&id, |s| screen(s).contains("reply="));
+    assert!(
+        screen(&state).contains(r"reply=033]7501;?033\"),
+        "{state:?}"
+    );
+}
+
+#[test]
 fn a_session_reports_over_osc_and_shows_its_screen() {
     let h = holder();
     let id = h.spawn(
