@@ -87,6 +87,9 @@ fn answer(mut stream: TcpStream, prompts: &Mutex<Vec<String>>) -> std::io::Resul
     if line.contains(gemini::TURN) {
         let reply = gemini::reply(&request);
         record(&reply, prompts);
+        if matches!(reply, Reply::Fail { .. }) {
+            return refuse(&mut stream, &gemini::failure());
+        }
         stream.write_all(http::STREAM_HEADER.as_bytes())?;
         write!(stream, "data: {}\r\n\r\n", gemini::turn_chunk(&reply))?;
         return stream.flush();
@@ -98,6 +101,9 @@ fn answer(mut stream: TcpStream, prompts: &Mutex<Vec<String>>) -> std::io::Resul
     }
     let reply = script::reply(&request);
     record(&reply, prompts);
+    if matches!(reply, Reply::Fail { .. }) {
+        return refuse(&mut stream, &script::failure());
+    }
     let model = request["model"].as_str().unwrap_or("mock");
     stream.write_all(http::STREAM_HEADER.as_bytes())?;
     for (event, data) in script::events(&reply, model) {
@@ -106,9 +112,20 @@ fn answer(mut stream: TcpStream, prompts: &Mutex<Vec<String>>) -> std::io::Resul
     stream.flush()
 }
 
+fn refuse(stream: &mut TcpStream, body: &Value) -> std::io::Result<()> {
+    let body = body.to_string();
+    write!(
+        stream,
+        "{}{}\r\n\r\n{body}",
+        http::BAD_REQUEST_HEADER,
+        body.len()
+    )?;
+    stream.flush()
+}
+
 /// Keeps a task prompt for [`MockModel::prompts`].
 fn record(reply: &Reply, prompts: &Mutex<Vec<String>>) {
-    if let Reply::Command { prompt, .. } = reply {
+    if let Reply::Command { prompt, .. } | Reply::Fail { prompt } = reply {
         prompts
             .lock()
             .unwrap_or_else(PoisonError::into_inner)

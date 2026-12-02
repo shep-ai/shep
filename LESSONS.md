@@ -3601,3 +3601,23 @@ usage limit until the process exited. Unit tests checked the argv and passed. **
   end every Shep hook with `|| true`.
 - Interactive Claude Code asks before working in an untrusted folder (print mode skips it); a
   worktree inherits the trust of its repository, a folder Shep makes does not.
+
+## An interactive agent waits where a headless one exits — handle every way it can stop
+
+Moving Claude Code and Gemini CLI to their terminal UIs (spec of issue 959) changed what
+"stopped" looks like. An API error used to exit non-zero; now the UI reports `state=error`
+and waits, so a task would hang Working forever. A trust prompt waits too. A turn that failed
+before its first answer leaves no Gemini session, so `--resume <id>` fails on every retry and
+hides the real error. And `gemini -i … --resume` sends the prompt before the resumed history
+loads. **Rules:**
+
+- For each way the agent can stop (done, error, waiting for a person, usage limit, a
+  conversation that is gone), have a real-CLI test against the mock model (`[mock:fail]`,
+  an untrusted repository, …) and break the fix to see it fail.
+- Check that a resume carries the history (the mock's request), not only that it ran.
+- Answer what the agent asks the terminal: Claude Code sends `OSC 7501 ; ?` and reports its
+  own state only when the holder replies.
+- Commands run by an agent carry its markers (`CLAUDE_CODE_CHILD_SESSION`,
+  `GEMINI_CLI_IN_SHELL`); an agent that inherits them saves no conversation or refuses to start.
+- A scripted edit that slices between two markers must assert the slice is non-empty: an
+  empty `old` in `str.replace` inserts the new text between every character.

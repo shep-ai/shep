@@ -12,6 +12,8 @@ use crate::ports::{
 
 /// The fake agent's program name, so tests can tell its sessions apart.
 pub const FAKE_AGENT: &str = "fake-agent";
+/// What the fake agent says when the conversation to resume does not exist.
+pub const FAKE_CONVERSATION_LOST: &str = "No previous sessions found";
 /// What a running fake agent marks its commands with; cleared for the sessions Shep starts.
 pub const FAKE_AGENT_PARENT: &str = "FAKE_AGENT_PARENT";
 
@@ -70,6 +72,9 @@ impl AgentProvider for FakeProvider {
             .iter()
             .find(|(text, _)| screen.contains(text.as_str()))
             .map(|(_, status)| status.clone())
+    }
+    fn conversation_lost(&self, screen: &str) -> bool {
+        screen.contains(FAKE_CONVERSATION_LOST)
     }
     fn turn_over(&self, titles: &[String]) -> bool {
         lock(&self.over_title)

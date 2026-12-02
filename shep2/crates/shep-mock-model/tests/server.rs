@@ -154,3 +154,20 @@ fn the_prompt_is_the_persons_turn_even_with_system_notes_after_it() {
     assert!(command.contains("$SHEP_QUESTION_FILE"), "{command}");
     assert_eq!(model.prompts(), ["# Store uploads [mock:ask]"]);
 }
+
+#[test]
+fn a_prompt_asking_to_fail_gets_a_refused_request() {
+    let model = MockModel::start().unwrap();
+    let mut stream = TcpStream::connect(model.addr()).unwrap();
+    let body = request("Store uploads [mock:fail]").to_string();
+    write!(
+        stream,
+        "POST /v1/messages HTTP/1.1\r\nhost: x\r\ncontent-length: {}\r\n\r\n{body}",
+        body.len()
+    )
+    .unwrap();
+    let mut reply = String::new();
+    stream.read_to_string(&mut reply).unwrap();
+    assert!(reply.starts_with("HTTP/1.1 400"), "{reply}");
+    assert!(reply.contains("invalid_request_error"), "{reply}");
+}

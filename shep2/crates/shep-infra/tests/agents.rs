@@ -392,3 +392,59 @@ fn an_agent_is_installed_when_its_cli_is_on_the_search_path() {
     assert!(!agents.provider(AgentKind::ClaudeCode).installed());
     assert!(!agents.provider(AgentKind::Gemini).installed());
 }
+
+#[test]
+fn an_api_error_at_the_bottom_of_the_screen_is_an_error() {
+    let claude = "● Ran 1 shell command\n\n● API Error: 400 · invalid request\n\n\
+                  ❯ Resend your message to try again\n  ⏵⏵ bypass permissions on";
+    assert_eq!(
+        read(AgentKind::ClaudeCode, claude),
+        Some(AgentStatus::Error {
+            message: Some("API Error: 400 · invalid request".into())
+        })
+    );
+    let on_macos = claude.replace('●', "⏺");
+    assert!(matches!(
+        read(AgentKind::ClaudeCode, &on_macos),
+        Some(AgentStatus::Error { .. })
+    ));
+    let gemini = "✕ [API Error: quota]\nℹ This request failed.\n? for shortcuts\n────\n\
+                  YOLO Ctrl+Y\n*   Type your message\nworkspace (/directory)\n/wt  main";
+    assert_eq!(
+        read(AgentKind::Gemini, gemini),
+        Some(AgentStatus::Error {
+            message: Some("API Error: quota".into())
+        })
+    );
+
+    let earlier = format!("● API Error: 400\n{}", "fixed it\n".repeat(20));
+    assert_eq!(
+        read(AgentKind::ClaudeCode, &earlier),
+        None,
+        "only the bottom counts"
+    );
+    let mentioned = "  ⎿  API error: 503 in the retry test\n  ⎿  3 passed";
+    assert_eq!(
+        read(AgentKind::ClaudeCode, mentioned),
+        None,
+        "output that mentions one"
+    );
+}
+
+#[test]
+fn each_agent_says_when_the_conversation_to_resume_does_not_exist() {
+    let lost = |kind: AgentKind, screen: &str| agents().provider(kind).conversation_lost(screen);
+    assert!(lost(
+        AgentKind::ClaudeCode,
+        "No conversation found with session ID: 6b0fcaa6-5e70-4000-8000-000000000001"
+    ));
+    assert!(lost(
+        AgentKind::Gemini,
+        "Error resuming session: No previous sessions found for this project."
+    ));
+    assert!(lost(
+        AgentKind::Gemini,
+        "Invalid session identifier \"6b0fcaa6\"."
+    ));
+    assert!(!lost(AgentKind::ClaudeCode, "API Error: 400"));
+}

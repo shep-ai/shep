@@ -263,3 +263,33 @@ fn claude_code_asking_to_trust_the_repository_needs_you_until_answered() {
     let board = home.wait_for_board("Ready (1)");
     assert!(!board.contains("waiting for you"), "{board}");
 }
+
+#[test]
+#[ignore = "runs the real Claude Code CLI; needs `claude` on PATH"]
+fn claude_code_stopped_by_an_api_error_is_retried_then_needs_you() {
+    // A terminal UI waits at its prompt after a failed request instead of exiting.
+    let model = MockModel::start().unwrap();
+    let home = Home::new();
+    let (_origin, checkout) = home.repos();
+    use_real_claude(&home, &model, &checkout);
+    home.install("gh", FAKE_GH_RED_ONCE);
+
+    home.shep_in(&checkout)
+        .args(["add", "Store uploads [mock:fail]"])
+        .assert()
+        .success();
+    home.shep()
+        .args(["config", "--agent", "claude-code"])
+        .assert()
+        .success();
+    home.shep().arg("go").assert().success();
+    let board = home.wait_for_board("Needs you (1)");
+    assert!(
+        board.contains("The agent stopped with an error and did not recover"),
+        "{board}"
+    );
+    assert!(
+        board.contains("Mock model refuses this request."),
+        "{board}"
+    );
+}

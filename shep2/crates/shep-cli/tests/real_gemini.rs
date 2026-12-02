@@ -146,3 +146,33 @@ fn a_question_from_gemini_waits_for_the_answer() {
         "{board}"
     );
 }
+
+#[test]
+#[ignore = "runs the real Gemini CLI CLI; needs `gemini` on PATH"]
+fn gemini_stopped_by_an_api_error_is_retried_then_needs_you() {
+    // A terminal UI waits at its prompt after a failed request instead of exiting.
+    let model = MockModel::start().unwrap();
+    let home = Home::new();
+    let (_origin, checkout) = home.repos();
+    use_real_gemini(&home, &model);
+    home.install("gh", FAKE_GH_RED_ONCE);
+
+    home.shep_in(&checkout)
+        .args(["add", "Store uploads [mock:fail]"])
+        .assert()
+        .success();
+    home.shep()
+        .args(["config", "--agent", "gemini"])
+        .assert()
+        .success();
+    home.shep().arg("go").assert().success();
+    let board = home.wait_for_board("Needs you (1)");
+    assert!(
+        board.contains("The agent stopped with an error and did not recover"),
+        "{board}"
+    );
+    assert!(
+        board.contains("Mock model refuses this request."),
+        "{board}"
+    );
+}

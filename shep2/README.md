@@ -163,7 +163,9 @@ restart or upgrade does not stop them; status comes over OSC 7501 when the agent
 screen otherwise. An agent that waits for you in its terminal (a folder to trust, a permission,
 a question on its screen) puts the task in **Needs you** with what it shows; answer in the split
 view and the task carries on. An answer given on the board is typed into the terminal,
-followed by Enter.
+followed by Enter. An agent that stops on an API error (a terminal UI waits at its
+prompt instead of exiting) is restarted like one that crashed, then the task needs you; a
+restart whose conversation was never saved begins it again rather than resuming it.
 
 Claude Code and Gemini CLI run as their own terminal UIs, so the split view shows them working
 and takes your keys; the task prompt is their first message.

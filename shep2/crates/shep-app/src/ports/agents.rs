@@ -42,6 +42,9 @@ pub trait AgentProvider: Send + Sync {
     /// Whether the terminal's titles (oldest first) show that the agent's turn is over, for an
     /// agent that stays open after it and says so in its title.
     fn turn_over(&self, titles: &[String]) -> bool;
+    /// Whether the agent says the conversation it was asked to resume does not exist (its
+    /// first turn failed before anything was saved): it can only be started again.
+    fn conversation_lost(&self, screen: &str) -> bool;
     /// Whether the CLI is installed.
     fn installed(&self) -> bool;
     /// The command that installs it, for a person to run.

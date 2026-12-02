@@ -389,3 +389,73 @@ fn an_agent_reporting_done_over_osc_is_stopped_and_its_work_goes_on() {
     assert_eq!(w.f.sessions.killed(), [coder]);
     assert_eq!(w.f.git.pushes(), [BRANCH]);
 }
+
+#[test]
+fn an_agent_that_reports_an_error_and_waits_is_restarted_then_needs_you() {
+    let w = World::started();
+    for _ in 0..3 {
+        let (agent, _) = w.session();
+        w.f.sessions.show(
+            &agent,
+            Some(AgentStatus::Error {
+                message: Some("API Error: 400 invalid request".into()),
+            }),
+            "● API Error: 400 invalid request\n❯ Resend your message to try again",
+        );
+        w.engine.tick();
+        assert!(
+            w.f.sessions.killed().contains(&agent),
+            "a stuck agent is stopped"
+        );
+    }
+    let task = w.task(1);
+    assert_eq!(task.state, TaskState::NeedsYou);
+    assert!(task.question.unwrap().contains("API Error: 400"));
+    assert_eq!(
+        w.f.sessions.spawned().len(),
+        3,
+        "two retries, then a person"
+    );
+}
+
+#[test]
+fn an_error_that_is_a_usage_limit_parks_the_task() {
+    let w = World::started();
+    w.f.agents.get(AgentKind::ClaudeCode).on_screen(
+        "hit your session limit",
+        AgentStatus::UsageLimit {
+            resets: ResetAt::InSeconds(600),
+        },
+    );
+    let (agent, _) = w.session();
+    w.f.sessions.show(
+        &agent,
+        Some(AgentStatus::Error {
+            message: Some("You've hit your session limit · resets 3pm".into()),
+        }),
+        "",
+    );
+    w.engine.tick();
+    assert!(w.kinds(1).contains(&EventKind::Parked), "{:?}", w.kinds(1));
+    assert_eq!(w.state(1), TaskState::Working);
+}
+
+#[test]
+fn a_conversation_that_was_never_saved_is_started_again_not_resumed() {
+    let w = World::started();
+    w.f.sessions
+        .exit(&w.session().0, 1, "API Error: 400 invalid request");
+    w.engine.tick();
+    assert_eq!(w.mode(), "resume", "a crash resumes the conversation");
+
+    // The first turn failed before anything was saved, so there is nothing to resume.
+    w.f.sessions.exit(
+        &w.session().0,
+        1,
+        "Error resuming session: No previous sessions found for this project.",
+    );
+    w.engine.tick();
+    assert_eq!(w.f.sessions.spawned().len(), 3);
+    assert_eq!(w.mode(), "new", "the conversation starts over");
+    assert!(w.prompt().contains("interrupted"), "{}", w.prompt());
+}

@@ -4,6 +4,7 @@
 
 use shep_domain::{AgentStatus, EventKind, Run, RunStep, Task};
 
+use super::running::last_lines;
 use super::Engine;
 use crate::ports::{AgentProvider, SessionState};
 use crate::Board;
@@ -87,18 +88,16 @@ fn waiting_on(
         return None;
     };
     // The agent's own words, then the screen, which shows the choices it offers.
-    let prompt = [message.unwrap_or_default(), last_lines(screen)]
-        .into_iter()
-        .filter(|part| !part.trim().is_empty())
-        .collect::<Vec<_>>()
-        .join("\n\n");
+    let prompt = [
+        message.unwrap_or_default(),
+        last_lines(screen, PROMPT_LINES),
+    ]
+    .into_iter()
+    .filter(|part| !part.trim().is_empty())
+    .collect::<Vec<_>>()
+    .join("\n\n");
     Some(format!(
         "The agent is waiting for you in its terminal:\n\n{prompt}\n\nAnswer it in the split \
          view (`2`, then `enter`). An answer given here is typed into it, followed by Enter."
     ))
-}
-
-fn last_lines(screen: &str) -> String {
-    let lines: Vec<&str> = screen.lines().filter(|l| !l.trim().is_empty()).collect();
-    lines[lines.len().saturating_sub(PROMPT_LINES)..].join("\n")
 }

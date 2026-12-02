@@ -143,6 +143,10 @@ impl AgentProvider for CliAgent {
         self.manifest().read(screen)
     }
 
+    fn conversation_lost(&self, screen: &str) -> bool {
+        self.manifest().conversation_lost(screen)
+    }
+
     fn turn_over(&self, titles: &[String]) -> bool {
         self.manifest().turn_over(titles)
     }

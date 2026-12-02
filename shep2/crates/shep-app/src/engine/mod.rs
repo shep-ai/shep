@@ -11,6 +11,7 @@ mod github;
 mod pr_body;
 mod prompts;
 mod publish;
+mod running;
 mod screenshots;
 mod sources;
 mod steps;

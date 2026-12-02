@@ -3,18 +3,17 @@
 use std::sync::Arc;
 
 use shep_domain::{
-    conversation_id, AgentJob, AgentStatus, EventKind, ResetAt, Run, RunStep, SessionId, Task,
-    Worktree,
+    conversation_id, AgentJob, AgentStatus, EventKind, Run, RunStep, SessionId, Task, Worktree,
 };
 
 use super::prompts::{
     self, PromptContext, AGENT_ENV_PROOF_DIR, AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE,
     AGENT_ENV_TASK, AGENT_ENV_TURN_DONE_FILE,
 };
+use super::running::{last_lines, usage_limit, Running};
 use super::{Engine, Flow, StepError, StepResult};
 use crate::paths::TaskPaths;
 use crate::ports::{AgentProvider, AgentRequest, SessionSpec, SessionState};
-use crate::time;
 
 /// Lines of the agent's last screen quoted when it stops with an error.
 const ERROR_TAIL_LINES: usize = 12;
@@ -42,29 +41,18 @@ impl Engine {
                 status,
                 screen,
                 titles,
-            } => {
-                if let Some(resets) = usage_limit(status.clone(), &screen, provider.as_ref()) {
-                    let _ = self.ports.sessions.kill(&session);
-                    self.park(task, run, job, resets);
-                    return Ok(Flow::Wait);
-                }
-                // The turn is over when the agent says so over OSC 7501, in its title, or with
-                // the turn-done file.
-                let over = status == Some(AgentStatus::Done)
-                    || provider.turn_over(&titles)
-                    || self.turn_done(task)?;
-                if !over {
-                    self.waits_at_terminal(task, run, status, &screen, provider.as_ref());
-                    return Ok(Flow::Wait);
-                }
-                // The agent stays open for a person to type to; its turn is over, so stop it
-                // and go on as if it had exited cleanly.
-                self.ports
-                    .sessions
-                    .kill(&session)
-                    .map_err(|e| StepError::new("stop the finished agent", e))?;
-                self.exited(task, run, job, Some(0), status, &screen, provider.as_ref())
-            }
+            } => self.running(
+                task,
+                run,
+                job,
+                &session,
+                &Running {
+                    status,
+                    screen,
+                    titles,
+                },
+                provider.as_ref(),
+            ),
             SessionState::Lost => {
                 self.event(
                     task.id,
@@ -148,7 +136,7 @@ impl Engine {
         let command = provider.command(&AgentRequest {
             prompt: &prompt,
             conversation: &conversation,
-            resume: interrupted || job.continues_conversation(),
+            resume: (interrupted || job.continues_conversation()) && !run.new_conversation,
             in_repository,
         });
         let mut env = vec![
@@ -185,6 +173,7 @@ impl Engine {
             .map_err(|e| StepError::new("start the agent", e))?;
         self.event(task.id, EventKind::AgentStarted, &describe(&job));
         run.agent_starts += 1;
+        run.new_conversation = false;
         run.not_before = None;
         run.step = RunStep::Agent {
             job,
@@ -195,7 +184,7 @@ impl Engine {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn exited(
+    pub(super) fn exited(
         &self,
         task: &Task,
         run: &mut Run,
@@ -217,8 +206,9 @@ impl Engine {
         }
         if code != Some(0) {
             run.failures = run.failures.saturating_add(1);
+            run.new_conversation = provider.conversation_lost(screen);
             if run.failures > self.config.max_agent_restarts {
-                let tail = tail(screen);
+                let tail = last_lines(screen, ERROR_TAIL_LINES);
                 return Ok(self.ask(
                     task,
                     run,
@@ -243,54 +233,12 @@ impl Engine {
         }
         self.after_work(task, run)
     }
-
-    /// Whether the running agent marked its turn over, taking the mark so it counts once.
-    fn turn_done(&self, task: &Task) -> Result<bool, StepError> {
-        let mark = TaskPaths::new(self.task_dir(task)?).turn_done();
-        let done = self.ports.files.read(&mark).is_some();
-        if done {
-            self.ports.files.remove(&mark);
-        }
-        Ok(done)
-    }
-
-    /// Stops until the usage limit lifts; the same job then picks up where it stopped.
-    fn park(&self, task: &Task, run: &mut Run, job: AgentJob, resets: ResetAt) {
-        let offset = self.ports.clock.utc_offset();
-        let until = time::reset_at(resets, self.now(), offset, self.config.park_fallback_secs);
-        let (_, clock) = time::local(until, offset);
-        self.event(
-            task.id,
-            EventKind::Parked,
-            &format!("usage limit; parked until {clock}"),
-        );
-        run.not_before = Some(until);
-        run.step = RunStep::Agent {
-            job,
-            session: None,
-            interrupted: true,
-        };
-    }
 }
 
 pub(super) fn worktree(run: &Run) -> Result<Worktree, StepError> {
     run.worktree
         .clone()
         .ok_or_else(|| StepError::new("find the worktree", "the task has none yet"))
-}
-
-fn usage_limit(
-    status: Option<AgentStatus>,
-    screen: &str,
-    provider: &dyn AgentProvider,
-) -> Option<ResetAt> {
-    let status = status
-        .filter(AgentStatus::is_usage_limit)
-        .or_else(|| provider.read_screen(screen));
-    match status {
-        Some(AgentStatus::UsageLimit { resets }) => Some(resets),
-        _ => None,
-    }
 }
 
 fn describe(job: &AgentJob) -> String {
@@ -306,11 +254,6 @@ fn describe(job: &AgentJob) -> String {
             format!("merging the moved base branch: {}", files.join(", "))
         }
     }
-}
-
-fn tail(screen: &str) -> String {
-    let lines: Vec<&str> = screen.lines().filter(|l| !l.trim().is_empty()).collect();
-    lines[lines.len().saturating_sub(ERROR_TAIL_LINES)..].join("\n")
 }
 
 fn path(p: &std::path::Path) -> String {

@@ -11,6 +11,12 @@ const SIDE: &str = "/v1beta/models/gemini-test-lite:generateContent";
 
 /// Posts to `path` and returns the reply's head and body.
 fn post(model: &MockModel, path: &str, body: &Value) -> (String, String) {
+    let (head, body) = post_any(model, path, body);
+    assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+    (head, body)
+}
+
+fn post_any(model: &MockModel, path: &str, body: &Value) -> (String, String) {
     let mut stream = TcpStream::connect(model.addr()).unwrap();
     let body = body.to_string();
     write!(
@@ -23,7 +29,6 @@ fn post(model: &MockModel, path: &str, body: &Value) -> (String, String) {
     let mut reply = String::new();
     stream.read_to_string(&mut reply).unwrap();
     let (head, body) = reply.split_once("\r\n\r\n").unwrap();
-    assert!(head.starts_with("HTTP/1.1 200"), "{reply}");
     (head.to_owned(), body.to_owned())
 }
 
@@ -113,4 +118,16 @@ fn side_requests_get_json_every_helper_can_read() {
     let answer: Value = serde_json::from_str(text).unwrap();
     assert!(answer["complexity_score"].is_number(), "{answer}");
     assert_eq!(answer["next_speaker"], "user", "{answer}");
+}
+
+#[test]
+fn a_prompt_asking_to_fail_gets_a_refused_request() {
+    let model = MockModel::start().unwrap();
+    let (head, body) = post_any(
+        &model,
+        TURN,
+        &request(&json!([user("Store uploads [mock:fail]")])),
+    );
+    assert!(head.starts_with("HTTP/1.1 400"), "{head}");
+    assert!(body.contains("INVALID_ARGUMENT"), "{body}");
 }

@@ -9,6 +9,10 @@ pub const STREAM_HEADER: &str = "HTTP/1.1 200 OK\r\ncontent-type: text/event-str
 /// A JSON answer, by length.
 pub const JSON_HEADER: &str = "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\
      connection: close\r\ncontent-length: ";
+/// A refused request's JSON, by length.
+pub const BAD_REQUEST_HEADER: &str =
+    "HTTP/1.1 400 Bad Request\r\ncontent-type: application/json\r\n\
+     request-id: req_mock\r\nconnection: close\r\ncontent-length: ";
 
 /// Only POSTs are answered; anything else is not found.
 pub const POST: &str = "POST ";

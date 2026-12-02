@@ -41,8 +41,14 @@ pub fn turn_chunk(reply: &Reply) -> Value {
             "args": { "command": command, "description": "Mock model step" }
         }}),
         Reply::Text(text) => json!({ "text": text }),
+        Reply::Fail { .. } => json!({ "text": script::FAILURE }),
     };
     chunk(&part)
+}
+
+/// The Gemini API's body for a refused request.
+pub fn failure() -> Value {
+    json!({ "error": { "code": 400, "message": script::FAILURE, "status": "INVALID_ARGUMENT" } })
 }
 
 pub fn helper_answer() -> Value {
