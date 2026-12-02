@@ -15,6 +15,7 @@ use support::{git, Home};
 
 const BRANCH: &str = "shep/1-fix-login-redirect-loop";
 const NEEDS_CLAUDE: &str = "runs the real Claude Code CLI; needs `claude` on PATH";
+const MOCK_API_KEY: &str = "sk-ant-mock";
 
 /// `gh`: issue #7, draft PR #12, and CI that fails `lint` once, then passes.
 const GH_RED_ONCE: &str = r#"#!/bin/sh
@@ -47,8 +48,9 @@ fn real_claude() -> PathBuf {
 }
 
 /// Puts a `claude` in the sandbox that runs the real one, with its own folder (and so `node`)
-/// on PATH, and points it at the mock model with a config home of its own.
-fn use_real_claude(home: &Home, model: &MockModel) {
+/// on PATH, and points it at the mock model with a config home of its own: that of a person
+/// who already uses Claude Code in `repo` (set up, the API key approved, the folder trusted).
+fn use_real_claude(home: &Home, model: &MockModel, repo: &Path) {
     let claude = real_claude();
     let dir = claude.parent().unwrap_or(Path::new("/"));
     home.install(
@@ -61,9 +63,24 @@ fn use_real_claude(home: &Home, model: &MockModel) {
     );
     let config = home.dir.path().join("claude-home");
     std::fs::create_dir_all(&config).unwrap();
+    // Task worktrees are checkouts of `repo`, so Claude Code trusts them as it trusts `repo`.
+    let mut projects = serde_json::Map::new();
+    for path in [repo.to_path_buf(), repo.canonicalize().unwrap()] {
+        projects.insert(
+            path.display().to_string(),
+            serde_json::json!({ "hasTrustDialogAccepted": true }),
+        );
+    }
+    let person = serde_json::json!({
+        "hasCompletedOnboarding": true,
+        "theme": "dark",
+        "customApiKeyResponses": { "approved": [MOCK_API_KEY], "rejected": [] },
+        "projects": projects,
+    });
+    std::fs::write(config.join(".claude.json"), person.to_string()).unwrap();
     home.set_env("HOME", &config.display().to_string());
     home.set_env("ANTHROPIC_BASE_URL", &model.url());
-    home.set_env("ANTHROPIC_API_KEY", "sk-ant-mock");
+    home.set_env("ANTHROPIC_API_KEY", MOCK_API_KEY);
     home.set_env("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1");
     // Claude Code refuses --dangerously-skip-permissions as root unless it is told it runs in a
     // sandbox; CI containers and this test's sandbox are exactly that.
@@ -90,6 +107,29 @@ fn conversations(home: &Home) -> Vec<(String, String)> {
     found
 }
 
+/// Everything the agents' terminals showed, task by task (`tasks/<id>/agent-<ts>.log`).
+fn agent_terminals(home: &Home) -> Vec<String> {
+    let mut logs = Vec::new();
+    for task in std::fs::read_dir(home.file("tasks"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        for file in std::fs::read_dir(task.path())
+            .into_iter()
+            .flatten()
+            .flatten()
+        {
+            let path = file.path();
+            let is_log = path.extension().is_some_and(|e| e == "log");
+            if is_log && file.file_name().to_string_lossy().starts_with("agent-") {
+                logs.push(String::from_utf8_lossy(&std::fs::read(&path).unwrap()).into_owned());
+            }
+        }
+    }
+    logs
+}
+
 #[test]
 #[ignore = "runs the real Claude Code CLI; needs `claude` on PATH"]
 fn claude_code_carries_a_task_through_a_ci_fix_to_a_ready_pr() {
@@ -97,7 +137,7 @@ fn claude_code_carries_a_task_through_a_ci_fix_to_a_ready_pr() {
     let model = MockModel::start().unwrap();
     let home = Home::new();
     let (origin, checkout) = home.repos();
-    use_real_claude(&home, &model);
+    use_real_claude(&home, &model, &checkout);
     home.install("gh", GH_RED_ONCE);
 
     home.shep_in(&checkout)
@@ -113,6 +153,14 @@ fn claude_code_carries_a_task_through_a_ci_fix_to_a_ready_pr() {
     assert!(
         board.contains("https://github.com/acme/app/pull/12"),
         "{board}"
+    );
+
+    // The coder ran in Claude Code's terminal UI, which shows each command as it runs (print
+    // mode shows only the last words, at the end), so the split view had something to show.
+    let terminals = agent_terminals(&home);
+    assert!(
+        terminals.iter().any(|t| t.contains("MOCK_CHANGE.md")),
+        "no agent terminal showed the coder's command: {terminals:#?}"
     );
 
     // The agent's change, and the CI fix it committed itself, are on origin's task branch.
@@ -179,7 +227,7 @@ fn a_question_from_claude_code_waits_for_the_answer() {
     let model = MockModel::start().unwrap();
     let home = Home::new();
     let (_origin, checkout) = home.repos();
-    use_real_claude(&home, &model);
+    use_real_claude(&home, &model, &checkout);
     home.install("gh", GH_RED_ONCE);
 
     home.shep_in(&checkout)
@@ -196,5 +244,4 @@ fn a_question_from_claude_code_waits_for_the_answer() {
         board.contains("Which bucket should this use, prod or staging?"),
         "{board}"
     );
-    let _ = checkout;
 }

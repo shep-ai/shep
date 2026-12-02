@@ -3585,3 +3585,19 @@ before it saved the session id; the restarted daemon started the same agent agai
   starts>`), and the holder returns the session it already started for that key.
 - When a test fails only on a new runner image, look for a race the faster machine exposes
   before calling it the runner's problem.
+
+## A headless agent breaks every promise made about its terminal
+
+Shep 2 started Claude Code with `-p`, so the split view stayed blank, typed keys went nowhere and
+the screen-reading manifests (written for the terminal UI) never matched: no live status and no
+usage limit until the process exited. Unit tests checked the argv and passed. **Rules:**
+
+- When a surface promises "the agent's live terminal", run the agent's interactive UI and give
+  the run engine an explicit end-of-turn signal (Claude Code: a `Stop` hook via `--settings`
+  that creates `$SHEP_TURN_DONE_FILE`); assert in the real-CLI test that the terminal log shows
+  work, which print mode cannot.
+- Claude Code hooks run without a controlling terminal (`/dev/tty` fails), so a hook cannot
+  write OSC 7501; write a file. A `Stop` hook that exits 2 makes Claude Code keep working, so
+  end every Shep hook with `|| true`.
+- Interactive Claude Code asks before working in an untrusted folder (print mode skips it); a
+  worktree inherits the trust of its repository, a folder Shep makes does not.

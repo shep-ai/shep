@@ -224,12 +224,14 @@ pub fn git(dir: &Path, args: &[&str]) -> String {
 }
 
 /// A stand-in for Claude Code: reports over OSC 7501, edits a file without committing, saves
-/// test proof, and answers as the reviewer when asked for a second opinion. While
-/// `$FAKE_LOG/hold` exists it keeps working.
+/// test proof, and answers as the reviewer when asked for a second opinion (in print mode,
+/// which exits). As the coder it is the interactive terminal UI: it marks its turn done, as
+/// Claude Code's `Stop` hook does, and stays open until Shep stops it. While `$FAKE_LOG/hold`
+/// exists it keeps working.
 pub const FAKE_CLAUDE: &str = r#"#!/bin/sh
 printf '%s' "$*" | tr '\n' ' ' >> "$FAKE_LOG/claude.calls"; echo >> "$FAKE_LOG/claude.calls"
 printf '\033]7501;state=working:app=claude-code\033\\'
-case "$2" in
+case "$*" in
   *"second-opinion reviewer"*)
     echo "Looks correct to me; one naming nit." > "$SHEP_REVIEW_FILE"
     exit 0;;
@@ -238,8 +240,9 @@ while [ -f "$FAKE_LOG/hold" ]; do sleep 0.1; done
 echo "fixed" >> fix.txt
 mkdir -p "$SHEP_PROOF_DIR"
 printf '$ make test\n3 passed\n' > "$SHEP_PROOF_DIR/tests.txt"
-printf '\033]7501;state=done\033\\'
 echo "All done."
+touch "$SHEP_TURN_DONE_FILE"
+exec sleep 600
 "#;
 
 /// A stand-in for `gh`: open issue #7, a draft PR #12 with no comments, green checks.

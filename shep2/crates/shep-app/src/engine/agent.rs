@@ -9,7 +9,7 @@ use shep_domain::{
 
 use super::prompts::{
     self, PromptContext, AGENT_ENV_PROOF_DIR, AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE,
-    AGENT_ENV_TASK,
+    AGENT_ENV_TASK, AGENT_ENV_TURN_DONE_FILE,
 };
 use super::{Engine, Flow, StepError, StepResult};
 use crate::paths::TaskPaths;
@@ -39,11 +39,21 @@ impl Engine {
             .map_err(|e| StepError::new("check on the agent", e))?;
         match state {
             SessionState::Running { status, screen } => {
-                if let Some(resets) = usage_limit(status, &screen, provider.as_ref()) {
+                if let Some(resets) = usage_limit(status.clone(), &screen, provider.as_ref()) {
                     let _ = self.ports.sessions.kill(&session);
                     self.park(task, run, job, resets);
+                    return Ok(Flow::Wait);
                 }
-                Ok(Flow::Wait)
+                if !self.turn_done(task)? {
+                    return Ok(Flow::Wait);
+                }
+                // The agent stays open for a person to type to; its turn is over, so stop it
+                // and go on as if it had exited cleanly.
+                self.ports
+                    .sessions
+                    .kill(&session)
+                    .map_err(|e| StepError::new("stop the finished agent", e))?;
+                self.exited(task, run, job, Some(0), status, &screen, provider.as_ref())
             }
             SessionState::Lost => {
                 self.event(
@@ -90,7 +100,11 @@ impl Engine {
         let paths = TaskPaths::new(self.task_dir(task)?);
         let files = &self.ports.files;
         files.remove(&paths.question());
-        let cwd = if job == AgentJob::Review {
+        files.remove(&paths.turn_done());
+        let in_repository = job != AgentJob::Review;
+        let cwd = if in_repository {
+            worktree.path.clone().into()
+        } else {
             let diff = self
                 .ports
                 .git
@@ -101,8 +115,6 @@ impl Engine {
                 .write(&paths.diff(), &diff)
                 .map_err(|e| StepError::new("save the diff", e))?;
             paths.review_dir()
-        } else {
-            worktree.path.clone().into()
         };
         let details = files.read(&paths.issue());
         let ci_log = match &job {
@@ -127,11 +139,16 @@ impl Engine {
             prompt: &prompt,
             conversation: &conversation,
             resume: interrupted || job.continues_conversation(),
+            in_repository,
         });
         let mut env = vec![
             (AGENT_ENV_TASK.to_owned(), task.id.to_string()),
             (AGENT_ENV_QUESTION_FILE.to_owned(), path(&paths.question())),
             (AGENT_ENV_PROOF_DIR.to_owned(), path(&paths.proof_dir())),
+            (
+                AGENT_ENV_TURN_DONE_FILE.to_owned(),
+                path(&paths.turn_done()),
+            ),
         ];
         if job == AgentJob::Review {
             env.push((AGENT_ENV_REVIEW_FILE.to_owned(), path(&paths.review())));
@@ -214,6 +231,16 @@ impl Engine {
             return self.complete(task, run);
         }
         self.after_work(task, run)
+    }
+
+    /// Whether the running agent marked its turn over, taking the mark so it counts once.
+    fn turn_done(&self, task: &Task) -> Result<bool, StepError> {
+        let mark = TaskPaths::new(self.task_dir(task)?).turn_done();
+        let done = self.ports.files.read(&mark).is_some();
+        if done {
+            self.ports.files.remove(&mark);
+        }
+        Ok(done)
     }
 
     /// Stops until the usage limit lifts; the same job then picks up where it stopped.

@@ -24,6 +24,7 @@ use crate::{time, AppError, Ports, Shep, ShepApi};
 
 pub use prompts::{
     AGENT_ENV_PROOF_DIR, AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE, AGENT_ENV_TASK,
+    AGENT_ENV_TURN_DONE_FILE,
 };
 
 /// Steps one task may take in one tick, so a tick always ends.

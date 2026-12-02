@@ -12,6 +12,11 @@ pub struct AgentRequest<'a> {
     pub conversation: &'a str,
     /// Carry on that conversation instead of starting it.
     pub resume: bool,
+    /// The session runs in a checkout of the person's repository (the task's worktree), which
+    /// an agent trusts as it trusts the repository. Otherwise it runs in a folder of Shep's
+    /// (the reviewer's), where an agent that asks before working in a new folder would wait
+    /// for a person.
+    pub in_repository: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +27,10 @@ pub struct AgentCommand {
 
 /// One coding agent CLI: how to run it unattended, and how to read its screen when it does
 /// not report its status itself.
+///
+/// An agent that stays open after its turn (an interactive terminal UI, so a person can watch
+/// and type) must create the file named in `SHEP_TURN_DONE_FILE` when the turn ends; Shep then
+/// stops it. An agent that exits when done needs nothing more.
 pub trait AgentProvider: Send + Sync {
     fn command(&self, request: &AgentRequest<'_>) -> AgentCommand;
     /// The status the screen shows, if it shows one (the fallback to OSC 7501).

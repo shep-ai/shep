@@ -8,7 +8,9 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use serde_json::json;
 use shep_app::ports::{AgentCommand, AgentProvider, AgentProviders, AgentRequest};
+use shep_app::AGENT_ENV_TURN_DONE_FILE;
 use shep_domain::{AgentKind, AgentStatus};
 
 use manifest::Manifest;
@@ -78,21 +80,12 @@ impl CliAgent {
 }
 
 impl AgentProvider for CliAgent {
-    /// Headless, with permission prompts off (the worktree is the agent's to change), resuming
-    /// the task's own conversation when asked.
+    /// With permission prompts off (the worktree is the agent's to change), resuming the task's
+    /// own conversation when asked.
     fn command(&self, r: &AgentRequest<'_>) -> AgentCommand {
         let prompt = r.prompt.to_owned();
         let args: Vec<String> = match self.kind {
-            AgentKind::ClaudeCode => {
-                let conversation_flag = if r.resume { "--resume" } else { "--session-id" };
-                vec![
-                    "-p".into(),
-                    prompt,
-                    "--dangerously-skip-permissions".into(),
-                    conversation_flag.into(),
-                    r.conversation.to_owned(),
-                ]
-            }
+            AgentKind::ClaudeCode => claude_code(r),
             // `codex exec resume --last` picks the latest session in this directory: the
             // task's worktree (the reviewer runs elsewhere).
             AgentKind::Codex => {
@@ -137,4 +130,43 @@ impl AgentProvider for CliAgent {
         };
         format!("npm install -g {package}")
     }
+}
+
+/// In the worktree, Claude Code's own terminal UI: a person can watch it and type to it, and its
+/// screen shows what it is doing. The prompt is its first message, and a `Stop` hook marks the
+/// end of the turn, since the UI stays open. Elsewhere (the reviewer's folder, which Claude Code
+/// would ask to trust) print mode, which skips that question and exits when done.
+fn claude_code(r: &AgentRequest<'_>) -> Vec<String> {
+    let conversation_flag = if r.resume { "--resume" } else { "--session-id" };
+    if !r.in_repository {
+        return vec![
+            "-p".into(),
+            r.prompt.to_owned(),
+            "--dangerously-skip-permissions".into(),
+            conversation_flag.into(),
+            r.conversation.to_owned(),
+        ];
+    }
+    vec![
+        "--dangerously-skip-permissions".into(),
+        "--settings".into(),
+        claude_code_settings(),
+        conversation_flag.into(),
+        r.conversation.to_owned(),
+        r.prompt.to_owned(),
+    ]
+}
+
+/// Settings added for Shep's run, on top of the person's own. The bypass-permissions warning is
+/// already accepted, so no dialog waits for a person. The hook always exits 0: a `Stop` hook
+/// that exits 2 makes Claude Code carry on working.
+fn claude_code_settings() -> String {
+    let mark_turn_done = format!("touch \"${AGENT_ENV_TURN_DONE_FILE}\" || true");
+    json!({
+        "skipDangerousModePermissionPrompt": true,
+        "hooks": {
+            "Stop": [{ "hooks": [{ "type": "command", "command": mark_turn_done }] }]
+        }
+    })
+    .to_string()
 }

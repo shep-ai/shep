@@ -159,15 +159,23 @@ Without the file, the agent is asked to save screenshots itself.
 An agent that hits its usage limit is parked until the reset (read from its screen) and picks up
 where it stopped. Agents run in the holder (`shep __holder`), a process of its own, so a daemon
 restart or upgrade does not stop them; status comes over OSC 7501 when the agent reports it,
-and from its screen otherwise. While anything works the machine is kept awake (`caffeinate`,
+and from its screen otherwise.
+
+Claude Code runs as its own terminal UI in the worktree, so the split view shows it working and
+takes your keys. The task prompt is its first message; a `Stop` hook, added with `--settings`
+alongside your own settings, creates `$SHEP_TURN_DONE_FILE` when the turn ends, and Shep then
+stops it and goes on. Claude Code trusts a worktree as it trusts your repository, so run
+`claude` there once and accept "trust this folder" first; otherwise each task stops at that
+question until you answer it in the split view. The reviewer's folder is Shep's own, so the reviewer runs in print
+mode. Codex (`codex exec`) streams its output; Gemini still runs in print mode (`-p`). While anything works the machine is kept awake (`caffeinate`,
 `systemd-inhibit`).
 
 Verified end to end against a real git origin with a fake `gh`, two ways:
 
 - a fake agent script (`crates/shep-cli/tests/e2e.rs`, runs everywhere);
 - **the real Claude Code CLI against a mock model** (`crates/shep-cli/tests/real_claude.rs`):
-  Shep's prompts, the PTY, Claude Code's flags, `--session-id`, `--resume`, its tools and exit
-  codes are all real; only the model is scripted. No API key, no cost. Opt-in locally (needs
+  Shep's prompts, the PTY, Claude Code's terminal UI and flags, its `Stop` hook, `--session-id`,
+  `--resume`, its tools and exit codes are all real; only the model is scripted. No API key, no cost. Opt-in locally (needs
   `claude` on `PATH`), always on in CI:
 
   ```bash

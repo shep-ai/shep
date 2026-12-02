@@ -79,6 +79,11 @@ fn add_then_go_ends_in_a_ready_draft_pr() {
     assert_eq!(claude.len(), 2, "the coder, then the reviewer: {claude:#?}");
     assert!(claude[0].contains("--session-id"), "{}", claude[0]);
     assert!(
+        !claude[0].starts_with("-p "),
+        "the coder runs in Claude Code's terminal UI: {}",
+        claude[0]
+    );
+    assert!(
         claude[0].contains("Users land on /login again."),
         "{}",
         claude[0]

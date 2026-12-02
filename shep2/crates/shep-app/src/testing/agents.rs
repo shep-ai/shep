@@ -13,8 +13,8 @@ use crate::ports::{
 /// The fake agent's program name, so tests can tell its sessions apart.
 pub const FAKE_AGENT: &str = "fake-agent";
 
-/// Runs `fake-agent <conversation> new|resume <prompt>`; reads a screen through rules a test
-/// sets (text on screen → status).
+/// Runs `fake-agent <conversation> new|resume repository|elsewhere <prompt>`; reads a screen
+/// through rules a test sets (text on screen → status).
 pub struct FakeProvider {
     installed: AtomicBool,
     screen_rules: Mutex<Vec<(String, AgentStatus)>>,
@@ -41,11 +41,17 @@ impl FakeProvider {
 impl AgentProvider for FakeProvider {
     fn command(&self, request: &AgentRequest<'_>) -> AgentCommand {
         let mode = if request.resume { "resume" } else { "new" };
+        let place = if request.in_repository {
+            "repository"
+        } else {
+            "elsewhere"
+        };
         AgentCommand {
             program: FAKE_AGENT.into(),
             args: vec![
                 request.conversation.to_owned(),
                 mode.into(),
+                place.into(),
                 request.prompt.to_owned(),
             ],
         }

@@ -9,7 +9,7 @@ pub use shep_app::ports::BaseUpdate;
 pub use shep_app::testing::{Fakes, ManualClock, FAKE_VIEWER};
 pub use shep_app::{
     Engine, EngineConfig, SettingsChange, Shep, ShepApi, StartWhen, AGENT_ENV_PROOF_DIR,
-    AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE,
+    AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE, AGENT_ENV_TURN_DONE_FILE,
 };
 pub use shep_domain::{
     AgentKind, AgentStatus, CheckState, CiCheck, ClockTime, EventKind, ResetAt, ReviewAction,
@@ -76,6 +76,10 @@ impl World {
     }
     pub fn mode(&self) -> String {
         self.session().1.args[1].clone()
+    }
+    /// Where the latest session runs, as its request said: `repository` or `elsewhere`.
+    pub fn place(&self) -> String {
+        self.session().1.args[2].clone()
     }
     pub fn env(&self, key: &str) -> Option<String> {
         self.session()

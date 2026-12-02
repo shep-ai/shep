@@ -1,6 +1,7 @@
 use std::os::unix::fs::PermissionsExt;
 
 use shep_app::ports::{AgentProviders, AgentRequest};
+use shep_app::AGENT_ENV_TURN_DONE_FILE;
 use shep_domain::{AgentKind, AgentStatus, BlockKind, ClockTime, ResetAt, UnixTime};
 use shep_infra::CliAgents;
 
@@ -10,19 +11,100 @@ fn agents() -> CliAgents {
     CliAgents::with_search_path(Vec::new())
 }
 
+/// The command for a task's coder, in the worktree.
 fn args(kind: AgentKind, resume: bool) -> (String, Vec<String>) {
+    command(kind, resume, true)
+}
+
+fn command(kind: AgentKind, resume: bool, in_repository: bool) -> (String, Vec<String>) {
     let c = agents().provider(kind).command(&AgentRequest {
         prompt: "Fix it",
         conversation: CONVERSATION,
         resume,
+        in_repository,
     });
     (c.program, c.args)
 }
 
+/// The settings Claude Code is started with (`--settings <json>`).
+fn claude_settings(args: &[String]) -> serde_json::Value {
+    let at = args
+        .iter()
+        .position(|a| a == "--settings")
+        .expect("Claude Code gets its settings on the command line");
+    serde_json::from_str(&args[at + 1]).unwrap()
+}
+
+/// The shell command Claude Code's `Stop` hook runs.
+fn stop_hook(args: &[String]) -> String {
+    let settings = claude_settings(args);
+    let hook = &settings["hooks"]["Stop"][0]["hooks"][0];
+    assert_eq!(hook["type"], "command", "{settings}");
+    hook["command"].as_str().unwrap().to_owned()
+}
+
 #[test]
-fn each_agent_runs_unattended_and_resumes_its_own_conversation() {
+fn claude_code_runs_in_its_own_terminal_ui_in_the_worktree() {
+    let (program, coder) = args(AgentKind::ClaudeCode, false);
+    assert_eq!(program, "claude");
+    assert!(
+        !coder.iter().any(|a| a == "-p" || a == "--print"),
+        "print mode shows nothing until the end and reads no keys: {coder:?}"
+    );
+    assert_eq!(coder[0], "--dangerously-skip-permissions");
     assert_eq!(
-        args(AgentKind::ClaudeCode, false),
+        coder[coder.len() - 3..],
+        [
+            "--session-id".to_owned(),
+            CONVERSATION.to_owned(),
+            "Fix it".to_owned()
+        ],
+        "the prompt goes in as the first message"
+    );
+    assert_eq!(
+        claude_settings(&coder)["skipDangerousModePermissionPrompt"],
+        true,
+        "no bypass-permissions warning waits for a person"
+    );
+    let (_, resumed) = args(AgentKind::ClaudeCode, true);
+    assert_eq!(
+        resumed[resumed.len() - 3..],
+        [
+            "--resume".to_owned(),
+            CONVERSATION.to_owned(),
+            "Fix it".to_owned()
+        ]
+    );
+}
+
+#[test]
+fn claude_codes_stop_hook_marks_the_turn_done_and_never_blocks() {
+    let hook = stop_hook(&args(AgentKind::ClaudeCode, false).1);
+    let dir = tempfile::tempdir().unwrap();
+    let mark = dir.path().join("turn-done");
+    let run = |mark: &std::path::Path| {
+        std::process::Command::new("/bin/sh")
+            .args(["-c", &hook])
+            .env(AGENT_ENV_TURN_DONE_FILE, mark)
+            .output()
+            .unwrap()
+    };
+    let out = run(&mark);
+    assert!(out.status.success(), "{out:?}");
+    assert!(mark.exists(), "the hook marks the turn done");
+
+    // Exit code 2 from a Stop hook makes Claude Code carry on working, so a hook that cannot
+    // write its mark must still succeed.
+    let out = run(&dir.path().join("missing/turn-done"));
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+}
+
+#[test]
+fn outside_the_repository_claude_code_runs_headless() {
+    // The reviewer's folder is Shep's own: Claude Code would stop at its "trust this folder?"
+    // prompt there, which print mode skips.
+    assert_eq!(
+        command(AgentKind::ClaudeCode, false, false),
         (
             "claude".into(),
             vec![
@@ -34,41 +116,47 @@ fn each_agent_runs_unattended_and_resumes_its_own_conversation() {
             ]
         )
     );
+}
+
+#[test]
+fn each_agent_runs_unattended_and_resumes_its_own_conversation() {
+    for in_repository in [true, false] {
+        assert_eq!(
+            command(AgentKind::Codex, false, in_repository),
+            (
+                "codex".into(),
+                ["exec", "--sandbox", "danger-full-access", "Fix it"]
+                    .map(String::from)
+                    .to_vec()
+            )
+        );
+        assert_eq!(
+            command(AgentKind::Codex, true, in_repository).1,
+            [
+                "exec",
+                "--sandbox",
+                "danger-full-access",
+                "resume",
+                "--last",
+                "Fix it"
+            ]
+            .map(String::from)
+        );
+        assert_eq!(
+            command(AgentKind::Gemini, false, in_repository),
+            (
+                "gemini".into(),
+                ["-p", "Fix it", "-y"].map(String::from).to_vec()
+            )
+        );
+        assert_eq!(
+            command(AgentKind::Gemini, true, in_repository).1,
+            ["-p", "Fix it", "-y", "--resume", "latest"].map(String::from)
+        );
+    }
     assert_eq!(
-        args(AgentKind::ClaudeCode, true).1[3..],
+        command(AgentKind::ClaudeCode, true, false).1[3..],
         ["--resume".to_owned(), CONVERSATION.to_owned()]
-    );
-    assert_eq!(
-        args(AgentKind::Codex, false),
-        (
-            "codex".into(),
-            ["exec", "--sandbox", "danger-full-access", "Fix it"]
-                .map(String::from)
-                .to_vec()
-        )
-    );
-    assert_eq!(
-        args(AgentKind::Codex, true).1,
-        [
-            "exec",
-            "--sandbox",
-            "danger-full-access",
-            "resume",
-            "--last",
-            "Fix it"
-        ]
-        .map(String::from)
-    );
-    assert_eq!(
-        args(AgentKind::Gemini, false),
-        (
-            "gemini".into(),
-            ["-p", "Fix it", "-y"].map(String::from).to_vec()
-        )
-    );
-    assert_eq!(
-        args(AgentKind::Gemini, true).1,
-        ["-p", "Fix it", "-y", "--resume", "latest"].map(String::from)
     );
 }
 

@@ -202,3 +202,56 @@ fn an_agent_started_just_before_the_daemon_stopped_is_picked_up_not_started_agai
     let run = w.f.runs.load_run(TaskId(1)).unwrap().unwrap();
     assert!(matches!(run.step, RunStep::Agent { session: Some(s), .. } if s == session));
 }
+
+/// Where the fakes' task 1 marks the end of an agent's turn.
+const TURN_DONE: &str = "/tasks/1/turn-done";
+
+#[test]
+fn an_agent_that_stays_open_after_its_turn_is_stopped_and_its_work_goes_on() {
+    let w = World::started();
+    assert_eq!(w.env(AGENT_ENV_TURN_DONE_FILE).as_deref(), Some(TURN_DONE));
+    let (coder, _) = w.session();
+    w.engine.tick();
+    assert!(
+        w.f.sessions.killed().is_empty(),
+        "a turn still going is left alone"
+    );
+
+    let wt = w.f.git.worktrees().last().cloned().unwrap();
+    w.f.git.touch(&wt);
+    w.f.files.put(TURN_DONE, "");
+    w.engine.tick();
+    assert_eq!(
+        w.f.sessions.killed(),
+        [coder],
+        "the finished agent is stopped"
+    );
+    assert_eq!(w.f.git.pushes(), [BRANCH], "and its work goes out");
+    assert!(w.kinds(1).contains(&EventKind::AgentFinished));
+    assert!(!w.kinds(1).contains(&EventKind::Interrupted));
+    assert_eq!(w.f.files.get(TURN_DONE), None);
+}
+
+#[test]
+fn a_question_asked_in_a_turn_that_stays_open_waits_for_the_answer() {
+    let w = World::started();
+    w.f.files.put("/tasks/1/question.md", "Prod or staging?");
+    w.f.files.put(TURN_DONE, "");
+    w.engine.tick();
+    assert_eq!(w.f.sessions.killed(), [w.session().0]);
+    let task = w.task(1);
+    assert_eq!(task.state, TaskState::NeedsYou);
+    assert_eq!(task.question.as_deref(), Some("Prod or staging?"));
+}
+
+#[test]
+fn a_turn_marked_done_before_the_agent_starts_does_not_end_it() {
+    let w = world();
+    w.shep.add("#7", None).unwrap();
+    w.shep.start(StartWhen::Now).unwrap();
+    w.f.files.put(TURN_DONE, "");
+    w.engine.tick();
+    w.engine.tick();
+    assert_eq!(w.f.sessions.spawned().len(), 1);
+    assert!(w.f.sessions.killed().is_empty(), "the old mark was cleared");
+}
