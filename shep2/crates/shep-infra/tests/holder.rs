@@ -51,6 +51,7 @@ impl Holder {
                 args: vec!["-c".into(), script.into()],
                 cwd: self.dir.path().to_path_buf(),
                 env: vec![("GREETING".into(), "hello from env".into())],
+                clear_env: vec!["HOME".into()],
                 log: self.log(),
             })
             .unwrap()
@@ -88,7 +89,7 @@ fn screen(state: &SessionState) -> &str {
 fn a_session_reports_over_osc_and_shows_its_screen() {
     let h = holder();
     let id = h.spawn(
-        "echo \"$GREETING\"; printf '\\033]7501;state=working\\033\\\\'; \
+        "echo \"$GREETING, home=${HOME-cleared}\"; printf '\\033]7501;state=working\\033\\\\'; \
          printf '\\033]7501;state=blocked:kind=question:msg=V2hpY2g/\\007'; sleep 30",
     );
     let state = h.wait_for(&id, |s| {
@@ -110,7 +111,10 @@ fn a_session_reports_over_osc_and_shows_its_screen() {
             screen: screen(&state).to_owned(),
         }
     );
-    assert!(screen(&state).contains("hello from env"), "{state:?}");
+    assert!(
+        screen(&state).contains("hello from env, home=cleared"),
+        "the spec's variables are set and the cleared ones gone: {state:?}"
+    );
     assert_eq!(
         *h.launches.lock().unwrap(),
         1,
@@ -179,6 +183,7 @@ fn spawning_a_missing_program_is_an_error_not_a_crash() {
             args: vec![],
             cwd: h.dir.path().to_path_buf(),
             env: vec![],
+            clear_env: vec![],
             log: h.log(),
         })
         .unwrap_err();

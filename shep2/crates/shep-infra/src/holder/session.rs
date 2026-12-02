@@ -62,6 +62,9 @@ impl Session {
         command.args(&spec.args);
         command.cwd(&spec.cwd);
         command.env(TERM.0, TERM.1);
+        for key in &spec.clear_env {
+            command.env_remove(key);
+        }
         for (key, value) in &spec.env {
             command.env(key, value);
         }

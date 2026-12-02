@@ -49,6 +49,9 @@ pub struct SpawnParams {
     pub args: Vec<String>,
     pub cwd: String,
     pub env: Vec<(String, String)>,
+    /// Inherited variables to clear first. Absent from clients older than it.
+    #[serde(default)]
+    pub clear_env: Vec<String>,
     pub log: String,
 }
 

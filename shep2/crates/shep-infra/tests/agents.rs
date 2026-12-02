@@ -100,6 +100,31 @@ fn claude_codes_stop_hook_marks_the_turn_done_and_never_blocks() {
 }
 
 #[test]
+fn claude_code_is_not_made_a_child_of_the_claude_code_that_started_shep() {
+    let cleared = agents()
+        .provider(AgentKind::ClaudeCode)
+        .command(&AgentRequest {
+            prompt: "Fix it",
+            conversation: CONVERSATION,
+            resume: false,
+            in_repository: true,
+        })
+        .clear_env;
+    for marker in [
+        "CLAUDECODE",
+        "CLAUDE_CODE_CHILD_SESSION",
+        "CLAUDE_CODE_SESSION_ID",
+        "CLAUDE_CODE_SESSION_ATTENDED",
+        "CLAUDE_PID",
+    ] {
+        assert!(
+            cleared.iter().any(|c| c == marker),
+            "{marker} in {cleared:?}"
+        );
+    }
+}
+
+#[test]
 fn outside_the_repository_claude_code_runs_headless() {
     // The reviewer's folder is Shep's own: Claude Code would stop at its "trust this folder?"
     // prompt there, which print mode skips.

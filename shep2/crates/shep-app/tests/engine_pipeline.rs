@@ -20,6 +20,11 @@ fn the_first_tick_reads_the_issue_makes_a_worktree_and_starts_the_agent() {
     assert_eq!(spec.cwd, Path::new(&wt[0].path));
     assert_eq!(w.mode(), "new");
     assert_eq!(w.place(), "repository", "the coder works in the worktree");
+    assert_eq!(
+        spec.clear_env,
+        [shep_app::testing::FAKE_AGENT_PARENT],
+        "what the agent marks its own commands with is cleared"
+    );
     let prompt = w.prompt();
     assert!(prompt.contains("Fix login redirect loop"), "{prompt}");
     assert!(prompt.contains("Users land on /login again."), "{prompt}");

@@ -91,6 +91,7 @@ impl AgentSessions for HolderSessions {
             args: spec.args.clone(),
             cwd: spec.cwd.display().to_string(),
             env: spec.env.clone(),
+            clear_env: spec.clear_env.clone(),
             log: spec.log.display().to_string(),
         };
         let IdParams { id } = self.call(HolderMethod::Spawn, &params)?;

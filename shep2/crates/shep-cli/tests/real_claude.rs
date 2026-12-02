@@ -16,6 +16,17 @@ use support::{git, Home};
 const BRANCH: &str = "shep/1-fix-login-redirect-loop";
 const NEEDS_CLAUDE: &str = "runs the real Claude Code CLI; needs `claude` on PATH";
 const MOCK_API_KEY: &str = "sk-ant-mock";
+/// What Claude Code 2.1 sets for the commands it runs.
+const PARENT_CLAUDE_CODE: [(&str, &str); 5] = [
+    ("CLAUDECODE", "1"),
+    ("CLAUDE_CODE_CHILD_SESSION", "1"),
+    (
+        "CLAUDE_CODE_SESSION_ID",
+        "0b5f3c7e-2d4a-4e1b-9c8d-7a6b5c4d3e2f",
+    ),
+    ("CLAUDE_CODE_SESSION_ATTENDED", "1"),
+    ("CLAUDE_PID", "4242"),
+];
 
 /// `gh`: issue #7, draft PR #12, and CI that fails `lint` once, then passes.
 const GH_RED_ONCE: &str = r#"#!/bin/sh
@@ -139,6 +150,11 @@ fn claude_code_carries_a_task_through_a_ci_fix_to_a_ready_pr() {
     let (origin, checkout) = home.repos();
     use_real_claude(&home, &model, &checkout);
     home.install("gh", GH_RED_ONCE);
+    // Shep started by a person's own Claude Code (its Bash tool runs `shep go`): every command
+    // it runs carries these, and a Claude Code that inherits them saves no conversation.
+    for (key, value) in PARENT_CLAUDE_CODE {
+        home.set_env(key, value);
+    }
 
     home.shep_in(&checkout)
         .args(["add", "#7"])

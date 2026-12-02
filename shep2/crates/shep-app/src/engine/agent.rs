@@ -165,6 +165,7 @@ impl Engine {
             args: command.args,
             cwd,
             env,
+            clear_env: command.clear_env,
             log: paths.agent_log(self.now()),
         };
         let session = self

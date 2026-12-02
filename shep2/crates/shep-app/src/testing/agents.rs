@@ -12,6 +12,8 @@ use crate::ports::{
 
 /// The fake agent's program name, so tests can tell its sessions apart.
 pub const FAKE_AGENT: &str = "fake-agent";
+/// What a running fake agent marks its commands with; cleared for the sessions Shep starts.
+pub const FAKE_AGENT_PARENT: &str = "FAKE_AGENT_PARENT";
 
 /// Runs `fake-agent <conversation> new|resume repository|elsewhere <prompt>`; reads a screen
 /// through rules a test sets (text on screen → status).
@@ -54,6 +56,7 @@ impl AgentProvider for FakeProvider {
                 place.into(),
                 request.prompt.to_owned(),
             ],
+            clear_env: vec![FAKE_AGENT_PARENT.into()],
         }
     }
     fn read_screen(&self, screen: &str) -> Option<AgentStatus> {

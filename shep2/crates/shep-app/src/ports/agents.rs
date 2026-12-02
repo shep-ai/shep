@@ -23,6 +23,9 @@ pub struct AgentRequest<'a> {
 pub struct AgentCommand {
     pub program: String,
     pub args: Vec<String>,
+    /// Variables a running copy of this agent sets for the commands it runs. Shep started from
+    /// inside that agent inherits them, and they would make this run a child of that one.
+    pub clear_env: Vec<String>,
 }
 
 /// One coding agent CLI: how to run it unattended, and how to read its screen when it does
@@ -56,6 +59,8 @@ pub struct SessionSpec {
     pub args: Vec<String>,
     pub cwd: PathBuf,
     pub env: Vec<(String, String)>,
+    /// Inherited variables the program must not see (cleared before `env` is applied).
+    pub clear_env: Vec<String>,
     /// Everything the session prints is appended here.
     pub log: PathBuf,
 }

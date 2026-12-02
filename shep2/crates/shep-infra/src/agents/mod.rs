@@ -17,6 +17,18 @@ use manifest::Manifest;
 
 const EXECUTABLE_BITS: u32 = 0o111;
 
+/// Set by Claude Code 2.1 for its tools' commands, hooks and MCP servers.
+const CLAUDE_CODE_CHILD_MARKERS: [&str; 8] = [
+    "CLAUDECODE",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_PROJECT_DIR",
+    "CLAUDE_PID",
+];
+
 /// Every agent Shep knows, found on a search path (normally `PATH`).
 pub struct CliAgents {
     search_path: Arc<Vec<PathBuf>>,
@@ -70,6 +82,15 @@ impl CliAgent {
         }
     }
 
+    /// What a running copy of the agent sets for the commands it runs. A Claude Code that
+    /// inherits `CLAUDE_CODE_CHILD_SESSION` saves no conversation, so `--resume` finds none.
+    fn child_markers(&self) -> &'static [&'static str] {
+        match self.kind {
+            AgentKind::ClaudeCode => &CLAUDE_CODE_CHILD_MARKERS,
+            AgentKind::Codex | AgentKind::Gemini => &[],
+        }
+    }
+
     fn manifest(&self) -> &'static Manifest {
         match self.kind {
             AgentKind::ClaudeCode => &manifest::CLAUDE_CODE,
@@ -111,6 +132,7 @@ impl AgentProvider for CliAgent {
         AgentCommand {
             program: self.program().into(),
             args,
+            clear_env: self.child_markers().iter().map(|&m| m.to_owned()).collect(),
         }
     }
 
