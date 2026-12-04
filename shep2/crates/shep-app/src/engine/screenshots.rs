@@ -106,6 +106,7 @@ impl Engine {
             ],
             cwd: worktree.path.clone().into(),
             env,
+            clear_env: Vec::new(),
             log: paths.screenshot_log(now),
         };
         match self.ports.sessions.spawn(&spec) {

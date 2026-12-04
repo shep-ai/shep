@@ -8,12 +8,34 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use serde_json::json;
 use shep_app::ports::{AgentCommand, AgentProvider, AgentProviders, AgentRequest};
+use shep_app::AGENT_ENV_TURN_DONE_FILE;
 use shep_domain::{AgentKind, AgentStatus};
 
 use manifest::Manifest;
 
 const EXECUTABLE_BITS: u32 = 0o111;
+
+/// Set by Claude Code 2.1 for its tools' commands, hooks and MCP servers.
+const CLAUDE_CODE_CHILD_MARKERS: [&str; 8] = [
+    "CLAUDECODE",
+    "CLAUDE_CODE_CHILD_SESSION",
+    "CLAUDE_CODE_SESSION_ID",
+    "CLAUDE_CODE_SESSION_ATTENDED",
+    "CLAUDE_CODE_LAUNCHED_BY_SESSION_IDS",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CLAUDE_PROJECT_DIR",
+    "CLAUDE_PID",
+];
+
+/// Set by Gemini CLI for its shell commands; a Gemini that inherits them refuses to start its
+/// terminal UI.
+const GEMINI_CHILD_MARKERS: [&str; 3] = [
+    "GEMINI_CLI",
+    "GEMINI_CLI_IN_SHELL",
+    "GEMINI_CLI_NESTED_SESSION",
+];
 
 /// Every agent Shep knows, found on a search path (normally `PATH`).
 pub struct CliAgents {
@@ -68,6 +90,16 @@ impl CliAgent {
         }
     }
 
+    /// What a running copy of the agent sets for the commands it runs. A Claude Code that
+    /// inherits `CLAUDE_CODE_CHILD_SESSION` saves no conversation, so `--resume` finds none.
+    fn child_markers(&self) -> &'static [&'static str] {
+        match self.kind {
+            AgentKind::ClaudeCode => &CLAUDE_CODE_CHILD_MARKERS,
+            AgentKind::Gemini => &GEMINI_CHILD_MARKERS,
+            AgentKind::Codex => &[],
+        }
+    }
+
     fn manifest(&self) -> &'static Manifest {
         match self.kind {
             AgentKind::ClaudeCode => &manifest::CLAUDE_CODE,
@@ -78,21 +110,12 @@ impl CliAgent {
 }
 
 impl AgentProvider for CliAgent {
-    /// Headless, with permission prompts off (the worktree is the agent's to change), resuming
-    /// the task's own conversation when asked.
+    /// With permission prompts off (the worktree is the agent's to change), resuming the task's
+    /// own conversation when asked.
     fn command(&self, r: &AgentRequest<'_>) -> AgentCommand {
         let prompt = r.prompt.to_owned();
         let args: Vec<String> = match self.kind {
-            AgentKind::ClaudeCode => {
-                let conversation_flag = if r.resume { "--resume" } else { "--session-id" };
-                vec![
-                    "-p".into(),
-                    prompt,
-                    "--dangerously-skip-permissions".into(),
-                    conversation_flag.into(),
-                    r.conversation.to_owned(),
-                ]
-            }
+            AgentKind::ClaudeCode => claude_code(r),
             // `codex exec resume --last` picks the latest session in this directory: the
             // task's worktree (the reviewer runs elsewhere).
             AgentKind::Codex => {
@@ -107,22 +130,25 @@ impl AgentProvider for CliAgent {
                 args.push(prompt);
                 args
             }
-            AgentKind::Gemini => {
-                let mut args = vec!["-p".into(), prompt, "-y".into()];
-                if r.resume {
-                    args.extend(["--resume".into(), "latest".into()]);
-                }
-                args
-            }
+            AgentKind::Gemini => gemini(r),
         };
         AgentCommand {
             program: self.program().into(),
             args,
+            clear_env: self.child_markers().iter().map(|&m| m.to_owned()).collect(),
         }
     }
 
     fn read_screen(&self, screen: &str) -> Option<AgentStatus> {
         self.manifest().read(screen)
+    }
+
+    fn conversation_lost(&self, screen: &str) -> bool {
+        self.manifest().conversation_lost(screen)
+    }
+
+    fn turn_over(&self, titles: &[String]) -> bool {
+        self.manifest().turn_over(titles)
     }
 
     fn installed(&self) -> bool {
@@ -137,4 +163,64 @@ impl AgentProvider for CliAgent {
         };
         format!("npm install -g {package}")
     }
+}
+
+/// In the worktree, Claude Code's own terminal UI: a person can watch it and type to it, and its
+/// screen shows what it is doing. The prompt is its first message, and a `Stop` hook marks the
+/// end of the turn, since the UI stays open. Elsewhere (the reviewer's folder, which Claude Code
+/// would ask to trust) print mode, which skips that question and exits when done.
+fn claude_code(r: &AgentRequest<'_>) -> Vec<String> {
+    let conversation_flag = if r.resume { "--resume" } else { "--session-id" };
+    if !r.in_repository {
+        return vec![
+            "-p".into(),
+            r.prompt.to_owned(),
+            "--dangerously-skip-permissions".into(),
+            conversation_flag.into(),
+            r.conversation.to_owned(),
+        ];
+    }
+    vec![
+        "--dangerously-skip-permissions".into(),
+        "--settings".into(),
+        claude_code_settings(),
+        conversation_flag.into(),
+        r.conversation.to_owned(),
+        r.prompt.to_owned(),
+    ]
+}
+
+/// A new conversation in Gemini CLI's terminal UI, which says in its title when the turn is
+/// over. A resumed one in print mode: Gemini CLI 0.72 sends an `-i` prompt before it has loaded
+/// the conversation it resumes, so the turn would start without it. Gemini is told to trust the
+/// folder: in one it does not trust it turns `-y` off and stops to ask. Shep names the
+/// conversation, so a resume finds this task's own.
+fn gemini(r: &AgentRequest<'_>) -> Vec<String> {
+    let (prompt_flag, conversation_flag) = if r.resume {
+        ("-p", "--resume")
+    } else {
+        ("-i", "--session-id")
+    };
+    vec![
+        prompt_flag.into(),
+        r.prompt.to_owned(),
+        "-y".into(),
+        "--skip-trust".into(),
+        conversation_flag.into(),
+        r.conversation.to_owned(),
+    ]
+}
+
+/// Settings added for Shep's run, on top of the person's own. The bypass-permissions warning is
+/// already accepted, so no dialog waits for a person. The hook always exits 0: a `Stop` hook
+/// that exits 2 makes Claude Code carry on working.
+fn claude_code_settings() -> String {
+    let mark_turn_done = format!("touch \"${AGENT_ENV_TURN_DONE_FILE}\" || true");
+    json!({
+        "skipDangerousModePermissionPrompt": true,
+        "hooks": {
+            "Stop": [{ "hooks": [{ "type": "command", "command": mark_turn_done }] }]
+        }
+    })
+    .to_string()
 }

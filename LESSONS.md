@@ -3585,3 +3585,47 @@ before it saved the session id; the restarted daemon started the same agent agai
   starts>`), and the holder returns the session it already started for that key.
 - When a test fails only on a new runner image, look for a race the faster machine exposes
   before calling it the runner's problem.
+
+## A headless agent breaks every promise made about its terminal
+
+Shep 2 started Claude Code with `-p`, so the split view stayed blank, typed keys went nowhere and
+the screen-reading manifests (written for the terminal UI) never matched: no live status and no
+usage limit until the process exited. Unit tests checked the argv and passed. **Rules:**
+
+- When a surface promises "the agent's live terminal", run the agent's interactive UI and give
+  the run engine an explicit end-of-turn signal (Claude Code: a `Stop` hook via `--settings`
+  that creates `$SHEP_TURN_DONE_FILE`); assert in the real-CLI test that the terminal log shows
+  work, which print mode cannot.
+- Claude Code hooks run without a controlling terminal (`/dev/tty` fails), so a hook cannot
+  write OSC 7501; write a file. A `Stop` hook that exits 2 makes Claude Code keep working, so
+  end every Shep hook with `|| true`.
+- Interactive Claude Code asks before working in an untrusted folder (print mode skips it); a
+  worktree inherits the trust of its repository, a folder Shep makes does not.
+
+## An interactive agent waits where a headless one exits — handle every way it can stop
+
+Moving Claude Code and Gemini CLI to their terminal UIs (spec of issue 959) changed what
+"stopped" looks like. An API error used to exit non-zero; now the UI reports `state=error`
+and waits, so a task would hang Working forever. A trust prompt waits too. A turn that failed
+before its first answer leaves no Gemini session, so `--resume <id>` fails on every retry and
+hides the real error. And `gemini -i … --resume` sends the prompt before the resumed history
+loads. **Rules:**
+
+- For each way the agent can stop (done, error, waiting for a person, usage limit, a
+  conversation that is gone), have a real-CLI test against the mock model (`[mock:fail]`,
+  an untrusted repository, …) and break the fix to see it fail.
+- Check that a resume carries the history (the mock's request), not only that it ran.
+- Answer what the agent asks the terminal: Claude Code sends `OSC 7501 ; ?` and reports its
+  own state only when the holder replies.
+- Commands run by an agent carry its markers (`CLAUDE_CODE_CHILD_SESSION`,
+  `GEMINI_CLI_IN_SHELL`); an agent that inherits them saves no conversation or refuses to start.
+- A scripted edit that slices between two markers must assert the slice is non-empty: an
+  empty `old` in `str.replace` inserts the new text between every character.
+
+## Run real-CLI tests with the CI runner's environment before pushing
+
+The real Gemini tests passed locally and failed on every CI runner: Gemini CLI that sees
+`GITHUB_SHA` takes itself for a GitHub Action and hides all but a few variables from its
+commands, so `$SHEP_QUESTION_FILE` was empty. A sandbox that stands for a person's machine
+must leave out the runner's `GITHUB_*` too, and a local run of such tests should set
+`CI=true GITHUB_SHA=x` to catch what the runner changes.

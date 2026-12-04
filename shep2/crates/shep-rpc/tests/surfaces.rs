@@ -75,6 +75,7 @@ fn an_agent_is_watched_and_typed_to_through_the_daemon() {
             args: vec![],
             cwd: "/".into(),
             env: vec![],
+            clear_env: vec![],
             log: "/log".into(),
         })
         .unwrap();

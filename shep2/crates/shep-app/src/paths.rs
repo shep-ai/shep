@@ -19,6 +19,10 @@ impl TaskPaths {
     pub fn question(&self) -> PathBuf {
         self.dir.join("question.md")
     }
+    /// Marks the end of a turn of an agent that stays open after it.
+    pub fn turn_done(&self) -> PathBuf {
+        self.dir.join("turn-done")
+    }
     pub fn proof_dir(&self) -> PathBuf {
         self.dir.join("proof")
     }

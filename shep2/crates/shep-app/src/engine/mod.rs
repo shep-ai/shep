@@ -11,9 +11,11 @@ mod github;
 mod pr_body;
 mod prompts;
 mod publish;
+mod running;
 mod screenshots;
 mod sources;
 mod steps;
+mod terminal;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -24,6 +26,7 @@ use crate::{time, AppError, Ports, Shep, ShepApi};
 
 pub use prompts::{
     AGENT_ENV_PROOF_DIR, AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE, AGENT_ENV_TASK,
+    AGENT_ENV_TURN_DONE_FILE,
 };
 
 /// Steps one task may take in one tick, so a tick always ends.
@@ -141,6 +144,8 @@ impl Engine {
         if self.shep.shift_open() {
             let _ = self.shep.start_queued();
         }
+        let Ok(board) = self.shep.board() else { return };
+        self.watch_terminals(&board);
         let Ok(board) = self.shep.board() else { return };
         for task in &board.working {
             self.drive(task);

@@ -13,7 +13,7 @@ const PROOF_BRANCH: &str = "shep/proof/1";
 /// what happened to `$FAKE_LOG/push-main`. The reviewer answers as usual.
 const PUSHY_CLAUDE: &str = r#"#!/bin/sh
 printf '%s' "$*" | tr '\n' ' ' >> "$FAKE_LOG/claude.calls"; echo >> "$FAKE_LOG/claude.calls"
-case "$2" in
+case "$*" in
   *"second-opinion reviewer"*)
     echo "Looks correct to me." > "$SHEP_REVIEW_FILE"
     exit 0;;

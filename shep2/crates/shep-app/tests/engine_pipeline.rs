@@ -19,6 +19,12 @@ fn the_first_tick_reads_the_issue_makes_a_worktree_and_starts_the_agent() {
     let (_, spec) = w.session();
     assert_eq!(spec.cwd, Path::new(&wt[0].path));
     assert_eq!(w.mode(), "new");
+    assert_eq!(w.place(), "repository", "the coder works in the worktree");
+    assert_eq!(
+        spec.clear_env,
+        [shep_app::testing::FAKE_AGENT_PARENT],
+        "what the agent marks its own commands with is cleared"
+    );
     let prompt = w.prompt();
     assert!(prompt.contains("Fix login redirect loop"), "{prompt}");
     assert!(prompt.contains("Users land on /login again."), "{prompt}");
@@ -72,6 +78,11 @@ fn green_ci_brings_a_second_opinion_then_ready_with_proof() {
     let (_, spec) = w.session();
     assert_eq!(spec.cwd, Path::new("/tasks/1/review"));
     assert_eq!(w.mode(), "new", "the reviewer is a separate conversation");
+    assert_eq!(
+        w.place(),
+        "elsewhere",
+        "the reviewer works in Shep's folder, not the repository"
+    );
     assert_eq!(
         w.f.files.get("/tasks/1/review/diff.patch").as_deref(),
         Some("diff of shep/1-fix-login-redirect-loop")

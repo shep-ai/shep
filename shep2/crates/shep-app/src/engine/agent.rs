@@ -3,18 +3,17 @@
 use std::sync::Arc;
 
 use shep_domain::{
-    conversation_id, AgentJob, AgentStatus, EventKind, ResetAt, Run, RunStep, SessionId, Task,
-    Worktree,
+    conversation_id, AgentJob, AgentStatus, EventKind, Run, RunStep, SessionId, Task, Worktree,
 };
 
 use super::prompts::{
     self, PromptContext, AGENT_ENV_PROOF_DIR, AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE,
-    AGENT_ENV_TASK,
+    AGENT_ENV_TASK, AGENT_ENV_TURN_DONE_FILE,
 };
+use super::running::{last_lines, usage_limit, Running};
 use super::{Engine, Flow, StepError, StepResult};
 use crate::paths::TaskPaths;
 use crate::ports::{AgentProvider, AgentRequest, SessionSpec, SessionState};
-use crate::time;
 
 /// Lines of the agent's last screen quoted when it stops with an error.
 const ERROR_TAIL_LINES: usize = 12;
@@ -38,13 +37,22 @@ impl Engine {
             .poll(&session)
             .map_err(|e| StepError::new("check on the agent", e))?;
         match state {
-            SessionState::Running { status, screen } => {
-                if let Some(resets) = usage_limit(status, &screen, provider.as_ref()) {
-                    let _ = self.ports.sessions.kill(&session);
-                    self.park(task, run, job, resets);
-                }
-                Ok(Flow::Wait)
-            }
+            SessionState::Running {
+                status,
+                screen,
+                titles,
+            } => self.running(
+                task,
+                run,
+                job,
+                &session,
+                &Running {
+                    status,
+                    screen,
+                    titles,
+                },
+                provider.as_ref(),
+            ),
             SessionState::Lost => {
                 self.event(
                     task.id,
@@ -66,7 +74,7 @@ impl Engine {
         }
     }
 
-    fn provider(&self) -> Result<Arc<dyn AgentProvider>, StepError> {
+    pub(super) fn provider(&self) -> Result<Arc<dyn AgentProvider>, StepError> {
         let settings = self
             .ports
             .settings
@@ -90,7 +98,11 @@ impl Engine {
         let paths = TaskPaths::new(self.task_dir(task)?);
         let files = &self.ports.files;
         files.remove(&paths.question());
-        let cwd = if job == AgentJob::Review {
+        files.remove(&paths.turn_done());
+        let in_repository = job != AgentJob::Review;
+        let cwd = if in_repository {
+            worktree.path.clone().into()
+        } else {
             let diff = self
                 .ports
                 .git
@@ -101,8 +113,6 @@ impl Engine {
                 .write(&paths.diff(), &diff)
                 .map_err(|e| StepError::new("save the diff", e))?;
             paths.review_dir()
-        } else {
-            worktree.path.clone().into()
         };
         let details = files.read(&paths.issue());
         let ci_log = match &job {
@@ -126,12 +136,17 @@ impl Engine {
         let command = provider.command(&AgentRequest {
             prompt: &prompt,
             conversation: &conversation,
-            resume: interrupted || job.continues_conversation(),
+            resume: (interrupted || job.continues_conversation()) && !run.new_conversation,
+            in_repository,
         });
         let mut env = vec![
             (AGENT_ENV_TASK.to_owned(), task.id.to_string()),
             (AGENT_ENV_QUESTION_FILE.to_owned(), path(&paths.question())),
             (AGENT_ENV_PROOF_DIR.to_owned(), path(&paths.proof_dir())),
+            (
+                AGENT_ENV_TURN_DONE_FILE.to_owned(),
+                path(&paths.turn_done()),
+            ),
         ];
         if job == AgentJob::Review {
             env.push((AGENT_ENV_REVIEW_FILE.to_owned(), path(&paths.review())));
@@ -148,6 +163,7 @@ impl Engine {
             args: command.args,
             cwd,
             env,
+            clear_env: command.clear_env,
             log: paths.agent_log(self.now()),
         };
         let session = self
@@ -157,6 +173,7 @@ impl Engine {
             .map_err(|e| StepError::new("start the agent", e))?;
         self.event(task.id, EventKind::AgentStarted, &describe(&job));
         run.agent_starts += 1;
+        run.new_conversation = false;
         run.not_before = None;
         run.step = RunStep::Agent {
             job,
@@ -167,7 +184,7 @@ impl Engine {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn exited(
+    pub(super) fn exited(
         &self,
         task: &Task,
         run: &mut Run,
@@ -189,8 +206,9 @@ impl Engine {
         }
         if code != Some(0) {
             run.failures = run.failures.saturating_add(1);
+            run.new_conversation = provider.conversation_lost(screen);
             if run.failures > self.config.max_agent_restarts {
-                let tail = tail(screen);
+                let tail = last_lines(screen, ERROR_TAIL_LINES);
                 return Ok(self.ask(
                     task,
                     run,
@@ -215,44 +233,12 @@ impl Engine {
         }
         self.after_work(task, run)
     }
-
-    /// Stops until the usage limit lifts; the same job then picks up where it stopped.
-    fn park(&self, task: &Task, run: &mut Run, job: AgentJob, resets: ResetAt) {
-        let offset = self.ports.clock.utc_offset();
-        let until = time::reset_at(resets, self.now(), offset, self.config.park_fallback_secs);
-        let (_, clock) = time::local(until, offset);
-        self.event(
-            task.id,
-            EventKind::Parked,
-            &format!("usage limit; parked until {clock}"),
-        );
-        run.not_before = Some(until);
-        run.step = RunStep::Agent {
-            job,
-            session: None,
-            interrupted: true,
-        };
-    }
 }
 
 pub(super) fn worktree(run: &Run) -> Result<Worktree, StepError> {
     run.worktree
         .clone()
         .ok_or_else(|| StepError::new("find the worktree", "the task has none yet"))
-}
-
-fn usage_limit(
-    status: Option<AgentStatus>,
-    screen: &str,
-    provider: &dyn AgentProvider,
-) -> Option<ResetAt> {
-    let status = status
-        .filter(AgentStatus::is_usage_limit)
-        .or_else(|| provider.read_screen(screen));
-    match status {
-        Some(AgentStatus::UsageLimit { resets }) => Some(resets),
-        _ => None,
-    }
 }
 
 fn describe(job: &AgentJob) -> String {
@@ -268,11 +254,6 @@ fn describe(job: &AgentJob) -> String {
             format!("merging the moved base branch: {}", files.join(", "))
         }
     }
-}
-
-fn tail(screen: &str) -> String {
-    let lines: Vec<&str> = screen.lines().filter(|l| !l.trim().is_empty()).collect();
-    lines[lines.len().saturating_sub(ERROR_TAIL_LINES)..].join("\n")
 }
 
 fn path(p: &std::path::Path) -> String {

@@ -51,6 +51,7 @@ impl Holder {
                 args: vec!["-c".into(), script.into()],
                 cwd: self.dir.path().to_path_buf(),
                 env: vec![("GREETING".into(), "hello from env".into())],
+                clear_env: vec!["HOME".into()],
                 log: self.log(),
             })
             .unwrap()
@@ -85,10 +86,43 @@ fn screen(state: &SessionState) -> &str {
 }
 
 #[test]
+fn the_titles_a_program_gives_its_terminal_are_kept_in_order() {
+    let h = holder();
+    let id = h.spawn(
+        "printf '\\033]0;Ready   \\007'; printf '\\033]2;Working\\033\\\\'; \
+         printf '\\033]0;Working\\007'; printf '\\033]0;Ready\\007'; echo shown; sleep 30",
+    );
+    let state = h.wait_for(&id, |s| screen(s).contains("shown"));
+    let SessionState::Running { titles, .. } = state else {
+        panic!("{state:?}");
+    };
+    assert_eq!(
+        titles,
+        ["Ready", "Working", "Ready"],
+        "padding trimmed, a repeat counted once"
+    );
+}
+
+#[test]
+fn a_program_asking_for_the_status_protocol_gets_an_answer() {
+    let h = holder();
+    let id = h.spawn(
+        "stty -icanon -echo min 1; printf '\\033]7501;?\\033\\\\'; \
+         reply=$(dd bs=1 count=10 2>/dev/null | od -An -c | tr -d ' \\n'); \
+         echo \"reply=$reply\"; sleep 30",
+    );
+    let state = h.wait_for(&id, |s| screen(s).contains("reply="));
+    assert!(
+        screen(&state).contains(r"reply=033]7501;?033\"),
+        "{state:?}"
+    );
+}
+
+#[test]
 fn a_session_reports_over_osc_and_shows_its_screen() {
     let h = holder();
     let id = h.spawn(
-        "echo \"$GREETING\"; printf '\\033]7501;state=working\\033\\\\'; \
+        "echo \"$GREETING, home=${HOME-cleared}\"; printf '\\033]7501;state=working\\033\\\\'; \
          printf '\\033]7501;state=blocked:kind=question:msg=V2hpY2g/\\007'; sleep 30",
     );
     let state = h.wait_for(&id, |s| {
@@ -108,9 +142,13 @@ fn a_session_reports_over_osc_and_shows_its_screen() {
                 message: Some("Which?".into())
             }),
             screen: screen(&state).to_owned(),
+            titles: Vec::new(),
         }
     );
-    assert!(screen(&state).contains("hello from env"), "{state:?}");
+    assert!(
+        screen(&state).contains("hello from env, home=cleared"),
+        "the spec's variables are set and the cleared ones gone: {state:?}"
+    );
     assert_eq!(
         *h.launches.lock().unwrap(),
         1,
@@ -179,6 +217,7 @@ fn spawning_a_missing_program_is_an_error_not_a_crash() {
             args: vec![],
             cwd: h.dir.path().to_path_buf(),
             env: vec![],
+            clear_env: vec![],
             log: h.log(),
         })
         .unwrap_err();

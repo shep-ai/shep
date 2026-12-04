@@ -3,11 +3,18 @@
 use std::io::{BufRead, BufReader, Read};
 use std::net::TcpStream;
 
-/// Every answer is an event stream, and the connection closes after it.
+/// A streamed answer; the connection closes after it.
 pub const STREAM_HEADER: &str = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\
      cache-control: no-cache\r\nrequest-id: req_mock\r\nconnection: close\r\n\r\n";
+/// A JSON answer, by length.
+pub const JSON_HEADER: &str = "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n\
+     connection: close\r\ncontent-length: ";
+/// A refused request's JSON, by length.
+pub const BAD_REQUEST_HEADER: &str =
+    "HTTP/1.1 400 Bad Request\r\ncontent-type: application/json\r\n\
+     request-id: req_mock\r\nconnection: close\r\ncontent-length: ";
 
-/// Only `POST /v1/messages` is answered; anything else is not found.
+/// Only POSTs are answered; anything else is not found.
 pub const POST: &str = "POST ";
 pub const NOT_FOUND: &str =
     "HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n";

@@ -12,20 +12,39 @@ pub struct AgentRequest<'a> {
     pub conversation: &'a str,
     /// Carry on that conversation instead of starting it.
     pub resume: bool,
+    /// The session runs in a checkout of the person's repository (the task's worktree), which
+    /// an agent trusts as it trusts the repository. Otherwise it runs in a folder of Shep's
+    /// (the reviewer's), where an agent that asks before working in a new folder would wait
+    /// for a person.
+    pub in_repository: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentCommand {
     pub program: String,
     pub args: Vec<String>,
+    /// Variables a running copy of this agent sets for the commands it runs. Shep started from
+    /// inside that agent inherits them, and they would make this run a child of that one.
+    pub clear_env: Vec<String>,
 }
 
 /// One coding agent CLI: how to run it unattended, and how to read its screen when it does
 /// not report its status itself.
+///
+/// An agent that stays open after its turn (an interactive terminal UI, so a person can watch
+/// and type) must say when the turn ends: by creating the file named in `SHEP_TURN_DONE_FILE`,
+/// or in its terminal's title ([`AgentProvider::turn_over`]). Shep then stops it. An agent that
+/// exits when done needs nothing more.
 pub trait AgentProvider: Send + Sync {
     fn command(&self, request: &AgentRequest<'_>) -> AgentCommand;
     /// The status the screen shows, if it shows one (the fallback to OSC 7501).
     fn read_screen(&self, screen: &str) -> Option<AgentStatus>;
+    /// Whether the terminal's titles (oldest first) show that the agent's turn is over, for an
+    /// agent that stays open after it and says so in its title.
+    fn turn_over(&self, titles: &[String]) -> bool;
+    /// Whether the agent says the conversation it was asked to resume does not exist (its
+    /// first turn failed before anything was saved): it can only be started again.
+    fn conversation_lost(&self, screen: &str) -> bool;
     /// Whether the CLI is installed.
     fn installed(&self) -> bool;
     /// The command that installs it, for a person to run.
@@ -47,6 +66,8 @@ pub struct SessionSpec {
     pub args: Vec<String>,
     pub cwd: PathBuf,
     pub env: Vec<(String, String)>,
+    /// Inherited variables the program must not see (cleared before `env` is applied).
+    pub clear_env: Vec<String>,
     /// Everything the session prints is appended here.
     pub log: PathBuf,
 }
@@ -58,6 +79,9 @@ pub enum SessionState {
         status: Option<AgentStatus>,
         /// The visible screen, for reading when the agent reports nothing.
         screen: String,
+        /// The titles the agent gave its terminal, oldest first, a repeat counted once; only
+        /// the latest few are kept.
+        titles: Vec<String>,
     },
     Exited {
         code: Option<i32>,

@@ -1,11 +1,13 @@
 //! What the mock model answers. A task prompt gets one shell command (Claude Code's `Bash`
-//! tool), chosen by what the prompt asks; the tool's result ends the turn with a short text.
+//! tool, Gemini CLI's `run_shell_command`), chosen by what the prompt asks; the tool's result
+//! ends the turn with a short text.
 //!
 //! | Prompt | Command |
 //! | ------ | ------- |
 //! | the second-opinion reviewer | writes a review to `$SHEP_REVIEW_FILE` |
 //! | "CI failed" | appends to `MOCK_FIX.md` and commits it |
 //! | contains `[mock:ask]` | writes a question to `$SHEP_QUESTION_FILE` |
+//! | contains `[mock:fail]` | no command: the request fails (HTTP 400) |
 //! | anything else | appends to `MOCK_CHANGE.md`, saves test proof in `$SHEP_PROOF_DIR` |
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -19,6 +21,9 @@ static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 const REVIEWER: &str = "second-opinion reviewer";
 const CI_FIX: &str = "CI failed";
 pub const ASK_MARKER: &str = "[mock:ask]";
+pub const FAIL_MARKER: &str = "[mock:fail]";
+/// What a refused request says.
+pub const FAILURE: &str = "Mock model refuses this request.";
 const TOOL: &str = "Bash";
 const SYSTEM_ROLE: &str = "system";
 const USER_ROLE: &str = "user";
@@ -41,6 +46,10 @@ pub enum Reply {
         command: String,
     },
     Text(String),
+    /// The request fails (the prompt is kept for tests).
+    Fail {
+        prompt: String,
+    },
 }
 
 pub fn reply(request: &Value) -> Reply {
@@ -53,7 +62,14 @@ pub fn reply(request: &Value) -> Reply {
     if !has_tools || last["role"] != USER_ROLE || has_tool_result(last) {
         return Reply::Text(DONE.into());
     }
-    let prompt = text_of(last);
+    task(text_of(last))
+}
+
+/// The shell command for a task prompt, chosen by what it asks (the table above).
+pub fn task(prompt: String) -> Reply {
+    if prompt.contains(FAIL_MARKER) {
+        return Reply::Fail { prompt };
+    }
     let command = if prompt.contains(REVIEWER) {
         REVIEW
     } else if prompt.contains(CI_FIX) {
@@ -67,6 +83,11 @@ pub fn reply(request: &Value) -> Reply {
         prompt,
         command: command.into(),
     }
+}
+
+/// What ends every turn once its command ran.
+pub fn done() -> Reply {
+    Reply::Text(DONE.into())
 }
 
 fn has_tool_result(message: &Value) -> bool {
@@ -105,6 +126,12 @@ pub fn events(reply: &Reply, model: &str) -> Vec<(&'static str, Value)> {
             json!({ "type": "text_delta", "text": text }),
             "end_turn",
         ),
+        // Answered with an HTTP error instead (see `failure`); as text, it says so.
+        Reply::Fail { .. } => (
+            json!({ "type": "text", "text": "" }),
+            json!({ "type": "text_delta", "text": FAILURE }),
+            "end_turn",
+        ),
     };
     vec![
         (
@@ -135,4 +162,9 @@ pub fn events(reply: &Reply, model: &str) -> Vec<(&'static str, Value)> {
         ),
         ("message_stop", json!({ "type": "message_stop" })),
     ]
+}
+
+/// The Messages API's body for a refused request.
+pub fn failure() -> Value {
+    json!({ "type": "error", "error": { "type": "invalid_request_error", "message": FAILURE } })
 }

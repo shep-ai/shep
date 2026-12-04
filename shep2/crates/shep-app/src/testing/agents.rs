@@ -12,12 +12,17 @@ use crate::ports::{
 
 /// The fake agent's program name, so tests can tell its sessions apart.
 pub const FAKE_AGENT: &str = "fake-agent";
+/// What the fake agent says when the conversation to resume does not exist.
+pub const FAKE_CONVERSATION_LOST: &str = "No previous sessions found";
+/// What a running fake agent marks its commands with; cleared for the sessions Shep starts.
+pub const FAKE_AGENT_PARENT: &str = "FAKE_AGENT_PARENT";
 
-/// Runs `fake-agent <conversation> new|resume <prompt>`; reads a screen through rules a test
-/// sets (text on screen → status).
+/// Runs `fake-agent <conversation> new|resume repository|elsewhere <prompt>`; reads a screen
+/// through rules a test sets (text on screen → status).
 pub struct FakeProvider {
     installed: AtomicBool,
     screen_rules: Mutex<Vec<(String, AgentStatus)>>,
+    over_title: Mutex<Option<String>>,
 }
 
 impl Default for FakeProvider {
@@ -25,6 +30,7 @@ impl Default for FakeProvider {
         Self {
             installed: AtomicBool::new(true),
             screen_rules: Mutex::default(),
+            over_title: Mutex::default(),
         }
     }
 }
@@ -36,18 +42,29 @@ impl FakeProvider {
     pub fn on_screen(&self, text: &str, status: AgentStatus) {
         lock(&self.screen_rules).push((text.to_owned(), status));
     }
+    /// The turn counts as over once this is the terminal's latest title.
+    pub fn over_when_titled(&self, title: &str) {
+        *lock(&self.over_title) = Some(title.to_owned());
+    }
 }
 
 impl AgentProvider for FakeProvider {
     fn command(&self, request: &AgentRequest<'_>) -> AgentCommand {
         let mode = if request.resume { "resume" } else { "new" };
+        let place = if request.in_repository {
+            "repository"
+        } else {
+            "elsewhere"
+        };
         AgentCommand {
             program: FAKE_AGENT.into(),
             args: vec![
                 request.conversation.to_owned(),
                 mode.into(),
+                place.into(),
                 request.prompt.to_owned(),
             ],
+            clear_env: vec![FAKE_AGENT_PARENT.into()],
         }
     }
     fn read_screen(&self, screen: &str) -> Option<AgentStatus> {
@@ -55,6 +72,14 @@ impl AgentProvider for FakeProvider {
             .iter()
             .find(|(text, _)| screen.contains(text.as_str()))
             .map(|(_, status)| status.clone())
+    }
+    fn conversation_lost(&self, screen: &str) -> bool {
+        screen.contains(FAKE_CONVERSATION_LOST)
+    }
+    fn turn_over(&self, titles: &[String]) -> bool {
+        lock(&self.over_title)
+            .as_ref()
+            .is_some_and(|over| titles.last() == Some(over))
     }
     fn installed(&self) -> bool {
         self.installed.load(Ordering::SeqCst)
@@ -137,6 +162,18 @@ impl FakeSessions {
             SessionState::Running {
                 status,
                 screen: screen.to_owned(),
+                titles: Vec::new(),
+            },
+        );
+    }
+    /// The running session's terminal has had these titles, oldest first.
+    pub fn title(&self, id: &SessionId, titles: &[&str]) {
+        self.set(
+            id,
+            SessionState::Running {
+                status: None,
+                screen: String::new(),
+                titles: titles.iter().map(|&t| t.to_owned()).collect(),
             },
         );
     }
@@ -214,6 +251,7 @@ impl AgentSessions for FakeSessions {
             SessionState::Running {
                 status: None,
                 screen: String::new(),
+                titles: Vec::new(),
             },
         );
         Ok(id)

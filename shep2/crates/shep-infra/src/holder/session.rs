@@ -12,7 +12,7 @@ use shep_domain::AgentStatus;
 use shep_jsonrpc::Peer;
 
 use super::protocol::{OutputParams, PollReply, SpawnParams, OUTPUT};
-use crate::osc::{OscScanner, Report};
+use crate::osc::{OscScanner, Report, QUERY_REPLY};
 
 const ROWS: u16 = 50;
 const COLS: u16 = 200;
@@ -22,8 +22,28 @@ const TERM: (&str, &str) = ("TERM", "xterm-256color");
 /// to arrive before the session counts as ended.
 const OUTPUT_GRACE: Duration = Duration::from_millis(500);
 
+/// Titles kept per session: enough to see the last change of state.
+const TITLE_HISTORY: usize = 16;
+
+/// The titles a program gives its terminal (OSC 0 and 2), oldest first, a repeat counted once.
+#[derive(Default)]
+struct Titles(Vec<String>);
+
+impl vt100::Callbacks for Titles {
+    fn set_window_title(&mut self, _: &mut vt100::Screen, title: &[u8]) {
+        let title = String::from_utf8_lossy(title).trim_end().to_owned();
+        if self.0.last() == Some(&title) {
+            return;
+        }
+        if self.0.len() == TITLE_HISTORY {
+            self.0.remove(0);
+        }
+        self.0.push(title);
+    }
+}
+
 struct Inner {
-    screen: vt100::Parser,
+    screen: vt100::Parser<Titles>,
     osc: OscScanner,
     status: Option<AgentStatus>,
     exit: Option<(Option<i32>, Instant)>,
@@ -62,6 +82,9 @@ impl Session {
         command.args(&spec.args);
         command.cwd(&spec.cwd);
         command.env(TERM.0, TERM.1);
+        for key in &spec.clear_env {
+            command.env_remove(key);
+        }
         for (key, value) in &spec.env {
             command.env(key, value);
         }
@@ -82,7 +105,7 @@ impl Session {
         let session = Arc::new(Self {
             id,
             inner: Arc::new(Mutex::new(Inner {
-                screen: vt100::Parser::new(ROWS, COLS, 0),
+                screen: vt100::Parser::new_with_callbacks(ROWS, COLS, 0, Titles::default()),
                 osc: OscScanner::default(),
                 status: None,
                 exit: None,
@@ -119,11 +142,16 @@ impl Session {
             let _ = log.write_all(bytes);
             let mut inner = lock(&self.inner);
             inner.screen.process(bytes);
+            let mut asked = false;
             for report in inner.osc.feed(bytes) {
-                inner.status = match report {
-                    Report::Status(status) => Some(status),
-                    Report::Clear => None,
-                };
+                match report {
+                    Report::Status(status) => inner.status = Some(status),
+                    Report::Clear => inner.status = None,
+                    Report::Query => asked = true,
+                }
+            }
+            if asked {
+                let _ = self.write(QUERY_REPLY);
             }
             let output = OutputParams {
                 id: self.id.clone(),
@@ -148,7 +176,11 @@ impl Session {
                     screen,
                 }
             }
-            _ => PollReply::Running { status, screen },
+            _ => PollReply::Running {
+                status,
+                screen,
+                titles: inner.screen.callbacks().0.clone(),
+            },
         }
     }
 

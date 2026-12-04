@@ -11,6 +11,8 @@ pub const AGENT_ENV_TASK: &str = "SHEP_TASK_ID";
 pub const AGENT_ENV_QUESTION_FILE: &str = "SHEP_QUESTION_FILE";
 pub const AGENT_ENV_PROOF_DIR: &str = "SHEP_PROOF_DIR";
 pub const AGENT_ENV_REVIEW_FILE: &str = "SHEP_REVIEW_FILE";
+/// Created by an agent that stays open after its turn, to say the turn is over.
+pub const AGENT_ENV_TURN_DONE_FILE: &str = "SHEP_TURN_DONE_FILE";
 
 /// Everything a prompt may mention.
 pub struct PromptContext<'a> {

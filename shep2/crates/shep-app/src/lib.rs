@@ -26,7 +26,7 @@ pub use api::ShepApi;
 pub use board::Board;
 pub use engine::{
     Engine, EngineConfig, AGENT_ENV_PROOF_DIR, AGENT_ENV_QUESTION_FILE, AGENT_ENV_REVIEW_FILE,
-    AGENT_ENV_TASK,
+    AGENT_ENV_TASK, AGENT_ENV_TURN_DONE_FILE,
 };
 pub use error::AppError;
 pub use ports::{Clock, Ports, SettingsRepository, StoreError, TaskRepository};

@@ -45,10 +45,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # The real Claude Code CLI, run by Shep against shep-mock-model: no API key needed.
-      - name: Install Claude Code
-        run: npm install -g @anthropic-ai/claude-code@2.1.317
-      - name: Test (including the tests that run the real Claude Code CLI)
+      # The real Claude Code and Gemini CLIs, run by Shep against shep-mock-model: no API key.
+      - name: Install Claude Code and Gemini CLI
+        run: npm install -g @anthropic-ai/claude-code@2.1.317 @google/gemini-cli@0.72.0
+      - name: Test (including the tests that run the real agent CLIs)
         run: cargo test --workspace --locked --no-fail-fast -- --include-ignored
 
   # The Mac app (shep2/macos): ShepKit (protocol client + view models) and the SwiftUI app.

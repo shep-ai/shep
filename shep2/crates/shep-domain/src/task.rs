@@ -92,6 +92,19 @@ impl Task {
         Ok(())
     }
 
+    /// The agent moved on by itself (the person answered it in its terminal).
+    pub fn carry_on(&mut self, now: UnixTime) -> Result<(), TransitionError> {
+        if self.state != TaskState::NeedsYou {
+            return Err(TransitionError {
+                from: self.state,
+                to: TaskState::Working,
+            });
+        }
+        self.move_to(TaskState::Working, now)?;
+        self.question = None;
+        Ok(())
+    }
+
     pub fn review(&mut self, action: ReviewAction, now: UnixTime) -> Result<(), TransitionError> {
         let refuse = |from, to| Err(TransitionError { from, to });
         match (action, self.state) {
