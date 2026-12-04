@@ -1,6 +1,7 @@
 //! A sandbox for running the real `shep` binary: its own `SHEP_HOME`, a working directory that is
 //! not a git repository, a PATH holding only fake agents and `gh` plus the system tools, and
-//! none of the developer's `ANTHROPIC_*` / `CLAUDE*` / `GEMINI_*` / `GOOGLE_*` variables.
+//! none of the developer's `ANTHROPIC_*` / `CLAUDE*` / `GEMINI_*` / `GOOGLE_*` variables, nor
+//! the CI runner's `GITHUB_*` ones.
 //! Nothing a test runs can reach this repository or a real agent.
 
 #![allow(dead_code)]
@@ -12,8 +13,10 @@ use std::time::{Duration, Instant};
 use assert_cmd::Command;
 
 const SYSTEM_PATH: &str = "/usr/bin:/bin";
-/// Inherited variables that could hand a test the developer's own agent login or settings.
-const PRIVATE_PREFIXES: [&str; 4] = ["ANTHROPIC_", "CLAUDE", "GEMINI_", "GOOGLE_"];
+/// Inherited variables that could hand a test the developer's own agent login or settings, or
+/// make the machine look like a CI runner: Gemini CLI that sees `GITHUB_SHA` takes itself for a
+/// GitHub Action and hides every variable but a few from its commands, `SHEP_*` included.
+const PRIVATE_PREFIXES: [&str; 5] = ["ANTHROPIC_", "CLAUDE", "GEMINI_", "GOOGLE_", "GITHUB_"];
 pub const WAIT: Duration = Duration::from_secs(60);
 
 pub struct Home {

@@ -3621,3 +3621,11 @@ loads. **Rules:**
   `GEMINI_CLI_IN_SHELL`); an agent that inherits them saves no conversation or refuses to start.
 - A scripted edit that slices between two markers must assert the slice is non-empty: an
   empty `old` in `str.replace` inserts the new text between every character.
+
+## Run real-CLI tests with the CI runner's environment before pushing
+
+The real Gemini tests passed locally and failed on every CI runner: Gemini CLI that sees
+`GITHUB_SHA` takes itself for a GitHub Action and hides all but a few variables from its
+commands, so `$SHEP_QUESTION_FILE` was empty. A sandbox that stands for a person's machine
+must leave out the runner's `GITHUB_*` too, and a local run of such tests should set
+`CI=true GITHUB_SHA=x` to catch what the runner changes.

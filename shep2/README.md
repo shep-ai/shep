@@ -180,7 +180,8 @@ and takes your keys; the task prompt is their first message.
   stops it, so keep `ui.dynamicWindowTitle` on (the default). It runs with `--skip-trust`
   (in a folder it does not trust, Gemini turns `-y` off) and in a conversation Shep names. A
   resumed turn (a CI fix, your answer) runs in print mode: Gemini CLI 0.72 sends an `-i` prompt
-  before it has loaded the conversation it resumes.
+  before it has loaded the conversation it resumes. With environment variable redaction on (or inside a GitHub
+  Action), Gemini hides `SHEP_*` variables from its commands; the prompt names the same paths.
 - **Codex** (`codex exec`) streams its output and exits when done.
 
 Shep clears what a running agent sets for its own commands (`CLAUDECODE`,
