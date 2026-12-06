@@ -3629,3 +3629,11 @@ The real Gemini tests passed locally and failed on every CI runner: Gemini CLI t
 commands, so `$SHEP_QUESTION_FILE` was empty. A sandbox that stands for a person's machine
 must leave out the runner's `GITHUB_*` too, and a local run of such tests should set
 `CI=true GITHUB_SHA=x` to catch what the runner changes.
+
+## A status report can arrive before the screen that shows it
+
+Main's macOS run failed after the merge: Claude Code reported `state=error` over OSC 7501
+before it had finished drawing the error, Shep stopped it at once, and the question quoted a
+screen that ended mid-word ("Mock model re"). The PR's runs were slower and passed. When an
+agent reports words of its own (an error, a block), quote them, not only the screen; and a
+real-CLI test that passed once on a runner has not proven its timing.
