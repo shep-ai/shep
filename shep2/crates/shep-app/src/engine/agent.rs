@@ -70,7 +70,15 @@ impl Engine {
                 code,
                 status,
                 screen,
-            } => self.exited(task, run, job, code, status, &screen, provider.as_ref()),
+            } => self.exited(
+                task,
+                run,
+                job,
+                code,
+                status.as_ref(),
+                &screen,
+                provider.as_ref(),
+            ),
         }
     }
 
@@ -190,7 +198,7 @@ impl Engine {
         run: &mut Run,
         job: AgentJob,
         code: Option<i32>,
-        status: Option<AgentStatus>,
+        status: Option<&AgentStatus>,
         screen: &str,
         provider: &dyn AgentProvider,
     ) -> StepResult {
@@ -200,7 +208,7 @@ impl Engine {
             self.ports.files.remove(&paths.question());
             return Ok(self.ask(task, run, question.trim()));
         }
-        if let Some(resets) = usage_limit(status, screen, provider) {
+        if let Some(resets) = usage_limit(status.cloned(), screen, provider) {
             self.park(task, run, job, resets);
             return Ok(Flow::Wait);
         }
@@ -208,11 +216,11 @@ impl Engine {
             run.failures = run.failures.saturating_add(1);
             run.new_conversation = provider.conversation_lost(screen);
             if run.failures > self.config.max_agent_restarts {
-                let tail = last_lines(screen, ERROR_TAIL_LINES);
+                let said = what_went_wrong(status, screen);
                 return Ok(self.ask(
                     task,
                     run,
-                    &format!("The agent stopped with an error and did not recover:\n{tail}"),
+                    &format!("The agent stopped with an error and did not recover:\n{said}"),
                 ));
             }
             self.event(
@@ -239,6 +247,18 @@ pub(super) fn worktree(run: &Run) -> Result<Worktree, StepError> {
     run.worktree
         .clone()
         .ok_or_else(|| StepError::new("find the worktree", "the task has none yet"))
+}
+
+/// The end of the agent's screen, and the error it reported if the screen does not show it
+/// whole: an agent can report the error before it has finished drawing it.
+fn what_went_wrong(status: Option<&AgentStatus>, screen: &str) -> String {
+    let tail = last_lines(screen, ERROR_TAIL_LINES);
+    match status {
+        Some(AgentStatus::Error {
+            message: Some(message),
+        }) if !tail.contains(message.as_str()) => format!("{tail}\n{message}"),
+        _ => tail,
+    }
 }
 
 fn describe(job: &AgentJob) -> String {

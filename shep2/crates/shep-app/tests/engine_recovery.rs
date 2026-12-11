@@ -459,3 +459,26 @@ fn a_conversation_that_was_never_saved_is_started_again_not_resumed() {
     assert_eq!(w.mode(), "new", "the conversation starts over");
     assert!(w.prompt().contains("interrupted"), "{}", w.prompt());
 }
+
+#[test]
+fn an_error_the_agent_reports_is_quoted_whole_even_before_its_screen_shows_it() {
+    // Claude Code reports `state=error` before it has finished drawing the error, and Shep
+    // stops it at once, so the screen it leaves can end mid-word.
+    let w = World::started();
+    for _ in 0..3 {
+        let (agent, _) = w.session();
+        w.f.sessions.show(
+            &agent,
+            Some(AgentStatus::Error {
+                message: Some("API Error: 400 Mock model refuses this request.".into()),
+            }),
+            "● API Error: 400 Mock model re",
+        );
+        w.engine.tick();
+    }
+    let question = w.task(1).question.unwrap();
+    assert!(
+        question.contains("API Error: 400 Mock model refuses this request."),
+        "{question}"
+    );
+}

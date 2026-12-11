@@ -38,7 +38,7 @@ impl Engine {
         if failed(status.as_ref(), screen, provider) {
             // Stopped on an error at its prompt, as a terminal UI does instead of exiting.
             let _ = self.ports.sessions.kill(session);
-            return self.exited(task, run, job, None, status.clone(), screen, provider);
+            return self.exited(task, run, job, None, status.as_ref(), screen, provider);
         }
         // The turn is over when the agent says so over OSC 7501, in its title, or with the
         // turn-done file.
@@ -55,7 +55,7 @@ impl Engine {
             .sessions
             .kill(session)
             .map_err(|e| StepError::new("stop the finished agent", e))?;
-        self.exited(task, run, job, Some(0), status.clone(), screen, provider)
+        self.exited(task, run, job, Some(0), status.as_ref(), screen, provider)
     }
 
     /// Whether the running agent marked its turn over, taking the mark so it counts once.
