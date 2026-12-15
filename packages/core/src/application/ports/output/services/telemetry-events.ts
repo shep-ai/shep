@@ -114,6 +114,11 @@ export interface TelemetryEventPropertyMap {
     /** An earlier version became current again (else the base harness). */
     restoredPrevious: boolean;
   };
+  [TelemetryEvent.HarnessRegressionDetected]: {
+    origin: HarnessOrigin;
+    /** The policy rolled it back without a person (else a person was asked). */
+    autoRolledBack: boolean;
+  };
   [TelemetryEvent.HarnessRefinementFinished]: {
     mode: LearningMode;
     status: HarnessRefinementStatus;

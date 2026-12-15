@@ -167,4 +167,7 @@ model OpportunityWeights {
 
   @doc("Hours between automatic discovery runs; unset turns discovery off")
   discoveryEveryHours?: float64;
+
+  @doc("Apply outcome calibration to this space's scores and line; unset means on (spec 153)")
+  calibrateEstimates?: boolean;
 }

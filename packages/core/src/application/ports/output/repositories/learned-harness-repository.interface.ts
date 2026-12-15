@@ -43,9 +43,13 @@ export interface ILearnedHarnessRepository {
 
   /**
    * Adopt a version in one transaction: the version currently adopted at the
-   * same scope placement becomes Superseded, this one Adopted.
+   * same scope placement becomes Superseded, this one Adopted. `actor` (the
+   * adoption policy or a person) is recorded as `adoptedBy`.
    */
-  adopt(id: string): Promise<void>;
+  adopt(id: string, actor?: string): Promise<void>;
+
+  /** Record that a person kept a regressed version (spec 153). */
+  setRegressionKept(id: string, actor: string, at: Date): Promise<void>;
 
   /** Set a version's status (and optional reason), bumping updatedAt. */
   updateStatus(id: string, status: LearnedHarnessStatus, reason?: string): Promise<void>;

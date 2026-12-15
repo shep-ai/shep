@@ -56,6 +56,9 @@ enum TelemetryEvent {
   @doc("A person rolled the learned harness back to the previous version")
   HarnessVersionRolledBack: "harness.version.rolled-back",
 
+  @doc("An adopted learned-harness version regressed against its parent; rolled back automatically or asked")
+  HarnessRegressionDetected: "harness.version.regression-detected",
+
   @doc("A Reflect or Explore refinement finished (mode, status, k, rollouts, sessions)")
   HarnessRefinementFinished: "harness.refinement.finished",
 

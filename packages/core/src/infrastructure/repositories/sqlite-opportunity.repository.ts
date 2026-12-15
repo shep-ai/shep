@@ -153,9 +153,9 @@ export class SQLiteOpportunityWeightsRepository implements IOpportunityWeightsRe
     this.db
       .prepare(
         `INSERT OR REPLACE INTO opportunity_weights (space_id, reach, revenue, urgency, strategic,
-           weekly_review_hours, discovery_every_hours)
+           weekly_review_hours, discovery_every_hours, calibrate_estimates)
          VALUES (@space_id, @reach, @revenue, @urgency, @strategic, @weekly_review_hours,
-           @discovery_every_hours)`
+           @discovery_every_hours, @calibrate_estimates)`
       )
       .run(weightsToDatabase(weights));
   }

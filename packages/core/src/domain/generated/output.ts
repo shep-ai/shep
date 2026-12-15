@@ -4449,6 +4449,18 @@ export type LearnedHarnessVersion = BaseEntity & {
    * Feedback given when the candidate was rejected, or why it was rolled back
    */
   statusReason?: string;
+  /**
+   * Who adopted it: policy, or the person's actor id; unset on versions adopted before spec 153, which count as a person's
+   */
+  adoptedBy?: string;
+  /**
+   * When a person chose to keep it despite a regression against its parent
+   */
+  regressionKeptAt?: any;
+  /**
+   * Who kept it despite the regression
+   */
+  regressionKeptBy?: string;
 };
 export enum HarnessEditDimension {
   Inv = 'inv',
@@ -7759,6 +7771,10 @@ export type OpportunityWeights = {
    * Hours between automatic discovery runs; unset turns discovery off
    */
   discoveryEveryHours?: float64;
+  /**
+   * Apply outcome calibration to this space's scores and line; unset means on (spec 153)
+   */
+  calibrateEstimates?: boolean;
 };
 
 /**
@@ -9592,6 +9608,7 @@ export enum DecisionKind {
   AgentAsk = 'agent_ask',
   Legacy = 'legacy',
   HarnessChange = 'harness_change',
+  HarnessRegression = 'harness_regression',
 }
 export enum DecisionResponseMode {
   Live = 'live',
@@ -10087,6 +10104,7 @@ export enum TelemetryEvent {
   HarnessVersionAdopted = 'harness.version.adopted',
   HarnessVersionRejected = 'harness.version.rejected',
   HarnessVersionRolledBack = 'harness.version.rolled-back',
+  HarnessRegressionDetected = 'harness.version.regression-detected',
   HarnessRefinementFinished = 'harness.refinement.finished',
   FleetBreakerTripped = 'fleet.breaker.tripped',
 }

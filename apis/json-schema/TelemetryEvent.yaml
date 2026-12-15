@@ -17,6 +17,7 @@ enum:
   - harness.version.adopted
   - harness.version.rejected
   - harness.version.rolled-back
+  - harness.version.regression-detected
   - harness.refinement.finished
   - fleet.breaker.tripped
 description: Usage event recorded by Shep's opt-out telemetry

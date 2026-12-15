@@ -96,7 +96,7 @@ export class InMemoryLearnedHarnessRepository implements ILearnedHarnessReposito
     return found ? structuredClone(found) : null;
   }
 
-  async adopt(id: string): Promise<void> {
+  async adopt(id: string, actor?: string): Promise<void> {
     const target = this.versions.get(id);
     if (!target) throw new Error(`learned harness version ${id} not found`);
     for (const v of this.versions.values()) {
@@ -109,6 +109,15 @@ export class InMemoryLearnedHarnessRepository implements ILearnedHarnessReposito
       }
     }
     target.status = LearnedHarnessStatus.Adopted;
+    if (actor === undefined) delete target.adoptedBy;
+    else target.adoptedBy = actor;
+  }
+
+  async setRegressionKept(id: string, actor: string, at: Date): Promise<void> {
+    const v = this.versions.get(id);
+    if (!v) return;
+    v.regressionKeptAt = at;
+    v.regressionKeptBy = actor;
   }
 
   async updateStatus(id: string, status: LearnedHarnessStatus, reason?: string): Promise<void> {

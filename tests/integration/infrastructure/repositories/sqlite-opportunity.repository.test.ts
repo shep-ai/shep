@@ -157,4 +157,22 @@ describe('SQLite opportunity repositories', () => {
     expect(await weights.find('space-acme')).toEqual(withoutDiscovery);
     expect(await weights.listScheduled()).toEqual([]);
   });
+
+  it('round-trips the calibration switch, leaving it unset when never chosen', async () => {
+    const weights = new SQLiteOpportunityWeightsRepository(db);
+    const base = {
+      spaceId: 'space-acme',
+      reach: 1,
+      revenue: 1,
+      urgency: 1,
+      strategic: 1,
+      weeklyReviewHours: 10,
+    };
+    await weights.save(base);
+    expect((await weights.find('space-acme'))?.calibrateEstimates).toBeUndefined();
+    await weights.save({ ...base, calibrateEstimates: false });
+    expect((await weights.find('space-acme'))?.calibrateEstimates).toBe(false);
+    await weights.save({ ...base, calibrateEstimates: true });
+    expect((await weights.find('space-acme'))?.calibrateEstimates).toBe(true);
+  });
 });
