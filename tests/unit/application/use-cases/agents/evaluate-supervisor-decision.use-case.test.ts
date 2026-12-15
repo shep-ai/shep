@@ -35,9 +35,11 @@ import type { ISettingsRepository } from '@/application/ports/output/repositorie
 import type { IActivityLogRepository } from '@/application/ports/output/repositories/activity-log-repository.interface.js';
 import type { ISupervisorAgent } from '@/application/ports/output/agents/supervisor-agent.interface.js';
 import type { SupervisorGateEvent } from '@/application/ports/output/agents/supervisor-agent.interface.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function makeSettingsRepo(collaboration: boolean): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue({ featureFlags: { collaboration } } as unknown as Settings),
     update: vi.fn().mockResolvedValue(undefined),

@@ -51,6 +51,7 @@ import { buildApprovalGateDecision } from '@/domain/shared/decision-builders.js'
 import type { IActivityLogRepository } from '@/application/ports/output/repositories/activity-log-repository.interface.js';
 import type { IAgentRunRepository } from '@/application/ports/output/agents/agent-run-repository.interface.js';
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 class InMemoryActivityLog implements IActivityLogRepository {
   readonly entries: ActivityEntry[] = [];
@@ -64,6 +65,7 @@ class InMemoryActivityLog implements IActivityLogRepository {
 
 function settingsRepo(collaboration: boolean): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue({ featureFlags: { collaboration } } as unknown as Settings),
     update: vi.fn().mockResolvedValue(undefined),

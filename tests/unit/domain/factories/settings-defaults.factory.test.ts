@@ -307,6 +307,7 @@ describe('createDefaultSettings', () => {
           workflowStarted: true,
           workflowCompleted: true,
           workflowFailed: true,
+          fleetBreakerTripped: true,
         },
       });
     });
@@ -611,6 +612,7 @@ describe('createDefaultSettings', () => {
           workflowStarted: true,
           workflowCompleted: true,
           workflowFailed: true,
+          fleetBreakerTripped: true,
         },
       });
     });

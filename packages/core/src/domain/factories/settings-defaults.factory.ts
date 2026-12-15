@@ -143,6 +143,7 @@ export function createDefaultSettings(): Settings {
       workflowStarted: true,
       workflowCompleted: true,
       workflowFailed: true,
+      fleetBreakerTripped: true,
     },
   };
 

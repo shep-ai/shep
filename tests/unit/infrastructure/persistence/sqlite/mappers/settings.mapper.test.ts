@@ -18,6 +18,7 @@ import {
 import type { Settings } from '@/domain/generated/output.js';
 import {
   AgentEffort,
+  FleetBreakerTrigger,
   HarnessAdoptionPolicy,
   HarnessRecursion,
   LearningMode,
@@ -81,6 +82,7 @@ function createTestSettings(overrides: Partial<Settings> = {}): Settings {
         workflowStarted: true,
         workflowCompleted: true,
         workflowFailed: true,
+        fleetBreakerTripped: true,
       },
     },
     workflow: {
@@ -162,6 +164,8 @@ function createTestRow(overrides: Partial<SettingsRow> = {}): SettingsRow {
     workflow_queue_pause: null,
     workflow_breaker_acknowledged_at: null,
     workflow_circuit_breaker_auto_pause_queue: null,
+    workflow_breaker_trip: null,
+    notif_evt_fleet_breaker_tripped: 1,
     ci_max_fix_attempts: null,
     workflow_decision_default_timeout_minutes: null,
     ci_watch_timeout_ms: null,
@@ -465,6 +469,7 @@ describe('Settings Mapper', () => {
             workflowStarted: false,
             workflowCompleted: false,
             workflowFailed: false,
+            fleetBreakerTripped: false,
           },
         },
       });
@@ -500,6 +505,7 @@ describe('Settings Mapper', () => {
           workflowStarted: true,
           workflowCompleted: true,
           workflowFailed: true,
+          fleetBreakerTripped: true,
         },
       });
     });
@@ -1873,6 +1879,65 @@ describe('Settings Mapper', () => {
       const stored = fromDatabase(toDatabase(withChoice(true)));
 
       expect(stored.workflow.circuitBreakerAutoPauseQueue).toBe(true);
+    });
+  });
+
+  describe('fleet breaker trip (spec 152)', () => {
+    const trip = {
+      trippedAt: '2026-12-15T10:00:00.000Z',
+      reason: 'Consecutive failure threshold reached (4/4 runs failed in the last 15m)',
+      trigger: FleetBreakerTrigger.ConsecutiveFailures,
+    };
+
+    it('writes the trip as JSON with an ISO timestamp', () => {
+      const settings = createTestSettings({
+        workflow: {
+          ...createTestSettings().workflow,
+          breakerTrip: { ...trip, trippedAt: new Date(trip.trippedAt) },
+        },
+      });
+
+      expect(JSON.parse(toDatabase(settings).workflow_breaker_trip as string)).toEqual(trip);
+    });
+
+    it('writes NULL when no trip was recorded', () => {
+      expect(toDatabase(createTestSettings()).workflow_breaker_trip).toBeNull();
+    });
+
+    it('reads the trip back from the column', () => {
+      const row = createTestRow({ workflow_breaker_trip: JSON.stringify(trip) });
+
+      expect(fromDatabase(row).workflow.breakerTrip).toEqual(trip);
+    });
+
+    it('leaves the trip absent for NULL or unreadable JSON', () => {
+      expect(fromDatabase(createTestRow()).workflow.breakerTrip).toBeUndefined();
+      expect(
+        fromDatabase(createTestRow({ workflow_breaker_trip: '{not json' })).workflow.breakerTrip
+      ).toBeUndefined();
+      expect(
+        fromDatabase(createTestRow({ workflow_breaker_trip: JSON.stringify({ reason: 'x' }) }))
+          .workflow.breakerTrip
+      ).toBeUndefined();
+    });
+
+    it('round-trips the fleetBreakerTripped notification toggle', () => {
+      const off = createTestSettings();
+      off.notifications.events.fleetBreakerTripped = false;
+
+      expect(toDatabase(off).notif_evt_fleet_breaker_tripped).toBe(0);
+      expect(fromDatabase(toDatabase(off)).notifications.events.fleetBreakerTripped).toBe(false);
+      expect(
+        fromDatabase(createTestRow({ notif_evt_fleet_breaker_tripped: 1 })).notifications.events
+          .fleetBreakerTripped
+      ).toBe(true);
+    });
+
+    it('treats a missing toggle as on (default on)', () => {
+      const settings = createTestSettings();
+      delete settings.notifications.events.fleetBreakerTripped;
+
+      expect(toDatabase(settings).notif_evt_fleet_breaker_tripped).toBe(1);
     });
   });
 });

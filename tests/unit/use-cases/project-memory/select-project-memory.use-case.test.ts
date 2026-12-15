@@ -14,11 +14,17 @@ import type { ProjectMemory, Space } from '@/domain/generated/output.js';
 import { MemoryCategory } from '@/domain/generated/output.js';
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
 import { createDefaultSettings } from '@/domain/factories/settings-defaults.factory.js';
+import { createMockSettingsRepository } from '../../../helpers/settings-repository.mock.js';
 
 function settingsWith(docsFirst: boolean): ISettingsRepository {
   const settings = createDefaultSettings();
   settings.featureFlags = { ...settings.featureFlags!, docsFirst };
-  return { initialize: vi.fn(), update: vi.fn(), load: vi.fn(async () => settings) };
+  return {
+    ...createMockSettingsRepository(),
+    initialize: vi.fn(),
+    update: vi.fn(),
+    load: vi.fn(async () => settings),
+  };
 }
 
 function entry(over: Partial<ProjectMemory>): ProjectMemory {

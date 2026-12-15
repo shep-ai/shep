@@ -13,6 +13,7 @@ import {
 import type { EffectivePolicySnapshot, Settings } from '@/domain/generated/output.js';
 import type { ISecurityPolicyService } from '@/application/ports/output/services/security-policy-service.interface.js';
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function createMockPolicy(): EffectivePolicySnapshot {
   return {
@@ -40,6 +41,7 @@ describe('EvaluateSecurityPolicyUseCase', () => {
     };
 
     settingsRepo = {
+      ...createMockSettingsRepository(),
       initialize: vi.fn(),
       load: vi.fn().mockResolvedValue({
         id: 'test',

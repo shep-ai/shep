@@ -18,6 +18,7 @@ import type {
   AgentValidationResult,
 } from '@/application/ports/output/agents/agent-validator.interface.js';
 import { createDefaultSettings } from '@/domain/factories/settings-defaults.factory.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 describe('ConfigureAgentUseCase', () => {
   let useCase: ConfigureAgentUseCase;
@@ -29,6 +30,7 @@ describe('ConfigureAgentUseCase', () => {
     defaultSettings = createDefaultSettings();
 
     mockRepository = {
+      ...createMockSettingsRepository(),
       initialize: vi.fn(),
       load: vi.fn<() => Promise<Settings | null>>().mockResolvedValue(defaultSettings),
       update: vi.fn<(settings: Settings) => Promise<void>>().mockResolvedValue(undefined),

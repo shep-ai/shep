@@ -21,6 +21,7 @@ import type {
   AdaptiveModelConfig,
   HarnessConfig,
   FleetQueuePause,
+  FleetBreakerTrip,
 } from '../../../../domain/generated/output.js';
 import { createDefaultSettings } from '../../../../domain/factories/settings-defaults.factory.js';
 import { normalizeWorktreeConfig } from '../../../../domain/shared/worktree-config.js';
@@ -128,6 +129,7 @@ export interface SettingsRow extends SettingsTelemetryRow, SettingsLearningRow {
   notif_evt_workflow_started: number;
   notif_evt_workflow_completed: number;
   notif_evt_workflow_failed: number;
+  notif_evt_fleet_breaker_tripped: number;
 
   // WorkflowConfig (workflow.*)
   workflow_open_pr_on_impl_complete: number;
@@ -149,8 +151,11 @@ export interface SettingsRow extends SettingsTelemetryRow, SettingsLearningRow {
   workflow_breaker_acknowledged_at: string | null;
 
   // WorkflowConfig breaker auto-pause switch (workflow.circuitBreakerAutoPauseQueue;
-  // NULL = never chosen, which reads as off)
+  // NULL = never chosen, which resolves to the default, on — spec 152)
   workflow_circuit_breaker_auto_pause_queue: number | null;
+
+  // WorkflowConfig recorded breaker trip (workflow.breakerTrip, JSON; NULL = none)
+  workflow_breaker_trip: string | null;
 
   // WorkflowConfig per-stage timeouts (workflow.stageTimeouts.*)
   stage_timeout_analyze_ms: number | null;
@@ -350,6 +355,9 @@ export function toDatabase(settings: Settings): SettingsRow {
     notif_evt_workflow_started: settings.notifications.events.workflowStarted ? 1 : 0,
     notif_evt_workflow_completed: settings.notifications.events.workflowCompleted ? 1 : 0,
     notif_evt_workflow_failed: settings.notifications.events.workflowFailed ? 1 : 0,
+    // Optional with a default of on, so an absent value is NOT read as off.
+    notif_evt_fleet_breaker_tripped:
+      settings.notifications.events.fleetBreakerTripped !== false ? 1 : 0,
 
     // WorkflowConfig (boolean → INTEGER)
     workflow_open_pr_on_impl_complete: settings.workflow.openPrOnImplementationComplete ? 1 : 0,
@@ -383,14 +391,22 @@ export function toDatabase(settings: Settings): SettingsRow {
     workflow_breaker_acknowledged_at: serializeIsoLike(settings.workflow.breakerAcknowledgedAt),
 
     // Whether a trip parks the admission queue. NULL when the install has never
-    // chosen; the default is off, so NULL and 0 behave identically and an
-    // install that never touches this parks nothing.
+    // chosen, which resolves to the default (on, spec 152); an explicit 0 stays off.
     workflow_circuit_breaker_auto_pause_queue:
       settings.workflow.circuitBreakerAutoPauseQueue === undefined
         ? null
         : settings.workflow.circuitBreakerAutoPauseQueue
           ? 1
           : 0,
+
+    // The recorded breaker trip, as JSON. Only the guarded recordBreakerTrip
+    // write sets this column after initialization; update() never writes it.
+    workflow_breaker_trip: settings.workflow.breakerTrip
+      ? JSON.stringify({
+          ...settings.workflow.breakerTrip,
+          trippedAt: serializeIsoLike(settings.workflow.breakerTrip.trippedAt),
+        })
+      : null,
 
     // WorkflowConfig per-stage timeouts (optional number → INTEGER | null)
     stage_timeout_analyze_ms: settings.workflow.stageTimeouts?.analyzeMs ?? null,
@@ -815,21 +831,41 @@ function buildSkillInjectionFromRow(
 function buildQueuePauseFromRow(
   row: SettingsRow
 ): { queuePaused: FleetQueuePause } | Record<string, never> {
-  const raw = row.workflow_queue_pause;
-  if (raw === null || raw === undefined || raw === '') return {};
+  const parsed = parseJsonObjectColumn<FleetQueuePause>(row.workflow_queue_pause);
+  if (!parsed) return {};
 
+  return {
+    queuePaused: {
+      pausedAt: parsed.pausedAt ?? new Date(0).toISOString(),
+      reason: parsed.reason ?? 'Admission queue paused',
+    },
+  };
+}
+
+/**
+ * Build the breakerTrip spread from the DB row column (spec 152).
+ *
+ * A trip without a readable timestamp, reason or trigger is treated as absent:
+ * an unreadable record must not leave a trip that can never be acknowledged.
+ */
+function buildBreakerTripFromRow(
+  row: SettingsRow
+): { breakerTrip: FleetBreakerTrip } | Record<string, never> {
+  const parsed = parseJsonObjectColumn<FleetBreakerTrip>(row.workflow_breaker_trip);
+  if (!parsed?.trippedAt || !parsed.reason || !parsed.trigger) return {};
+  return {
+    breakerTrip: { trippedAt: parsed.trippedAt, reason: parsed.reason, trigger: parsed.trigger },
+  };
+}
+
+/** Parse a JSON-object TEXT column; NULL, empty or malformed values read as undefined. */
+function parseJsonObjectColumn<T>(raw: string | null | undefined): Partial<T> | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
   try {
-    const parsed = JSON.parse(raw) as Partial<FleetQueuePause> | null;
-    if (!parsed || typeof parsed !== 'object') return {};
-
-    return {
-      queuePaused: {
-        pausedAt: parsed.pausedAt ?? new Date(0).toISOString(),
-        reason: parsed.reason ?? 'Admission queue paused',
-      },
-    };
+    const parsed = JSON.parse(raw) as Partial<T> | null;
+    return parsed && typeof parsed === 'object' ? parsed : undefined;
   } catch {
-    return {};
+    return undefined;
   }
 }
 
@@ -909,6 +945,7 @@ export function fromDatabase(row: SettingsRow): Settings {
         workflowStarted: row.notif_evt_workflow_started === 1,
         workflowCompleted: row.notif_evt_workflow_completed === 1,
         workflowFailed: row.notif_evt_workflow_failed === 1,
+        fleetBreakerTripped: (row.notif_evt_fleet_breaker_tripped ?? 1) !== 0,
       },
     },
 
@@ -931,6 +968,7 @@ export function fromDatabase(row: SettingsRow): Settings {
       ...buildAnalyzeRepoTimeoutsFromRow(row),
       ...buildSkillInjectionFromRow(row),
       ...buildQueuePauseFromRow(row),
+      ...buildBreakerTripFromRow(row),
       ...(row.workflow_breaker_acknowledged_at !== null && {
         breakerAcknowledgedAt: row.workflow_breaker_acknowledged_at,
       }),

@@ -54,6 +54,7 @@ import type { IActivityLogRepository } from '@/application/ports/output/reposito
 import type { IApplicationRepository } from '@/application/ports/output/repositories/application-repository.interface.js';
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
 import { createMockAgentRunRepository } from '../../../../../helpers/agent-run-repository.fake.js';
+import { createMockSettingsRepository } from '../../../../../helpers/settings-repository.mock.js';
 
 // Reject use case mocks fs / yaml — we stub them so the evaluator can
 // drive the autonomous-reject path without touching disk.
@@ -79,6 +80,7 @@ class InMemoryActivityLog implements IActivityLogRepository {
 
 function settingsRepo(collaboration: boolean): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue({ featureFlags: { collaboration } } as unknown as Settings),
     update: vi.fn().mockResolvedValue(undefined),

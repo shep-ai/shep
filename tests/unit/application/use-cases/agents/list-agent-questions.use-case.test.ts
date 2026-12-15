@@ -21,9 +21,11 @@ import {
 } from '@/domain/generated/output.js';
 import { vi } from 'vitest';
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function makeSettingsRepo(): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi
       .fn()

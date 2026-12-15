@@ -39,6 +39,7 @@ import type { Repository } from '@/domain/generated/output.js';
 import { createMockFeatureRepository } from '../../../../helpers/feature-repository.mock.js';
 import { createTelemetryDouble } from '../../../../helpers/telemetry.helper.js';
 import { TelemetryEvent } from '@/domain/generated/output.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -217,6 +218,7 @@ describe('CreateFeatureUseCase', () => {
     } as unknown as Settings);
 
     mockSettingsRepository = {
+      ...createMockSettingsRepository(),
       initialize: vi.fn().mockResolvedValue(undefined),
       load: mockLoadSettings as unknown as ISettingsRepository['load'],
       update: vi.fn().mockResolvedValue(undefined),
