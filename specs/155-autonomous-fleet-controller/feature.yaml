@@ -1,0 +1,42 @@
+feature:
+  id: '155-autonomous-fleet-controller'
+  name: 'autonomous-fleet-controller'
+  number: 155
+  branch: 'feat/155-autonomous-fleet-controller'
+  lifecycle: 'implementation'
+  createdAt: '2026-12-15T22:02:07Z'
+
+status:
+  phase: 'ready-to-implement'
+  progress:
+    completed: 0
+    total: 13
+    percentage: 0
+  currentTask: null
+  lastUpdated: '2026-12-15T22:08:50Z'
+  lastUpdatedBy: 'shep-kit:new-feature-fast'
+
+validation:
+  lastRun: null
+  gatesPassed: []
+  autoFixesApplied: []
+
+tasks:
+  current: null
+  blocked: []
+  failed: []
+
+checkpoints:
+  - phase: 'feature-created'
+    completedAt: '2026-12-15T22:02:07Z'
+    completedBy: 'shep-kit:new-feature-fast'
+  - phase: 'research-complete'
+    completedAt: '2026-12-15T22:08:50Z'
+    completedBy: 'shep-kit:new-feature-fast'
+  - phase: 'plan-complete'
+    completedAt: '2026-12-15T22:08:50Z'
+    completedBy: 'shep-kit:new-feature-fast'
+
+errors:
+  current: null
+  history: []

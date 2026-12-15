@@ -1,0 +1,282 @@
+name: autonomous-fleet-controller
+summary: >
+  Seven phases: model and persistence, pure policy, observation, decision, enforcement on the
+  admission path, the fleet tick, then three presentation surfaces in parallel and a final
+  verification pass. Enforcement reuses the capacity drain and retry use case unchanged in behaviour
+  when the flag is off.
+
+relatedFeatures:
+  - 110-max-parallel-features
+  - 111-fleet-control-plane
+  - 141-agent-owned-conflict-coordination
+  - 152-fleet-breaker-autonomy
+  - 153-closed-learning-loops
+  - 154-independent-approval-audit
+
+technologies:
+  - TypeScript
+  - TypeSpec
+  - tsyringe
+  - better-sqlite3
+  - Vitest
+  - Storybook
+  - Playwright
+
+relatedLinks: []
+
+phases:
+  - id: phase-1
+    name: 'Domain model, flag and persistence'
+    parallel: false
+    taskIds:
+      - task-1
+      - task-2
+  - id: phase-2
+    name: 'Pure control policy'
+    parallel: false
+    taskIds:
+      - task-3
+  - id: phase-3
+    name: 'Observation'
+    parallel: false
+    taskIds:
+      - task-4
+  - id: phase-4
+    name: 'Decision and enforcement'
+    parallel: false
+    taskIds:
+      - task-5
+      - task-6
+  - id: phase-5
+    name: 'Admission path and fleet tick'
+    parallel: false
+    taskIds:
+      - task-7
+      - task-8
+  - id: phase-6
+    name: 'Surfaces (parity)'
+    parallel: true
+    taskIds:
+      - task-9
+      - task-10
+      - task-11
+  - id: phase-7
+    name: 'Docs and verification'
+    parallel: false
+    taskIds:
+      - task-12
+      - task-13
+
+filesToCreate:
+  - tsp/domain/entities/fleet-controller.tsp
+  - packages/core/src/domain/shared/fleet-control-bounds.ts
+  - packages/core/src/domain/shared/fleet-admission-order.ts
+  - packages/core/src/domain/shared/fleet-control-answer.ts
+  - packages/core/src/application/ports/output/repositories/fleet-control-repository.interface.ts
+  - packages/core/src/application/use-cases/fleet/controller/observe-fleet-for-control.use-case.ts
+  - packages/core/src/application/use-cases/fleet/controller/resolve-feature-value-hints.use-case.ts
+  - packages/core/src/application/use-cases/fleet/controller/fleet-control-prompt.ts
+  - packages/core/src/application/use-cases/fleet/controller/run-fleet-controller.use-case.ts
+  - packages/core/src/application/use-cases/fleet/controller/apply-fleet-control-decision.use-case.ts
+  - packages/core/src/application/use-cases/fleet/controller/manage-fleet-controller.use-case.ts
+  - packages/core/src/application/use-cases/features/capacity/fleet-admission-policy.ts
+  - packages/core/src/infrastructure/persistence/sqlite/migrations/NNN-create-fleet-controller.ts
+  - packages/core/src/infrastructure/persistence/sqlite/mappers/fleet-control.mapper.ts
+  - packages/core/src/infrastructure/repositories/sqlite-fleet-control.repository.ts
+  - packages/core/src/infrastructure/di/modules/register-fleet-controller.ts
+  - src/presentation/cli/commands/fleet/controller.command.ts
+  - src/presentation/web/app/actions/fleet-controller.ts
+  - src/presentation/web/components/fleet/fleet-controller-panel.tsx
+  - src/presentation/web/components/fleet/fleet-controller-panel.stories.tsx
+  - src/presentation/web/components/fleet/fleet-controller-actions.ts
+  - src/presentation/tui/feature-console/console-fleet-controller.ts
+  - docs/architecture/fleet-controller.md
+  - docs/guides/fleet-controller.md
+  - tests/unit/domain/shared/fleet-control-bounds.test.ts
+  - tests/unit/domain/shared/fleet-admission-order.test.ts
+  - tests/unit/domain/shared/fleet-control-answer.test.ts
+  - tests/unit/application/use-cases/fleet/controller/observe-fleet-for-control.test.ts
+  - tests/unit/application/use-cases/fleet/controller/resolve-feature-value-hints.test.ts
+  - tests/unit/application/use-cases/fleet/controller/run-fleet-controller.test.ts
+  - tests/unit/application/use-cases/fleet/controller/apply-fleet-control-decision.test.ts
+  - tests/unit/application/use-cases/fleet/controller/manage-fleet-controller.test.ts
+  - tests/unit/application/use-cases/fleet/controller/controller-authority.architecture.test.ts
+  - tests/unit/application/use-cases/features/capacity/fleet-admission-policy.test.ts
+  - tests/integration/infrastructure/repositories/sqlite-fleet-control.repository.test.ts
+  - tests/unit/presentation/cli/commands/fleet/controller.command.test.ts
+  - tests/unit/presentation/web/components/fleet/fleet-controller-panel.test.tsx
+  - tests/unit/presentation/tui/feature-console/console-fleet-controller.test.ts
+  - tests/e2e/cli/fleet-controller.test.ts
+
+filesToModify:
+  - tsp/domain/entities/index.tsp
+  - tsp/domain/entities/settings.tsp
+  - packages/core/src/domain/generated/output.ts
+  - packages/core/src/domain/shared/feature-flag-catalog.ts
+  - packages/core/src/domain/factories/settings-defaults.factory.ts
+  - packages/core/src/infrastructure/persistence/sqlite/mappers/settings.mapper.ts
+  - packages/core/src/infrastructure/repositories/sqlite-settings.repository.ts
+  - packages/core/src/application/ports/output/repositories/fleet-repository.interface.ts
+  - packages/core/src/infrastructure/repositories/sqlite-fleet.repository.ts
+  - packages/core/src/application/use-cases/features/capacity/admit-queued-features.use-case.ts
+  - packages/core/src/application/use-cases/features/capacity/feature-capacity.service.ts
+  - packages/core/src/application/ports/output/services/telemetry-events.ts
+  - packages/core/src/infrastructure/di/container.ts
+  - packages/core/src/infrastructure/di/modules/register-use-cases.ts
+  - src/presentation/cli/commands/background-sync.ts
+  - src/presentation/cli/commands/fleet/index.ts
+  - src/presentation/cli/commands/fleet/status.command.ts
+  - src/presentation/web/lib/feature-flags.ts
+  - src/presentation/web/components/fleet/fleet-control.tsx
+  - src/presentation/web/components/fleet/fleet-status-bar.tsx
+  - src/presentation/web/components/fleet/fleet-triage-drawer.tsx
+  - src/presentation/web/hooks/feature-flags-context.tsx
+  - src/presentation/tui/feature-console/console-render.ts
+  - src/presentation/tui/feature-console/console-keys.ts
+  - src/presentation/tui/feature-console/feature-console-view.ts
+  - translations/en/web.json
+  - translations/en/cli.json
+  - translations/ar/web.json
+  - translations/ar/cli.json
+  - translations/de/web.json
+  - translations/de/cli.json
+  - translations/es/web.json
+  - translations/es/cli.json
+  - translations/fr/web.json
+  - translations/fr/cli.json
+  - translations/he/web.json
+  - translations/he/cli.json
+  - translations/pt/web.json
+  - translations/pt/cli.json
+  - translations/ru/web.json
+  - translations/ru/cli.json
+  - translations/uk/web.json
+  - translations/uk/cli.json
+  - docs/architecture/supervision.md
+  - docs/architecture/README.md
+  - docs/api/domain-models.md
+
+openQuestions: []
+
+content: |
+  ## Status
+
+  - **Phase:** Planning
+  - **Updated:** 2026-12-15
+
+  ## Architecture Overview
+
+  ```
+                     spec 152 fleet tick (daemon, after breaker)
+                                   │
+                                   ▼
+   ┌────────────────────── RunFleetControllerUseCase ─────────────────────┐
+   │ flag off? mode? interval elapsed? ──no──► return Disabled/Skipped     │
+   │        │                                                              │
+   │        ▼                                                              │
+   │ ObserveFleetForControlUseCase ── overview, triage, capacity snapshot, │
+   │   (evidence + fingerprint)        scoped failure stats, holds,        │
+   │        │                          value hints, [153 calib], [154 rate]│
+   │        ▼                                                              │
+   │ domain/shared/fleet-control-bounds  ── candidate holds / retries,    │
+   │        │                               admission bounds (pure)        │
+   │        ▼                                                              │
+   │ no candidates & queue < 2 ──► record NoAction (no model call)         │
+   │        │                                                              │
+   │        ▼                                                              │
+   │ IStructuredAgentCaller (1 turn, no tools, no MCP, timeout)            │
+   │        │                                                              │
+   │        ▼                                                              │
+   │ domain/shared/fleet-control-answer.validate ── reject ► Rejected      │
+   │        │                                                              │
+   │        ▼                                                              │
+   │ re-observe, fingerprint equal? ── no ► Stale                          │
+   │        │                                                              │
+   │        ▼                                                              │
+   │ Advisory ► record Proposed      Autonomous ► ApplyFleetControlDecision│
+   └───────────────────────────────────────────────┬──────────────────────┘
+                                                   │
+             ┌─────────────────────────────────────┼─────────────────────────┐
+             ▼                                     ▼                         ▼
+      store admission plan              write FleetAdmissionHold     RetryFailedFleetFeatures
+             │                                     │                 (featureIds = chosen)
+             └──────────────┬──────────────────────┘
+                            ▼
+   AdmitQueuedFeaturesUseCase ─► FleetAdmissionPolicy.order(queued)
+        (unchanged claim,          flag off / no plan ► FIFO
+         dependency gate,          drop held scopes, apply plan
+         pause check)              within maxPositionShift, maxQueueWait
+  ```
+
+  Clean Architecture dependency rule: domain/shared holds every rule as pure functions; application use cases depend
+  on `IFleetControlRepository`, `IFleetRepository`, `IFeatureRepository`, `IAgentRunRepository`,
+  `IStructuredAgentCaller`, `ISettingsRepository`, `ITelemetry` and existing use cases; SQLite and
+  DI wiring live in infrastructure; CLI, web and TUI call only `ManageFleetControllerUseCase` and
+  `GetFleetOverviewUseCase`.
+
+  ## Implementation Strategy
+
+  1. **Model first (phase 1).** TypeSpec entities and enums, the `fleetController` flag through the
+     full LESSONS wiring checklist, one migration creating three tables plus the flag column, the
+     repository and its mapper. Nothing reads them yet, so this phase cannot change behaviour.
+  2. **Rules as pure functions (phase 2).** Candidate computation, admission ordering with both
+     starvation bounds, and answer validation are the safety core; they are written and exhaustively
+     unit-tested before any I/O exists.
+  3. **Observation (phase 3).** Scoped failure statistics on `IFleetRepository`, value-hint
+     resolution, and the evidence snapshot with a stable fingerprint. Optional inputs from 153/154
+     are read through their own use cases when their flags are on, omitted otherwise.
+  4. **Decision and enforcement (phase 4).** The tick use case and the apply use case, split so the
+     user's "apply this proposal" goes through exactly the same enforcement code.
+  5. **Admission path and tick (phase 5).** `FleetAdmissionPolicy` is injected into
+     `AdmitQueuedFeaturesUseCase` as the only change on the hot path; `FeatureCapacityService.snapshot()`
+     reports queue positions through the same policy so every surface shows the real order. The
+     controller is registered on spec 152's fleet tick after the breaker.
+  6. **Surfaces (phase 6, parallel).** CLI, web and TUI each implement the same action list
+     (show, set mode, apply proposal, lift hold, clear plan) from one pure action builder
+     (LESSONS "parity is part of the feature").
+  7. **Docs and verification (phase 7).** Architecture and user docs, domain-models listing, then the
+     full local CI sequence.
+
+  ## Files to Create/Modify
+
+  See `filesToCreate` and `filesToModify`. The migration number is the next free one at
+  implementation time (174–176 are taken on main; siblings 152–154 may claim the next ones), so the
+  file is listed as `NNN-create-fleet-controller.ts`.
+
+  ## Testing Strategy (TDD: Tests FIRST)
+
+  Every implementation task runs RED (failing test first), GREEN (smallest code to pass),
+  REFACTOR (cleanup with tests green); the cycles are listed per task in tasks.yaml.
+
+  - **Domain (unit, exhaustive):** bounds — thresholds, sample floors, lifted-scope exclusion, paused
+    fleet yields no retry candidates; ordering — FIFO with no plan, plan honoured within shift,
+    over-shift clamped, over-wait first, held scopes removed, unknown ids ignored, stable for ties;
+    answer validation — every out-of-set id, duplicate, oversized list and unknown enum rejected.
+  - **Application (unit, mocked ports):** observe builds identical fingerprints for identical state and
+    different ones for any queue, hold or failure change; run records NoAction without calling the
+    model, Rejected on invalid answers, Stale on fingerprint change, Failed on timeout, Proposed in
+    Advisory and Applied in Autonomous; apply never touches pause or limits; manage enforces
+    override semantics.
+  - **Architecture test:** the controller's use cases do not import or inject
+    `SetFleetQueuePauseUseCase`, `UpdateSettingsUseCase`, `ApproveAgentRunUseCase` or
+    `RejectAgentRunUseCase`.
+  - **Regression lock on the drain:** with the flag off, `AdmitQueuedFeaturesUseCase` admits in exactly
+    the order of `listQueued()` and the policy makes no controller repository call.
+  - **Integration:** repository round-trips every column (mapper and SQL in sync), migration is
+    idempotent, scoped failure statistics on a real SQLite database.
+  - **Presentation:** CLI command tests, component test and Storybook stories (Default, Advisory with
+    proposals, Autonomous with holds, Loading, Error, flag off), TUI render test, and one CLI e2e
+    test driving `shep fleet controller set --mode advisory` then `show`.
+
+  ## Risk Mitigation
+
+  | Risk | Mitigation |
+  | --- | --- |
+  | Controller starves or stalls the queue | Ordering bounds enforced in pure code; holds capped by `holdMaxMinutes`; no plan means FIFO |
+  | Model answer loosens safety | Action vocabulary contains only tightening or user-equivalent actions; validation against candidate set; architecture test on injected dependencies |
+  | Decision applied to a changed world | Fingerprint re-observation before apply (spec 141 pattern); plan entries for ids no longer queued are ignored at drain time |
+  | Hot-path regression | Policy short-circuits on flag off; drain regression test asserts order and zero controller reads |
+  | Fights the user | Overrides recorded; lifted scopes need new failures to re-qualify; mode switch marks the decision Overridden |
+  | Spec 152 not landed | task-8 adds a minimal fleet tick in background-sync that 152 later absorbs; dependency declared |
+  | Surfaces drift | One pure action builder consumed by web and TUI; CLI subcommands mirror the same list |
+  | Flag wiring silently incomplete | LESSONS checklist steps 1–11 are task-2 acceptance criteria; typecheck and settings round-trip test |

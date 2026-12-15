@@ -1,0 +1,399 @@
+name: autonomous-fleet-controller
+summary: >
+  Thirteen tasks: model and flag, persistence, pure policy, observation, decision, enforcement,
+  admission path, fleet tick, CLI, web, TUI, docs, and full verification.
+
+relatedFeatures:
+  - 110-max-parallel-features
+  - 111-fleet-control-plane
+  - 141-agent-owned-conflict-coordination
+  - 152-fleet-breaker-autonomy
+  - 153-closed-learning-loops
+  - 154-independent-approval-audit
+
+technologies:
+  - TypeScript
+  - TypeSpec
+  - tsyringe
+  - better-sqlite3
+  - Vitest
+  - Storybook
+  - Playwright
+
+relatedLinks: []
+
+tasks:
+  - id: task-1
+    title: Define controller entities, enums and the fleetController flag in TypeSpec
+    description: >
+      Add tsp/domain/entities/fleet-controller.tsp with FleetControllerPolicy, FleetControlDecision,
+      FleetAdmissionHold and the enums FleetControllerMode (Advisory, Autonomous),
+      FleetControlDecisionKind (AdmissionOrder, Hold, Retry, NoAction), FleetControlDecisionStatus
+      (Proposed, Applied, Stale, Rejected, Failed, Overridden, Expired) and FleetHoldScope (AgentType,
+      Repository), per data-model.md. Add fleetController = false to FeatureFlags in settings.tsp.
+      Regenerate with pnpm tsp:codegen (prettier'd, per LESSONS) and import the file in index.tsp.
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - pnpm tsp:codegen produces the new types in packages/core/src/domain/generated/output.ts and the committed file matches a fresh generate
+      - Every branching concept (mode, kind, status, scope) is a TypeSpec enum; no raw strings
+      - FEATURE_FLAG_CATALOG has a fleetController entry in the Experimental group (compile error otherwise)
+      - All FeatureFlags fixtures listed in LESSONS checklist step 11 compile with the new key
+    tdd:
+      red:
+        - Extend tests/unit/domain/factories/settings-defaults.factory.test.ts to expect featureFlags.fleetController === false
+        - Add a feature-flag-catalog test expecting fleetController in the Experimental group
+      green:
+        - Author fleet-controller.tsp and the FeatureFlags field; run pnpm tsp:codegen; add the defaults factory and catalog entries
+      refactor:
+        - Group the new enums in the .tsp file with @doc on every member, keeping each enum's doc shape uniform (LESSONS "A doc comment on one enum variant")
+    estimatedEffort: S
+
+  - id: task-2
+    title: Persist policy, decisions and holds, and wire the flag end to end
+    description: >
+      One idempotent migration creating fleet_controller_policy (singleton), fleet_control_decisions
+      and fleet_admission_holds with indexes on (status, created_at) and (scope, lifted_at, expires_at),
+      plus the feature_flag_fleet_controller settings column. IFleetControlRepository port,
+      fleet-control.mapper.ts and SqliteFleetControlRepository; settings mapper and repository SQL for
+      the flag (row interface, toDatabase, fromDatabase, INSERT columns, INSERT values, UPDATE).
+      Register the repository in register-fleet-controller.ts under the string token
+      'IFleetControlRepository' and call the module from container.ts.
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - Running the migration twice is a no-op
+      - Every entity field round-trips through the repository on a real SQLite database
+      - Toggling featureFlags.fleetController persists through SqliteSettingsRepository save and load
+      - The DI smoke test resolves 'IFleetControlRepository' by the same token the registration uses and fails when the register call is removed (LESSONS "A port with consumers and a token is not a wired port")
+      - string-token-collision-guard test stays green
+    tdd:
+      red:
+        - tests/integration/infrastructure/repositories/sqlite-fleet-control.repository.test.ts covering create/get policy defaults, record/list decisions by status, active holds query honouring expiresAt and liftedAt, liftHold stamping
+        - Settings mapper and repository tests asserting feature_flag_fleet_controller is read and written
+        - DI resolution test for 'IFleetControlRepository'
+      green:
+        - Write the migration, mapper, repository, settings SQL edits and register-fleet-controller.ts
+      refactor:
+        - Share JSON column (de)serialisation helpers with existing mappers rather than duplicating them
+    estimatedEffort: M
+
+  - id: task-3
+    title: Implement the pure control policy in domain/shared
+    description: >
+      fleet-control-bounds.ts computes candidate holds (scope failures >= holdMinFailures within the
+      window AND failure rate >= holdFailureRatePercent AND sample >= holdMinSample AND no failure
+      older than the scope's last lift counts), candidate retries (crash triage items, not paused,
+      under maxAutoRetriesPerFeature derived from prior Applied retry decisions for the same failed
+      run, at most maxRetriesPerTick) and admission bounds. fleet-admission-order.ts implements
+      orderAdmission(queued, plan, holds, bounds, now). fleet-control-answer.ts validates the model
+      answer against the candidates and bounds. Defaults are named constants.
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - With no plan and no holds, orderAdmission returns the input FIFO order unchanged
+      - No feature ends more than maxPositionShift places behind its FIFO position
+      - Features older than maxQueueWaitMinutes come first, in FIFO order, whatever the plan says
+      - Features in an active hold scope are excluded; expired or lifted holds are ignored
+      - A paused fleet yields zero retry candidates
+      - The validator rejects any id or scope outside the candidate set, duplicates, an admission order containing non-queued ids, a hold duration above holdMaxMinutes and unknown enum values
+      - Files import from '../generated/output' without .js extensions (LESSONS domain-import rule)
+    tdd:
+      red:
+        - tests/unit/domain/shared/fleet-admission-order.test.ts with FIFO, shift-clamp, over-wait, hold exclusion, stale-plan-id and tie-stability cases
+        - tests/unit/domain/shared/fleet-control-bounds.test.ts with threshold edges, sample floor, lifted-scope requalification only on newer failure, paused-fleet and retry budget cases
+        - tests/unit/domain/shared/fleet-control-answer.test.ts with one case per rejection reason
+      green:
+        - Implement the three modules with the smallest code that passes
+      refactor:
+        - Extract DEFAULT_FLEET_CONTROLLER_BOUNDS and reuse it as the policy defaults in task-2's repository
+    estimatedEffort: M
+
+  - id: task-4
+    title: Observe the fleet for control decisions
+    description: >
+      Add IFleetRepository.getScopedFailureStats(windowMinutes, since?) returning failures, completed
+      runs and last failure time grouped by agent type and by repository path, implemented in
+      SqliteFleetRepository. ResolveFeatureValueHintsUseCase resolves, for queued features, work-item
+      priority via Investigation.featureId and opportunity score via Opportunity.workItemId, else
+      'unscored'. ObserveFleetForControlUseCase composes overview, triage, capacity snapshot, scoped
+      stats, active holds, value hints and, when available, calibrated estimates (spec 153) and audit
+      disagreement per agent type (spec 154) into an evidence snapshot and a stable fingerprint.
+    state: Todo
+    dependencies:
+      - task-2
+      - task-3
+    acceptanceCriteria:
+      - Scoped statistics match hand-computed counts on a seeded SQLite database and respect breakerAcknowledgedAt like the breaker metrics
+      - Identical state yields identical fingerprints; any change to queue membership, queuedAt, holds, triage crash items or scope failure counts changes it
+      - With the outcomes or audit flags off (or their use cases absent), the evidence omits those fields and no error is raised
+      - Evidence strings (names, reasons) are length-capped before they can reach a prompt
+      - Observation reads only; it never writes
+    tdd:
+      red:
+        - sqlite-fleet.repository.test.ts cases for getScopedFailureStats grouping and window
+        - resolve-feature-value-hints.test.ts covering linked, partially linked and unlinked features
+        - observe-fleet-for-control.test.ts for fingerprint stability and sensitivity, optional-input omission and string caps
+      green:
+        - Implement the repository method and both use cases
+      refactor:
+        - Reuse the breaker's window constant and acknowledgement resolution instead of re-deriving them
+    estimatedEffort: M
+
+  - id: task-5
+    title: Run the bounded agent decision on a tick
+    description: >
+      RunFleetControllerUseCase: return Disabled when the flag is off; Skipped when the last decision
+      is younger than minDecisionIntervalMinutes; observe; compute candidates; record NoAction without
+      a model call when there are no hold or retry candidates and fewer than two queued features; call
+      IStructuredAgentCaller with buildFleetControlPrompt and FLEET_CONTROL_SCHEMA (maxTurns 1, no
+      tools, MCP off, FLEET_CONTROL_TIMEOUT_MS, agent type from settings); validate; re-observe and
+      compare fingerprints; record Proposed (Advisory) or delegate to ApplyFleetControlDecisionUseCase
+      (Autonomous). Expire previous Proposed/Applied plans and holds past their expiry. Emit one
+      content-free telemetry event.
+    state: Todo
+    dependencies:
+      - task-4
+    acceptanceCriteria:
+      - Flag off performs no repository reads beyond settings and no model call
+      - A model timeout or thrown error records Failed with the error class name only and enforces nothing
+      - An answer failing validation records Rejected with the validator reason and enforces nothing
+      - A fingerprint change between call and apply records Stale and enforces nothing
+      - Advisory records Proposed; Autonomous records Applied only after enforcement succeeds
+      - The agent type is never hardcoded; the call omits agentType so settings decide
+      - The telemetry event carries only kind, status, mode and counts (TelemetryEventPropertyMap entry added)
+    tdd:
+      red:
+        - run-fleet-controller.test.ts with one test per outcome (Disabled, Skipped, NoAction, Failed, Rejected, Stale, Proposed, Applied) and a test asserting the structured caller options
+      green:
+        - Implement the use case, prompt builder and schema
+      refactor:
+        - Keep prompt text and schema in fleet-control-prompt.ts so the use case stays under 300 lines
+    estimatedEffort: M
+
+  - id: task-6
+    title: Enforce decisions and handle user overrides
+    description: >
+      ApplyFleetControlDecisionUseCase enforces one validated decision: store the admission plan as
+      the active plan (superseding the previous one), write holds with expiresAt = now +
+      min(chosen, holdMaxMinutes), and call RetryFailedFleetFeaturesUseCase with the chosen featureIds
+      (skipped while paused). ManageFleetControllerUseCase offers get (policy, active plan, active
+      holds, recent decisions), setPolicy (mode and bounds within validated ranges), applyProposal
+      (re-observes and re-validates before delegating to apply), liftHold (stamps liftedAt and
+      overriddenAt, marks the hold's decision Overridden) and clearPlan (marks it Overridden).
+      Switching mode marks any active plan Overridden.
+    state: Todo
+    dependencies:
+      - task-5
+    acceptanceCriteria:
+      - Apply never calls SetFleetQueuePauseUseCase, never writes settings and never approves or rejects a gate (architecture test)
+      - A proposal applied by the user after the world changed is refused as Stale
+      - A lifted scope is not re-held until a failure finished after the lift (verified with task-3 bounds)
+      - setPolicy rejects out-of-range bounds with a domain error and never loosens limits the user set elsewhere
+      - Retry results (restarted, skipped, blockedReason) are stored on the decision for display
+    tdd:
+      red:
+        - apply-fleet-control-decision.test.ts for plan supersession, hold capping, retry delegation and paused skip
+        - manage-fleet-controller.test.ts for every action and the override semantics
+        - controller-authority.architecture.test.ts scanning the controller folder's imports and constructor tokens
+      green:
+        - Implement both use cases and register them
+      refactor:
+        - Extract the shared re-observe-and-validate step used by the tick and applyProposal
+    estimatedEffort: M
+
+  - id: task-7
+    title: Apply plan and holds on the admission path
+    description: >
+      FleetAdmissionPolicy (injectable, application layer) reads the flag; when off it returns the
+      queue unchanged with no further reads; when on it loads the active plan and holds and returns
+      orderAdmission(...). AdmitQueuedFeaturesUseCase iterates the policy's order instead of
+      listQueued() directly; claimSlot, the dependency gate and the pause check are unchanged.
+      FeatureCapacityService.snapshot() and getQueuePosition() report positions through the same
+      policy so every surface shows the real next-up order, and mark held features as held.
+    state: Todo
+    dependencies:
+      - task-3
+      - task-2
+    acceptanceCriteria:
+      - With the flag off, admitted order equals listQueued() order and IFleetControlRepository is never called (regression lock)
+      - With a plan, higher-ranked eligible features are admitted first within the bounds
+      - Held features stay queued, keep queuedAt and do not consume a slot; other features are admitted
+      - A policy read failure falls back to FIFO and is not thrown out of the drain
+      - snapshot().queue positions match the drain's real order
+    tdd:
+      red:
+        - fleet-admission-policy.test.ts for flag off, plan applied, holds excluded, repository failure fallback
+        - Extend admit-queued-features.use-case.test.ts with ordered admission, held-scope skip and the flag-off regression lock
+        - Extend feature-capacity.service.test.ts for policy-ordered positions
+      green:
+        - Implement the policy, inject it into the drain and the capacity service
+      refactor:
+        - Remove any now-duplicated queue ordering helpers
+    estimatedEffort: M
+
+  - id: task-8
+    title: Run the controller on the fleet tick
+    description: >
+      Register RunFleetControllerUseCase on spec 152's daemon fleet tick, after breaker evaluation in
+      the same tick, gated by the fleetController flag through the existing isFeatureFlagOn wrapper in
+      background-sync.ts. If 152's tick has not landed, add a minimal one-minute IntervalTask in
+      background-sync.ts that 152 later absorbs. After an Autonomous decision, trigger one
+      AdmitQueuedFeaturesUseCase drain so a new plan or released hold takes effect without waiting for
+      another event.
+    state: Todo
+    dependencies:
+      - task-6
+      - task-7
+    acceptanceCriteria:
+      - The controller never runs before the breaker within a tick
+      - IntervalTask never overlaps ticks; an error in the controller is logged and does not stop the breaker or other watchers
+      - Daemon start and stop leave no extra timers when the flag is off
+    tdd:
+      red:
+        - Extend the background-sync tests to assert ordering, flag gating, error isolation and the post-decision drain
+      green:
+        - Wire the job into background-sync.ts
+      refactor:
+        - Name the tick job after the use case it resolves (LESSONS string-token rule)
+    estimatedEffort: S
+
+  - id: task-9
+    title: CLI surface — shep fleet controller
+    description: >
+      Add the controller command group under shep fleet, gated by gateByFeatureFlag: show (mode,
+      bounds, active plan as next-up list, active holds, last decisions with rationale), set --mode
+      advisory|autonomous and bound options, apply <decisionId>, lift <holdId>, clear-plan and
+      decisions [--limit]. shep fleet status prints one controller line (mode, holds count, plan age)
+      when the flag is on. Strings in translations/*/cli.json for all nine locales.
+    state: Todo
+    dependencies:
+      - task-6
+    acceptanceCriteria:
+      - Every action calls ManageFleetControllerUseCase only; no logic in the command
+      - Unknown ids and out-of-range bounds print the use case's error and exit non-zero
+      - translation-completeness test passes for all nine locales
+      - A CLI e2e test sets Advisory mode and reads it back through show
+    tdd:
+      red:
+        - controller.command.test.ts for each subcommand's output and error paths
+        - tests/e2e/cli/fleet-controller.test.ts for set then show
+      green:
+        - Implement the command and register it in fleet/index.ts
+      refactor:
+        - Reuse the fleet commands' existing table and colour helpers
+    estimatedEffort: M
+
+  - id: task-10
+    title: Web surface — controller panel in the fleet drawer
+    description: >
+      fleet-controller-actions.ts is a pure action builder (labels, tones, disabled rules) shared with
+      the TUI. FleetControllerPanel renders mode switch, next-up order with value hints, active holds
+      with Lift, proposals with Apply in Advisory mode, Clear plan, and recent decisions with rationale.
+      Mounted in fleet-triage-drawer.tsx; fleet-status-bar.tsx shows a controller badge (mode, holds).
+      Server actions in app/actions/fleet-controller.ts return FEATURE_OFF_ERROR when the flag is off.
+      Flag added to feature-flags.ts and its context. Strings in translations/*/web.json for all nine
+      locales, including settings.featureFlags.fleetController and its Description.
+    state: Todo
+    dependencies:
+      - task-6
+    acceptanceCriteria:
+      - fleet-controller-panel.stories.tsx covers Default, Advisory with proposals, Autonomous with holds, Loading, Error and flag-off states
+      - Every server action is gated; calling one with the flag off returns FEATURE_OFF_ERROR
+      - Storybook mocks exist for every new 'use server' action (LESSONS)
+      - The Settings page renders the fleetController toggle and it persists (manual check recorded in the PR)
+      - pnpm build:storybook succeeds
+    tdd:
+      red:
+        - fleet-controller-panel.test.tsx for each state and each action's call
+        - A pure test for fleet-controller-actions.ts disabled and tone rules
+      green:
+        - Implement the builder, panel, actions, drawer mount and status-bar badge
+      refactor:
+        - Keep the panel under 300 lines by splitting holds and decisions lists into subcomponents with their own stories
+    estimatedEffort: L
+
+  - id: task-11
+    title: TUI surface — controller line and actions in the feature console
+    description: >
+      console-fleet-controller.ts formats the controller line (mode, next-up, holds) from
+      ManageFleetControllerUseCase.get and the shared action builder; console-render.ts shows it next
+      to the existing paused-queue and breaker lines (spec 148); console-keys.ts adds lift hold, apply
+      proposal and clear plan to the existing fleet keymap.
+    state: Todo
+    dependencies:
+      - task-6
+      - task-10
+    acceptanceCriteria:
+      - The TUI offers the same actions as the CLI and web (parity checklist in the PR)
+      - The line is absent when the flag is off
+      - Rendered output verified in a real terminal per LESSONS "Look at a TUI in a real terminal"
+    tdd:
+      red:
+        - console-fleet-controller.test.ts for formatting and key-to-action mapping
+      green:
+        - Implement the formatter, render line and key bindings
+      refactor:
+        - Reuse console-format.ts truncation helpers
+    estimatedEffort: S
+
+  - id: task-12
+    title: Document the controller
+    description: >
+      docs/architecture/fleet-controller.md (decision rights table, modes, closure path, bounds and
+      defaults, override semantics, failure behaviour, relation to breaker, supervisor and spec 141);
+      docs/guides/fleet-controller.md (turning it on, reading decisions, lifting holds); link from
+      docs/architecture/README.md and supervision.md; add the new entities to docs/api/domain-models.md.
+    state: Todo
+    dependencies:
+      - task-8
+      - task-9
+      - task-10
+      - task-11
+    acceptanceCriteria:
+      - Every constant, command and use case named in the docs exists in the tree (grep check)
+      - cross-validate-artifacts finds no contradiction with supervision.md or spec 111 docs
+    tdd: null
+    estimatedEffort: S
+
+  - id: task-13
+    title: Full local verification
+    description: >
+      Run the local CI sequence from .claude/rules/cicd.md and the spec validator, and record the
+      results in feature.yaml.
+    state: Todo
+    dependencies:
+      - task-12
+    acceptanceCriteria:
+      - pnpm lint, pnpm format:check and pnpm typecheck pass
+      - pnpm test:unit and pnpm test:int pass with zero failures
+      - pnpm build and pnpm build:storybook pass
+      - pnpm test:e2e:cli passes for the new test
+      - pnpm spec:validate passes for specs/155-autonomous-fleet-controller
+    tdd: null
+    estimatedEffort: S
+
+totalEstimate: L (about 8–10 focused days)
+
+openQuestions: []
+
+content: |
+  ## Summary
+
+  Bounded, agent-owned whole-fleet control (VSM S3) — 13 tasks across 7 phases. The safety core
+  (bounds, ordering, validation) is pure and tested first; the only hot-path change is one injected
+  policy in the capacity drain, regression-locked to FIFO when the flag is off.
+
+  ## Acceptance Checklist
+
+  Before marking feature complete:
+
+  - [ ] All tasks completed
+  - [ ] Flag off is byte-identical (drain order and zero controller reads asserted)
+  - [ ] Controller cannot resume pauses, change limits or approve gates (architecture test)
+  - [ ] Starvation bounds and hold caps proven by domain tests
+  - [ ] CLI, web and TUI offer the same actions
+  - [ ] All nine locales updated
+  - [ ] Local CI sequence green and spec validator passes
