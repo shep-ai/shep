@@ -1,0 +1,222 @@
+# Research Artifact (YAML)
+# This is the source of truth. Markdown is auto-generated from this file.
+
+name: fleet-breaker-autonomy
+summary: >-
+  Where the breaker should run, how a trip is recorded exactly once across processes, and what the
+  auto-pause default should be now that the web dashboard can release a pause.
+
+relatedFeatures:
+  - 110-max-parallel-features
+  - 111-fleet-control-plane
+  - 133-telemetry
+  - 148-tui-fleet-awareness
+technologies:
+  - TypeScript
+  - TypeSpec
+  - better-sqlite3
+  - Vitest
+relatedLinks: []
+
+decisions:
+  - title: Where the breaker is evaluated
+    chosen: >-
+      A dedicated EvaluateFleetBreakerUseCase, called from the feature-agent worker right after a run
+      is marked failed (before the capacity drain) and from a 60-second daemon IntervalTask.
+    rejected:
+      - >-
+        Keep evaluating inside GetFleetOverviewUseCase — the read only happens when someone looks,
+        which is the defect being fixed, and makes every dashboard render a settings writer.
+      - >-
+        Only the daemon tick — `shep start` is optional (CLI users run workers with no daemon), and
+        the worker drains the queue on failure, so a tick-only breaker still admits the next
+        feature into the failing conditions first.
+      - >-
+        Hook NotificationWatcherService's AgentFailed transition — it lives only in the daemon
+        process, is infrastructure, and its bus emission is filtered by the user's notification
+        toggles, so turning off "agent failed" notifications would silently disable the breaker.
+      - >-
+        UpdateFeatureLifecycleUseCase — a failed run resets the feature to Started through a direct
+        repository update in recordRunFailure, not through the lifecycle use case, and there is no
+        Failed lifecycle; agent_runs.status is the breaker's actual input.
+    rationale: >-
+      The breaker's input is agent_runs failures, written by detached workers (IPC disconnected) and
+      by other processes. The worker is the earliest point that knows about its own failure and is the
+      one about to hand the slot away, so it must judge first. The tick is the safety net for every
+      other writer of `failed` (liveness sweep, resume claims, create-feature spawn failure).
+
+  - title: Daemon cadence
+    chosen: 60 seconds, a new createFleetBreakerWatcher over IntervalTask (same tick as due-work)
+    rejected:
+      - Hourly watcher — the breaker window is 15 minutes; an hourly check can miss a whole burst.
+      - 3-second polling like NotificationWatcher — two indexed aggregate queries every 3s for a
+        safety net is waste; the worker path already gives immediate response.
+    rationale: >-
+      Well inside the 15-minute window, cheap (two queries on indexed agent_runs columns, migration
+      143), and IntervalTask already guarantees no stacking and no process hold-open.
+
+  - title: Recording a trip exactly once across concurrent processes
+    chosen: >-
+      ISettingsRepository.recordBreakerTrip(trip, { judgedAgainstAcknowledgedAt }) — a single
+      guarded UPDATE that sets the trip columns (and the queue-pause columns when auto-pause is on)
+      only WHERE no trip is recorded after the acknowledgement AND the acknowledgement is still the
+      one the evaluator judged against. Returns true only for the writer whose UPDATE changed a row.
+    rejected:
+      - >-
+        Read settings, check, then settingsRepository.update(whole row) — a read-modify-write of the
+        whole settings row. Two workers both "win" and both notify; worse, an evaluator that read
+        before the user's resume overwrites breakerAcknowledgedAt with the old value and re-parks
+        the queue the user just released (worker-run-status.ts already documents this class of bug:
+        "an earlier read is a check another process can invalidate before the write lands").
+      - In-memory dedupe per process — the daemon, `shep ui` and N workers are separate processes.
+      - A separate breaker_trips table — one active trip at a time is fleet state, which lives on
+        settings next to queuePaused and breakerAcknowledgedAt; a table adds a second source of truth.
+    rationale: >-
+      Puts the ownership rule in the WHERE clause, the pattern worker-run-status.ts uses for run
+      writes. The trip marker is independent of the pause (LESSONS "Two independent gates need two
+      independent markers"): with auto-pause off a trip is still recorded and announced once.
+
+  - title: Auto-pause default
+    chosen: >-
+      Flip DEFAULT_CIRCUIT_BREAKER_SETTINGS.autoPauseQueue to true. NULL (never chosen) resolves to
+      the default, an explicit 0 stays off. No data migration.
+    rejected:
+      - Keep off — the documented precondition (a web surface that shows and releases a pause) is
+        met; keeping it off leaves the S3 loop open by default.
+      - Back-fill existing rows to 1 — would turn an explicit user "no" into "yes". There is no
+        surface that ever wrote 0, but the mapper must not assume that.
+    rationale: >-
+      Migration 172 already keeps NULL distinct from 0 precisely so the default can change without a
+      migration. The mapper keeps returning `undefined` for NULL, and resolveCircuitBreakerSettings
+      applies the default at the lowest shared level (LESSONS "Settings Defaults Must Be Available
+      When DB Has No Persisted Value").
+
+  - title: Announcing a trip
+    chosen: >-
+      New NotificationEventType.FleetBreakerTripped (severity Error) with its own default-on
+      NotificationEventConfig.fleetBreakerTripped toggle, carrying the latest failed run and feature
+      in the window as its run/feature link; plus a `fleet.breaker.tripped` telemetry event.
+    rejected:
+      - >-
+        An inbox AgentQuestion — LESSONS "A gate files an inbox question that nothing closes": a
+        question needs a closer, and the closer would be resume, adding a second lifecycle to keep
+        in sync. The pause itself is already the persistent, actionable state on every surface.
+      - Reuse AgentFailed — users who mute per-run failures would never hear about the fleet stopping.
+    rationale: >-
+      Notifications fan out to in-app, browser, desktop and WhatsApp through one port with per-event
+      filtering. EVENT_TYPE_TO_CONFIG_KEY is a total Record, so the new enum member is a compile
+      error until mapped. Only the CAS winner announces, so there is one notification per trip.
+      Known limit: when a worker wins, in-app/browser delivery depends on that process's bus (none in
+      a detached worker); desktop and WhatsApp still deliver, and the persistent TRIPPED/PAUSED
+      state appears on every surface on its next read.
+
+  - title: Overview contract after the read becomes pure
+    chosen: >-
+      GetFleetOverviewUseCase keeps computing live circuitBreakerTripped / circuitBreakerReason
+      through judgeFleetBreaker, reports queuePaused from settings, and adds breakerTrip (the
+      recorded trip, only when recorded after the last acknowledgement).
+    rejected:
+      - Report only the recorded trip — a scoped `--repo` view must still say "this repo would trip"
+        without a fleet-wide record existing.
+    rationale: >-
+      No surface loses information; scoped views keep their report-only meaning; the evaluator and
+      the read cannot disagree because they share judgeFleetBreaker.
+
+  - title: Breaker trigger and evaluation source as TypeSpec enums
+    chosen: FleetBreakerTrigger (ConsecutiveFailures, FailureRate) and BreakerEvaluationSource (Worker, Daemon)
+    rejected:
+      - String literals in the use case and telemetry properties
+    rationale: >-
+      Both are branched on (reason text, telemetry) — CLAUDE.md requires domain branching concepts to
+      be TypeSpec enums, and the telemetry property map stays type-checked and content-free.
+
+openQuestions: []
+
+content: |
+  ## Technology Decisions
+
+  ### 1. Where the breaker runs
+
+  **Chosen:** a dedicated `EvaluateFleetBreakerUseCase`, triggered by the worker right after it marks
+  a run failed (before the queue drain) and by a 60-second daemon watcher.
+
+  Current wiring, from the code:
+
+  | Writer of `AgentRunStatus.failed` | Process | Breaker sees it today |
+  | --------------------------------- | ------- | --------------------- |
+  | `recordRunFailure` (`worker-run-status.ts`) | detached worker | only on a later read |
+  | `feature-agent-worker.ts` (line ~756 path) | detached worker | only on a later read |
+  | `ReconcileAgentRunLivenessUseCase` (crash sweep) | daemon / CLI | only on a later read |
+  | `CreateFeatureUseCase`, `SpawnFeatureAgentUseCase`, `ResumeFeatureUseCase` spawn failures | CLI / web | only on a later read |
+
+  The worker also calls `drainCapacityQueueAfterFailure` right after marking the run failed, so a
+  failure admits the next queued feature before anything judges. Ordering the evaluator before the
+  drain means that, once a trip parks the queue, `AdmitQueuedFeaturesUseCase` (which already honours
+  `queuePaused`) admits nothing.
+
+  Rejected: keeping it in the read, daemon-only, NotificationWatcher hook, lifecycle hook. Reasons are
+  listed in `decisions`.
+
+  ### 2. Exactly-once trip recording
+
+  **Chosen:** a guarded single-statement UPDATE behind `ISettingsRepository.recordBreakerTrip`.
+
+  ```sql
+  UPDATE settings
+     SET workflow_breaker_trip = :tripJson,              -- {trippedAt, reason, trigger}
+         -- only when auto-pause is on; never re-stamps a pause already in force:
+         workflow_queue_pause  = COALESCE(workflow_queue_pause, :pauseJson)
+   WHERE id = :id
+     AND workflow_breaker_acknowledged_at IS :judgedAck  -- nobody resumed since we read
+     AND (workflow_breaker_trip IS NULL
+          OR (workflow_breaker_acknowledged_at IS NOT NULL
+              AND json_extract(workflow_breaker_trip, '$.trippedAt')
+                  <= workflow_breaker_acknowledged_at))
+  ```
+
+  `changes === 1` means this caller recorded the trip and announces it. Any other caller, or a caller
+  that read before a resume, gets `false` and does nothing. `COALESCE` keeps a manual
+  `shep fleet pause`'s original `pausedAt` and reason, the same rule `SetFleetQueuePauseUseCase`
+  enforces today. The trip is one JSON column, mirroring how `workflow_queue_pause` is already
+  stored (`buildQueuePauseFromRow`). Both timestamps are written by `serializeIsoLike` as ISO-8601
+  UTC strings, so comparing them as text is ordering-correct. A repository integration test pins
+  this.
+
+  Resume is unchanged: `SetFleetQueuePauseUseCase` stamps `breakerAcknowledgedAt = now`. That both
+  scopes the metrics to later runs and closes the recorded trip (`trippedAt <= acknowledgedAt`), so
+  no new "clear" path is needed.
+
+  ### 3. Auto-pause default
+
+  **Chosen:** default `true`. NULL resolves to the default and an explicit 0 is respected. This needs
+  no migration, which is exactly what migration 172's NULL-vs-0 design allowed for. The TypeSpec doc
+  and the mapper comment are updated. Migration 172 is immutable and is not edited.
+
+  ### 4. Announcing a trip
+
+  **Chosen:** `NotificationEventType.FleetBreakerTripped` with a default-on per-event toggle and a
+  `fleet.breaker.tripped` telemetry event (`trigger`, `source`, `autoPaused`). An inbox question was
+  rejected because nothing would close it.
+
+  ## Library Analysis
+
+  No new libraries. Everything uses the existing stack: tsyringe, better-sqlite3, umzug and
+  `IntervalTask`.
+
+  ## Security Considerations
+
+  - The telemetry event carries only enum values and a boolean. It never includes run ids, feature
+    names, repository paths or the reason text (`TelemetryEventPropertyMap` enforces this at
+    compile time).
+  - Notification messages reuse the breaker reason (counts and thresholds only) and the feature
+    name, the same content `AgentFailed` already sends through the same channels.
+  - No new HTTP surface and no new privileged action. The evaluator can only park the queue, never
+    release it.
+
+  ## Performance Implications
+
+  - The read gets cheaper: no settings write per dashboard render or SSE event.
+  - Daemon: two indexed aggregate queries plus one settings read per minute.
+  - Worker: the same queries once per failed run, which is rare and bounded by run count.
+  - The guarded UPDATE is a single statement, so it holds no transaction across awaits and adds
+    no SQLITE_BUSY window beyond the existing settings writes.
