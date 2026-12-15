@@ -43,6 +43,7 @@ const EVENT_TYPE_TO_CONFIG_KEY: Record<NotificationEventType, keyof Notification
   [NotificationEventType.WorkflowStarted]: 'workflowStarted',
   [NotificationEventType.WorkflowCompleted]: 'workflowCompleted',
   [NotificationEventType.WorkflowFailed]: 'workflowFailed',
+  [NotificationEventType.FleetBreakerTripped]: 'fleetBreakerTripped',
 };
 
 export class NotificationService implements INotificationService {

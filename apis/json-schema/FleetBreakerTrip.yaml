@@ -1,0 +1,19 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetBreakerTrip.yaml
+type: object
+properties:
+  trippedAt:
+    type: string
+    format: date-time
+    description: When the trip was recorded
+  reason:
+    type: string
+    description: Human-readable reason (counts and thresholds only)
+  trigger:
+    $ref: FleetBreakerTrigger.yaml
+    description: Which threshold tripped
+required:
+  - trippedAt
+  - reason
+  - trigger
+description: A recorded fleet circuit breaker trip

@@ -111,6 +111,9 @@ export function mapEventTypeToState(eventType: NotificationEventType): FeatureNo
     case NotificationEventType.WorkflowFailed:
       // Scheduled workflow events do not affect feature node state.
       return 'running';
+    case NotificationEventType.FleetBreakerTripped:
+      // A fleet-wide trip is shown on the fleet bar, not on a feature node.
+      return 'running';
   }
 }
 

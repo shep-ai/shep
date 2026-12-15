@@ -24,4 +24,5 @@ enum:
   - workflow_started
   - workflow_completed
   - workflow_failed
+  - fleet_breaker_tripped
 description: Types of agent lifecycle notification events

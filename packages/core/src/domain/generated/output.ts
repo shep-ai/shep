@@ -485,6 +485,28 @@ export type FleetQueuePause = {
    */
   reason: string;
 };
+export enum FleetBreakerTrigger {
+  ConsecutiveFailures = 'consecutive_failures',
+  FailureRate = 'failure_rate',
+}
+
+/**
+ * A recorded fleet circuit breaker trip
+ */
+export type FleetBreakerTrip = {
+  /**
+   * When the trip was recorded
+   */
+  trippedAt: any;
+  /**
+   * Human-readable reason (counts and thresholds only)
+   */
+  reason: string;
+  /**
+   * Which threshold tripped
+   */
+  trigger: FleetBreakerTrigger;
+};
 
 /**
  * Global workflow configuration defaults
@@ -515,7 +537,11 @@ export type WorkflowConfig = {
    */
   breakerAcknowledgedAt?: any;
   /**
-   * Whether a tripped circuit breaker parks the admission queue (default: false)
+   * The last recorded fleet circuit breaker trip; open while recorded after breakerAcknowledgedAt
+   */
+  breakerTrip?: FleetBreakerTrip;
+  /**
+   * Whether a tripped circuit breaker parks the admission queue (default true)
    */
   circuitBreakerAutoPauseQueue?: boolean;
   /**
@@ -719,6 +745,10 @@ export type NotificationEventConfig = {
    * Notify when a scheduled workflow execution fails
    */
   workflowFailed?: boolean;
+  /**
+   * Notify when the fleet circuit breaker trips (spec 152)
+   */
+  fleetBreakerTripped?: boolean;
 };
 
 /**
@@ -2736,6 +2766,7 @@ export enum NotificationEventType {
   WorkflowStarted = 'workflow_started',
   WorkflowCompleted = 'workflow_completed',
   WorkflowFailed = 'workflow_failed',
+  FleetBreakerTripped = 'fleet_breaker_tripped',
 }
 export enum NotificationSeverity {
   Info = 'info',
@@ -6200,6 +6231,10 @@ export type FleetOverview = {
    * Present while the fleet admission queue is parked, absent while it is draining
    */
   queuePaused?: FleetQueuePause;
+  /**
+   * The recorded breaker trip, present only while it is open (recorded after the last acknowledgement)
+   */
+  breakerTrip?: FleetBreakerTrip;
   /**
    * Number of unresolved triage items
    */
@@ -10053,6 +10088,7 @@ export enum TelemetryEvent {
   HarnessVersionRejected = 'harness.version.rejected',
   HarnessVersionRolledBack = 'harness.version.rolled-back',
   HarnessRefinementFinished = 'harness.refinement.finished',
+  FleetBreakerTripped = 'fleet.breaker.tripped',
 }
 export enum TelemetryDisabledReason {
   Ci = 'ci',
@@ -10206,6 +10242,10 @@ export enum SpaceResolutionSource {
   Assignment = 'Assignment',
   Rule = 'Rule',
   Default = 'Default',
+}
+export enum BreakerEvaluationSource {
+  Worker = 'worker',
+  Daemon = 'daemon',
 }
 export enum ConnectionKind {
   Tracker = 'Tracker',

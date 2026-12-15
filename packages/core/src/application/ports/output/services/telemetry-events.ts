@@ -10,9 +10,11 @@
 import type {
   AgentRunStatus,
   AgentType,
+  BreakerEvaluationSource,
   BuildMode,
   DecisionKind,
   DecisionSurface,
+  FleetBreakerTrigger,
   HarnessComponentKind,
   HarnessOrigin,
   HarnessRefinementStatus,
@@ -118,5 +120,11 @@ export interface TelemetryEventPropertyMap {
     k: number;
     rollouts: number;
     sessions: number;
+  };
+  [TelemetryEvent.FleetBreakerTripped]: {
+    trigger: FleetBreakerTrigger;
+    source: BreakerEvaluationSource;
+    /** The trip also parked the admission queue. */
+    autoPaused: boolean;
   };
 }

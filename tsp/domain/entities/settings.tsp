@@ -468,18 +468,24 @@ model WorkflowConfig {
   breakerAcknowledgedAt?: utcDateTime;
 
   /**
+   * The open fleet circuit breaker trip, if any (spec 152).
+   *
+   * Written only by `ISettingsRepository.recordBreakerTrip`, a guarded single
+   * UPDATE, so concurrent evaluators record (and announce) a trip exactly once.
+   * Closed by the acknowledgement `shep fleet resume` stamps.
+   */
+  @doc("The last recorded fleet circuit breaker trip; open while recorded after breakerAcknowledgedAt")
+  breakerTrip?: FleetBreakerTrip;
+
+  /**
    * Whether a tripped circuit breaker parks the fleet admission queue.
    *
-   * Ships **off**. A trip is reported either way, and while this is off the only
-   * lever is `shep fleet pause` / `shep fleet resume`.
-   *
-   * It stays off until the web dashboard can both show a pause and release it.
-   * The dashboard's own reads are the most common thing that trips the breaker,
-   * so turning this on before a web resume surface exists strands a web user
-   * with no way out — `LESSONS.md`, "No CLI-Only Flows in the Web UI". The web
-   * surface is spec 111 follow-up work; it flips this default to true.
+   * Defaults **on** (spec 152): an absent value resolves to true in
+   * `resolveCircuitBreakerSettings`, and an explicit false is respected. The web
+   * fleet bar and the TUI console both show the pause and can release it, so
+   * no surface is stranded (`LESSONS.md`, "No CLI-Only Flows in the Web UI").
    */
-  @doc("Whether a tripped circuit breaker parks the admission queue (default: false)")
+  @doc("Whether a tripped circuit breaker parks the admission queue (default true)")
   circuitBreakerAutoPauseQueue?: boolean;
 
   @doc("Minutes a background agent's question waits before the agent proceeds with its recommended option (spec 134; default: 30)")
@@ -687,6 +693,9 @@ model NotificationEventConfig {
 
   @doc("Notify when a scheduled workflow execution fails")
   workflowFailed?: boolean = true;
+
+  @doc("Notify when the fleet circuit breaker trips (spec 152)")
+  fleetBreakerTripped?: boolean = true;
 }
 
 /**

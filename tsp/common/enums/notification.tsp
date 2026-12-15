@@ -107,6 +107,9 @@ enum NotificationEventType {
 
   @doc("Scheduled workflow execution failed with an error")
   WorkflowFailed: "workflow_failed",
+
+  @doc("The fleet circuit breaker recorded a trip (spec 152)")
+  FleetBreakerTripped: "fleet_breaker_tripped",
 }
 
 /**

@@ -58,6 +58,9 @@ enum TelemetryEvent {
 
   @doc("A Reflect or Explore refinement finished (mode, status, k, rollouts, sessions)")
   HarnessRefinementFinished: "harness.refinement.finished",
+
+  @doc("The fleet circuit breaker recorded a trip (trigger, evaluation source, whether the queue was paused)")
+  FleetBreakerTripped: "fleet.breaker.tripped",
 }
 
 /**

@@ -29,6 +29,30 @@ enum FleetTriageCategory {
 }
 
 /**
+ * Which threshold made the fleet circuit breaker trip (spec 152).
+ */
+@doc("Which fleet circuit breaker threshold tripped")
+enum FleetBreakerTrigger {
+  @doc("The consecutive-failure threshold was reached inside the window")
+  ConsecutiveFailures: "consecutive_failures",
+
+  @doc("The rolling failure rate reached its threshold with at least the minimum sample")
+  FailureRate: "failure_rate",
+}
+
+/**
+ * Which process evaluated the fleet circuit breaker (spec 152).
+ */
+@doc("Which process evaluated the fleet circuit breaker")
+enum BreakerEvaluationSource {
+  @doc("The failing feature-agent worker, before it drains the capacity queue")
+  Worker: "worker",
+
+  @doc("The periodic watcher in the daemon (shep start / shep ui)")
+  Daemon: "daemon",
+}
+
+/**
  * Individual exception item in the fleet triage feed.
  */
 @doc("Actionable exception requiring human attention in the fleet triage queue")
@@ -108,6 +132,9 @@ model FleetOverview {
   @doc("Present while the fleet admission queue is parked, absent while it is draining")
   queuePaused?: FleetQueuePause;
 
+  @doc("The recorded breaker trip, present only while it is open (recorded after the last acknowledgement)")
+  breakerTrip?: FleetBreakerTrip;
+
   @doc("Number of unresolved triage items")
   activeTriageCount: int32;
 
@@ -149,6 +176,26 @@ model FleetCircuitBreakerSettings {
  * (`shep fleet resume`), so a fleet that tripped while the user was asleep does
  * not silently restart into the same failing conditions.
  */
+/**
+ * A fleet circuit breaker trip, recorded once by the single automatic writer
+ * (`EvaluateFleetBreakerUseCase`, spec 152) through a guarded settings write.
+ *
+ * Independent of `FleetQueuePause`: with auto-pause off a trip is still
+ * recorded and announced exactly once. A trip is closed by the acknowledgement
+ * `shep fleet resume` stamps (`trippedAt <= breakerAcknowledgedAt`).
+ */
+@doc("A recorded fleet circuit breaker trip")
+model FleetBreakerTrip {
+  @doc("When the trip was recorded")
+  trippedAt: utcDateTime;
+
+  @doc("Human-readable reason (counts and thresholds only)")
+  reason: string;
+
+  @doc("Which threshold tripped")
+  trigger: FleetBreakerTrigger;
+}
+
 @doc("Reason the fleet admission queue is paused, and when it was paused")
 model FleetQueuePause {
   @doc("Timestamp the queue was paused")
