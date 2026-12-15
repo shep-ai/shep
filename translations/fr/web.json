@@ -86,6 +86,8 @@
       "defaultModeDescription": "Mode par défaut pour les nouvelles fonctionnalités créées via CLI ou interface web",
       "maxParallelFeatures": "Fonctionnalités parallèles maximum",
       "maxParallelFeaturesDescription": "Nombre maximum de fonctionnalités exécutant un agent en même temps. 0 signifie illimité. Les fonctionnalités supplémentaires sont mises en file d'attente et démarrent automatiquement dès qu'une place se libère.",
+      "breakerAutoPause": "Mettre la file en pause quand le disjoncteur se déclenche",
+      "breakerAutoPauseDescription": "Si trop d'exécutions d'agents échouent, le nouveau travail attend votre reprise. Désactivé : le déclenchement est seulement signalé.",
       "decisionTimeout": "Délai des questions",
       "decisionTimeoutDescription": "Durée pendant laquelle un agent en arrière-plan attend votre réponse avant de poursuivre avec l’option recommandée.",
       "modeRegular": "Standard",

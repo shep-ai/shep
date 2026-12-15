@@ -54,6 +54,7 @@ import {
   resolveDecisionTimeoutMinutes,
 } from '@shepai/core/domain/shared/decision-deadline';
 import { useSettingsSave } from '@/hooks/use-settings-save';
+import { resolveCircuitBreakerSettings } from '@shepai/core/domain/shared/fleet-breaker';
 import {
   AgentType,
   AgentAuthMethod,
@@ -401,6 +402,11 @@ export function SettingsPageClient({
   const [hideCiStatus, setHideCiStatus] = useState(settings.workflow.hideCiStatus !== false);
   const [defaultMode, setDefaultMode] = useState(settings.workflow.defaultMode ?? 'Fast');
   // 0 is a real, meaningful value here (unlimited), so it must not be coalesced away.
+  // Spec 152: the effective value (default on); only an explicit toggle is saved,
+  // so a never-chosen install keeps following the default.
+  const [breakerAutoPause, setBreakerAutoPause] = useState(
+    resolveCircuitBreakerSettings(settings).autoPauseQueue
+  );
   const [maxParallelFeatures, setMaxParallelFeatures] = useState(
     String(clampMaxParallelFeatures(settings.workflow.maxParallelFeatures))
   );
@@ -1165,6 +1171,17 @@ export function SettingsPageClient({
                 }}
               />
             </SettingsRow>
+            <SwitchRow
+              label={t('settings.workflow.breakerAutoPause')}
+              description={t('settings.workflow.breakerAutoPauseDescription')}
+              id="breaker-auto-pause"
+              testId="switch-breaker-auto-pause"
+              checked={breakerAutoPause}
+              onChange={(v) => {
+                setBreakerAutoPause(v);
+                save({ workflow: { circuitBreakerAutoPauseQueue: v } });
+              }}
+            />
             <SettingsRow
               label={t('settings.workflow.decisionTimeout')}
               description={t('settings.workflow.decisionTimeoutDescription')}

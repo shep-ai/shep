@@ -113,14 +113,18 @@ export function FleetControl({ initialData, repositoryPath, className }: FleetCo
         toast.error(result.error ?? 'Could not resume the fleet queue');
         return;
       }
-      toast.success('Fleet queue resumed — queued features start as slots free up');
+      toast.success(
+        data?.overview.queuePaused
+          ? 'Fleet queue resumed — queued features start as slots free up'
+          : 'Circuit breaker trip acknowledged'
+      );
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not resume the fleet queue');
     } finally {
       setResumingQueue(false);
     }
-  }, [load]);
+  }, [load, data?.overview.queuePaused]);
 
   return (
     <div className={cn('flex justify-end', className)} data-testid="fleet-control">
@@ -129,6 +133,7 @@ export function FleetControl({ initialData, repositoryPath, className }: FleetCo
         circuitBreakerTripped={data?.overview.circuitBreakerTripped}
         circuitBreakerReason={data?.overview.circuitBreakerReason}
         queuePause={data?.overview.queuePaused}
+        breakerTrip={data?.overview.breakerTrip}
         onResumeQueue={() => void handleResumeQueue()}
         resumingQueue={resumingQueue}
         state={state}

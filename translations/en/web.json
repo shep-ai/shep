@@ -86,6 +86,8 @@
       "defaultModeDescription": "Default mode for new features created via CLI or Web UI",
       "maxParallelFeatures": "Max parallel features",
       "maxParallelFeaturesDescription": "Maximum features running an agent at the same time. 0 means unlimited. Extra features are queued and start automatically as slots free up.",
+      "breakerAutoPause": "Pause the queue when the circuit breaker trips",
+      "breakerAutoPauseDescription": "When too many agent runs fail, park new work until you resume. Off: the trip is only reported.",
       "decisionTimeout": "Question deadline",
       "decisionTimeoutDescription": "How long a background agent waits for your answer before it proceeds with its recommended option.",
       "modeRegular": "Regular",

@@ -125,6 +125,8 @@
       "defaultModeDescription": "Default mode for new features created via CLI or Web UI",
       "maxParallelFeatures": "Максимум паралельних функцій",
       "maxParallelFeaturesDescription": "Максимальна кількість функцій, які одночасно виконують агента. 0 означає без обмежень. Решта функцій стають у чергу та запускаються автоматично, щойно звільниться місце.",
+      "breakerAutoPause": "Призупиняти чергу при спрацюванні вимикача",
+      "breakerAutoPauseDescription": "Якщо забагато запусків агентів завершуються помилкою, нова робота чекає, доки ви не відновите. Вимк.: про спрацювання лише повідомляється.",
       "decisionTimeout": "Термін відповіді на питання",
       "decisionTimeoutDescription": "Скільки фоновий агент чекає на вашу відповідь, перш ніж продовжити з рекомендованим варіантом.",
       "modeExploration": "Exploration",

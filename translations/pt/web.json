@@ -86,6 +86,8 @@
       "defaultModeDescription": "Modo padrão para novos recursos criados via CLI ou interface web",
       "maxParallelFeatures": "Máximo de recursos paralelos",
       "maxParallelFeaturesDescription": "Número máximo de recursos executando um agente ao mesmo tempo. 0 significa ilimitado. Recursos extras entram na fila e iniciam automaticamente quando uma vaga é liberada.",
+      "breakerAutoPause": "Pausar a fila quando o disjuntor disparar",
+      "breakerAutoPauseDescription": "Se muitas execuções de agentes falharem, o trabalho novo espera até você retomar. Desativado: o disparo é apenas relatado.",
       "decisionTimeout": "Prazo das perguntas",
       "decisionTimeoutDescription": "Quanto tempo um agente em segundo plano espera sua resposta antes de seguir com a opção recomendada.",
       "modeRegular": "Regular",

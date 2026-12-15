@@ -86,6 +86,8 @@
       "defaultModeDescription": "Modo predeterminado para nuevas funcionalidades creadas vía CLI o interfaz web",
       "maxParallelFeatures": "Máximo de funcionalidades paralelas",
       "maxParallelFeaturesDescription": "Número máximo de funcionalidades que ejecutan un agente a la vez. 0 significa sin límite. Las funcionalidades adicionales se ponen en cola y comienzan automáticamente cuando se libera un espacio.",
+      "breakerAutoPause": "Pausar la cola cuando se active el disyuntor",
+      "breakerAutoPauseDescription": "Si fallan demasiadas ejecuciones de agentes, el trabajo nuevo espera hasta que lo reanudes. Desactivado: solo se informa.",
       "decisionTimeout": "Plazo de las preguntas",
       "decisionTimeoutDescription": "Cuánto espera un agente en segundo plano tu respuesta antes de continuar con la opción recomendada.",
       "modeRegular": "Regular",
