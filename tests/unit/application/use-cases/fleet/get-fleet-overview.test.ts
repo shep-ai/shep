@@ -288,7 +288,7 @@ describe('GetFleetOverviewUseCase', () => {
    * web user with no way out (`LESSONS.md`, "No CLI-Only Flows in the Web UI").
    * The switch stays off until the web resume surface lands.
    */
-  describe('the auto-pause switch ships off', () => {
+  describe('the auto-pause switch ships on', () => {
     const trip = () => {
       vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
       vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(4);
@@ -299,17 +299,16 @@ describe('GetFleetOverviewUseCase', () => {
       });
     };
 
-    it('reports the trip without parking when the install has never chosen', async () => {
+    it('parks the queue when the install has never chosen (default on, spec 152)', async () => {
       trip();
 
       const result = await useCase.execute();
 
-      // The trip is still surfaced — only the pause is withheld.
       expect(result.circuitBreakerTripped).toBe(true);
-      expect(queuePause.execute).not.toHaveBeenCalled();
+      expect(queuePause.execute).toHaveBeenCalled();
     });
 
-    it('treats an explicit false exactly like never having chosen', async () => {
+    it('respects an explicit false', async () => {
       trip();
       settingsRepo.load.mockResolvedValue({ workflow: { circuitBreakerAutoPauseQueue: false } });
 
