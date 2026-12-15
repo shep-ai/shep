@@ -798,6 +798,22 @@ describe('FeatureConsoleView', () => {
       expect(intents.releaseQueue).not.toHaveBeenCalled();
     });
 
+    it('acknowledges an open trip that parked nothing, through the same intent (spec 152)', () => {
+      view.setSnapshot(
+        snapshot([row('aaaa1111')], {
+          circuitBreakerTripped: true,
+          breakerTrip: { trippedAt: new Date('2026-10-24T11:50:00Z'), reason: 'tripped' },
+        })
+      );
+      expect(screen()[height - 1]).toContain('acknowledge trip');
+
+      press('u');
+      expect(screen()[height - 2]).toContain('Acknowledge the breaker trip?');
+
+      press('y');
+      expect(intents.releaseQueue).toHaveBeenCalledTimes(1);
+    });
+
     it('ignores u when the queue is draining', () => {
       view.setSnapshot(snapshot([row('aaaa1111')]));
 

@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "file d'attente en pause {{duration}}",
-      "breakerTripped": "disjoncteur déclenché"
+      "breakerTripped": "disjoncteur déclenché",
+      "breakerTrippedAgo": "disjoncteur déclenché il y a {{duration}}"
     },
     "strip": {
       "label": "T'ATTEND",
@@ -234,6 +235,7 @@
       "stop": "arrêter",
       "resume": "reprendre",
       "releaseQueue": "libérer la file",
+      "acknowledgeTrip": "acquitter le déclenchement",
       "help": "aide",
       "quit": "quitter",
       "shell": "shell",
@@ -347,6 +349,7 @@
     },
     "release": {
       "confirm": "Libérer la file en pause ? Les nouveaux features peuvent démarrer. (y/n)",
+      "confirmAcknowledge": "Acquitter le déclenchement du disjoncteur ? Il reste clos jusqu’aux prochains échecs. (o/n)",
       "done": "File libérée — les features en attente peuvent démarrer"
     },
     "hostStatus": {

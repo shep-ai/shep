@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "cola en pausa {{duration}}",
-      "breakerTripped": "circuit breaker disparado"
+      "breakerTripped": "circuit breaker disparado",
+      "breakerTrippedAgo": "disyuntor activado hace {{duration}}"
     },
     "strip": {
       "label": "TE NECESITAN",
@@ -234,6 +235,7 @@
       "stop": "detener",
       "resume": "reanudar",
       "releaseQueue": "liberar la cola",
+      "acknowledgeTrip": "confirmar disparo",
       "help": "ayuda",
       "quit": "salir",
       "shell": "shell",
@@ -347,6 +349,7 @@
     },
     "release": {
       "confirm": "¿Liberar la cola en pausa? Los nuevos features podrán empezar. (y/n)",
+      "confirmAcknowledge": "¿Confirmar el disparo del disyuntor? Queda cerrado hasta los próximos fallos. (s/n)",
       "done": "Cola liberada — los features en espera pueden empezar"
     },
     "hostStatus": {

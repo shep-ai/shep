@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "fila em pausa {{duration}}",
-      "breakerTripped": "disjuntor disparado"
+      "breakerTripped": "disjuntor disparado",
+      "breakerTrippedAgo": "disjuntor disparado há {{duration}}"
     },
     "strip": {
       "label": "PRECISA DE VOCÊ",
@@ -234,6 +235,7 @@
       "stop": "parar",
       "resume": "retomar",
       "releaseQueue": "liberar a fila",
+      "acknowledgeTrip": "confirmar disparo",
       "help": "ajuda",
       "quit": "sair",
       "shell": "shell",
@@ -347,6 +349,7 @@
     },
     "release": {
       "confirm": "Liberar a fila em pausa? Novos features podem começar. (y/n)",
+      "confirmAcknowledge": "Confirmar o disparo do disjuntor? Fica encerrado até as próximas falhas. (s/n)",
       "done": "Fila liberada — os features em espera podem começar"
     },
     "hostStatus": {

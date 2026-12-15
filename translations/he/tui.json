@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "תור ההמתנה מושהה {{duration}}",
-      "breakerTripped": "מפסק ההגנה הופעל"
+      "breakerTripped": "מפסק ההגנה הופעל",
+      "breakerTrippedAgo": "מפסק הזרם הופעל לפני {{duration}}"
     },
     "strip": {
       "label": "ממתין לך",
@@ -234,6 +235,7 @@
       "stop": "עצירה",
       "resume": "המשך",
       "releaseQueue": "שחרור התור",
+      "acknowledgeTrip": "אשר הפעלה",
       "help": "עזרה",
       "quit": "יציאה",
       "shell": "מעטפת",
@@ -347,6 +349,7 @@
     },
     "release": {
       "confirm": "לשחרר את התור המושהה? פיצ'רים חדשים יוכלו להתחיל. (y/n)",
+      "confirmAcknowledge": "לאשר את הפעלת מפסק הזרם? היא נסגרת עד לכשלים הבאים. (y/n)",
       "done": "התור שוחרר — פיצ'רים ממתינים יוכלו להתחיל"
     },
     "hostStatus": {

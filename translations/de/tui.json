@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "Warteschlange pausiert {{duration}}",
-      "breakerTripped": "Circuit Breaker ausgelöst"
+      "breakerTripped": "Circuit Breaker ausgelöst",
+      "breakerTrippedAgo": "Schutzschalter vor {{duration}} ausgelöst"
     },
     "strip": {
       "label": "BRAUCHT DICH",
@@ -234,6 +235,7 @@
       "stop": "stoppen",
       "resume": "fortsetzen",
       "releaseQueue": "Warteschlange freigeben",
+      "acknowledgeTrip": "Auslösung bestätigen",
       "help": "Hilfe",
       "quit": "beenden",
       "shell": "Shell",
@@ -347,6 +349,7 @@
     },
     "release": {
       "confirm": "Pausierte Warteschlange freigeben? Neue Features können starten. (y/n)",
+      "confirmAcknowledge": "Auslösung des Schutzschalters bestätigen? Sie bleibt geschlossen bis zu neuen Fehlern. (j/n)",
       "done": "Warteschlange freigegeben — wartende Features können starten"
     },
     "hostStatus": {

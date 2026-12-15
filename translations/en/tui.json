@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "queue paused {{duration}}",
-      "breakerTripped": "breaker tripped"
+      "breakerTripped": "breaker tripped",
+      "breakerTrippedAgo": "breaker tripped {{duration}} ago"
     },
     "strip": {
       "label": "NEEDS YOU",
@@ -234,6 +235,7 @@
       "stop": "stop",
       "resume": "resume",
       "releaseQueue": "release queue",
+      "acknowledgeTrip": "acknowledge trip",
       "help": "help",
       "quit": "quit",
       "shell": "shell",
@@ -347,6 +349,7 @@
     },
     "release": {
       "confirm": "Release the paused queue? New features can start. (y/n)",
+      "confirmAcknowledge": "Acknowledge the breaker trip? It stays closed until the next failures. (y/n)",
       "done": "Queue released — queued features can start"
     },
     "hostStatus": {
