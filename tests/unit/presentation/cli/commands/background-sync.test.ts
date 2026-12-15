@@ -18,6 +18,7 @@ const { tasks, prSync, resolved } = vi.hoisted(() => ({
     outcomes: { start: vi.fn(), stop: vi.fn() },
     autopilot: { start: vi.fn(), stop: vi.fn() },
     telemetry: { start: vi.fn(), stop: vi.fn() },
+    breaker: { start: vi.fn(), stop: vi.fn() },
   },
   prSync: { start: vi.fn(), stop: vi.fn() },
   resolved: {
@@ -60,6 +61,17 @@ vi.mock('@/infrastructure/services/scheduling/hourly-watcher.js', () => ({
     return [tasks.outcomes, tasks.autopilot][hourlyJobs.length - 1];
   }),
 }));
+/** The fleet breaker job (spec 152) and its error reporter. */
+const breaker: { job?: () => Promise<unknown>; onError?: (error: unknown) => void } = {};
+vi.mock('@/infrastructure/services/scheduling/fleet-breaker-watcher.js', () => ({
+  createFleetBreakerWatcher: vi.fn(
+    (job: () => Promise<unknown>, onError: (error: unknown) => void) => {
+      breaker.job = job;
+      breaker.onError = onError;
+      return tasks.breaker;
+    }
+  ),
+}));
 /** Telemetry flush watcher jobs (spec 133). */
 const telemetryJobs: { heartbeat?: () => Promise<unknown>; flush?: () => Promise<unknown> } = {};
 vi.mock('@/infrastructure/services/telemetry/telemetry-flush-watcher.js', () => ({
@@ -91,7 +103,8 @@ vi.mock('@/application/use-cases/maintenance/prune-retained-data.use-case.js', (
 import { startBackgroundSync } from '../../../../../src/presentation/cli/commands/background-sync.js';
 import { container } from '@/infrastructure/di/container.js';
 import { setTelemetryProcessKind } from '@/infrastructure/services/telemetry/node-telemetry-runtime.js';
-import { TelemetryProcessKind } from '@/domain/generated/output.js';
+import { BreakerEvaluationSource, TelemetryProcessKind } from '@/domain/generated/output.js';
+import { EvaluateFleetBreakerUseCase } from '@/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
 
 describe('startBackgroundSync', () => {
   beforeEach(() => {
@@ -122,6 +135,7 @@ describe('startBackgroundSync', () => {
       tasks.outcomes,
       tasks.autopilot,
       tasks.telemetry,
+      tasks.breaker,
       prSync,
     ]) {
       expect(task.start).toHaveBeenCalledTimes(1);
@@ -136,6 +150,7 @@ describe('startBackgroundSync', () => {
       tasks.outcomes,
       tasks.autopilot,
       tasks.telemetry,
+      tasks.breaker,
       prSync,
     ]) {
       expect(task.stop).toHaveBeenCalledTimes(1);
@@ -181,5 +196,25 @@ describe('startBackgroundSync', () => {
     await telemetryJobs.flush?.();
     expect(container.resolve).toHaveBeenCalledWith('FlushTelemetryUseCase');
     expect(resolved.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it('evaluates the fleet breaker on its own tick, whatever the flags (spec 152)', async () => {
+    flagState.off = new Set(['trackers', 'knowledge', 'discovery', 'outcomes', 'autopilot']);
+    startBackgroundSync('test');
+
+    await breaker.job?.();
+
+    expect(container.resolve).toHaveBeenCalledWith(EvaluateFleetBreakerUseCase);
+    expect(resolved.execute).toHaveBeenCalledWith({ source: BreakerEvaluationSource.Daemon });
+  });
+
+  it('reports a failing breaker pass to stderr with its label', () => {
+    const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    startBackgroundSync('test');
+
+    breaker.onError?.(new Error('boom'));
+
+    expect(write).toHaveBeenCalledWith('[test] fleet breaker failed: Error: boom\n');
+    write.mockRestore();
   });
 });

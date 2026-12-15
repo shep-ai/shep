@@ -13,6 +13,7 @@
  * - shipped opportunities and their outcomes (spec 130)
  * - autopilot passes (spec 132)
  * - usage metrics: the daily heartbeat and sending the outbox (spec 133)
+ * - the fleet circuit breaker, every minute (spec 152) — not behind a flag
  *
  * PR status sync takes a cross-process lock and the telemetry flush leases
  * its batches, so running both processes at once is safe.
@@ -23,13 +24,15 @@ import { RetentionScheduler } from '@/infrastructure/services/maintenance/retent
 import { createDueWorkWatcher } from '@/infrastructure/services/scheduling/due-work-watcher.js';
 import { createPrCommentWatcher } from '@/infrastructure/services/pr-sync/pr-comment-watcher.js';
 import { createHourlyWatcher } from '@/infrastructure/services/scheduling/hourly-watcher.js';
+import { createFleetBreakerWatcher } from '@/infrastructure/services/scheduling/fleet-breaker-watcher.js';
 import {
   getPrSyncWatcher,
   initializePrSyncWatcher,
 } from '@/infrastructure/services/pr-sync/pr-sync-watcher.service.js';
 import { createTelemetryFlushWatcher } from '@/infrastructure/services/telemetry/telemetry-flush-watcher.js';
 import { setTelemetryProcessKind } from '@/infrastructure/services/telemetry/node-telemetry-runtime.js';
-import { TelemetryProcessKind } from '@/domain/generated/output.js';
+import { BreakerEvaluationSource, TelemetryProcessKind } from '@/domain/generated/output.js';
+import { EvaluateFleetBreakerUseCase } from '@/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
 import { getExistingConnection } from '@/infrastructure/persistence/sqlite/connection.js';
 import { PruneRetainedDataUseCase } from '@/application/use-cases/maintenance/prune-retained-data.use-case.js';
 import type { SyncTrackerRulesUseCase } from '@/application/use-cases/trackers/sync-tracker-rules.use-case.js';
@@ -109,6 +112,14 @@ export function startBackgroundSync(label: string): BackgroundSync {
     ),
     report('autopilot')
   );
+  // Not wrapped in whenOn: the breaker is a safety mechanism, not a feature area.
+  const breaker = createFleetBreakerWatcher(
+    () =>
+      container
+        .resolve(EvaluateFleetBreakerUseCase)
+        .execute({ source: BreakerEvaluationSource.Daemon }),
+    report('fleet breaker')
+  );
   const telemetry = createTelemetryFlushWatcher(
     {
       heartbeat: () =>
@@ -137,6 +148,7 @@ export function startBackgroundSync(label: string): BackgroundSync {
   outcomes.start();
   autopilot.start();
   telemetry.start();
+  breaker.start();
   getPrSyncWatcher().start();
 
   return {
@@ -149,6 +161,7 @@ export function startBackgroundSync(label: string): BackgroundSync {
       outcomes.stop();
       autopilot.stop();
       telemetry.stop();
+      breaker.stop();
       getPrSyncWatcher().stop();
     },
   };
