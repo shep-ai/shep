@@ -6,6 +6,7 @@ import { OutcomesPanel } from '@/components/features/opportunities/outcomes-pane
 import { OpportunityActions } from '@/components/features/opportunities/opportunity-actions';
 import {
   CALIBRATION,
+  EMPTY_CALIBRATION,
   PENDING_OUTCOME,
   SOLVED_OUTCOME,
 } from '@/components/features/opportunities/outcomes-fixtures';
@@ -65,9 +66,7 @@ describe('OutcomesPanel (spec 130)', () => {
   });
 
   it('says when nothing has shipped', () => {
-    render(
-      <OutcomesPanel outcomes={[]} calibration={{ judged: 0, solved: 0, timed: 0 }} run={run} />
-    );
+    render(<OutcomesPanel outcomes={[]} calibration={EMPTY_CALIBRATION} run={run} />);
     expect(screen.getByTestId('outcomes-empty')).toBeInTheDocument();
   });
 

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   OutcomeVerdict,
+  OpportunitySource,
   OpportunityStatus,
   SignalKind,
   type OpportunityOutcome,
@@ -125,11 +126,34 @@ describe('outcomes (spec 130)', () => {
         { estimatedHours: 10, outcome: outcome({ verdict: OutcomeVerdict.Solved }) },
         { estimatedHours: 3, outcome: outcome() },
       ])
-    ).toEqual({ judged: 3, solved: 2, timed: 2, hoursRatio: 1.4 });
-    expect(calibrate([{ estimatedHours: 3, outcome: outcome() }])).toEqual({
+    ).toMatchObject({ judged: 3, solved: 2, timed: 2, hoursRatio: 1.4 });
+    expect(calibrate([{ estimatedHours: 3, outcome: outcome() }])).toMatchObject({
       judged: 0,
       solved: 0,
       timed: 0,
+    });
+    expect(calibrate([{ estimatedHours: 3, outcome: outcome() }]).hoursRatio).toBeUndefined();
+  });
+
+  it('breaks judged and solved down by opportunity source, defaulting to Manual', () => {
+    const calibration = calibrate([
+      { estimatedHours: 2, outcome: outcome({ verdict: OutcomeVerdict.Solved }) },
+      {
+        estimatedHours: 2,
+        source: OpportunitySource.Discovery,
+        outcome: outcome({ verdict: OutcomeVerdict.Persisting }),
+      },
+      {
+        estimatedHours: 2,
+        source: OpportunitySource.Discovery,
+        outcome: outcome({ verdict: OutcomeVerdict.Solved }),
+      },
+      { estimatedHours: 2, source: OpportunitySource.Theme, outcome: outcome() },
+    ]);
+    expect(calibration.bySource).toEqual({
+      [OpportunitySource.Manual]: { judged: 1, solved: 1 },
+      [OpportunitySource.Theme]: { judged: 0, solved: 0 },
+      [OpportunitySource.Discovery]: { judged: 2, solved: 1 },
     });
   });
 });

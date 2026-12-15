@@ -168,6 +168,6 @@ describe('Outcomes (spec 130)', () => {
     const listed = await manage.list('acme');
     if (!listed.ok) throw new Error(listed.error);
     expect(listed.outcomes.map((v) => v.opportunity.id)).toEqual(['opp-done']);
-    expect(listed.calibration).toEqual({ judged: 0, solved: 0, timed: 1, hoursRatio: 1.5 });
+    expect(listed.calibration).toMatchObject({ judged: 0, solved: 0, timed: 1, hoursRatio: 1.5 });
   });
 });
