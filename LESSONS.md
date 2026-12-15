@@ -1,5 +1,30 @@
 # Lessons Learned
 
+## A safety check that runs inside a read only runs when someone reads
+
+The fleet circuit breaker was judged — and the queue parked — inside `GetFleetOverviewUseCase`,
+so it ran only when the web fleet bar, `shep fleet status` or the console read it. With nobody
+looking, a fleet kept admitting work into failing conditions (spec 152). A safety mechanism needs
+its own trigger at the moment the condition is created (the failing worker, before it frees its
+slot) plus a periodic safety net, and the read must stay pure. Grep a use case named `Get*` for
+`update`/`execute` calls on writers before trusting it to be side-effect free.
+
+## A notification sent from a detached worker reaches nobody
+
+`INotificationService.notify` emits on the process's in-memory bus; the in-app and browser
+channels listen only in the daemon / `shep ui` process, and desktop notifications are gone. A
+detached feature-agent worker that notifies is talking to an empty room. For an event a worker
+usually detects first, record it durably and let the long-lived process announce what it did
+not record itself (`announceTripsRecordedElsewhere`), once per event.
+
+## The settings column lists drifted again — so a test now pins them
+
+Despite the lesson below, `notif_evt_workflow_*`, `exploration_max_iterations` and
+`feature_flag_scheduled_workflows` were mapped but missing from the settings INSERT/UPDATE, so
+those settings never saved. A rule that relies on remembering fails; a test does not:
+`tests/unit/infrastructure/repositories/sqlite-settings.repository.columns.test.ts` fails when
+the mapper writes a column the repository SQL does not.
+
 ## One wall-clock sample measures the machine, not the code
 
 `detectRunPlan`'s "under 200 ms" test took ~5 ms alone and 309 ms inside the full unit suite,

@@ -712,7 +712,11 @@ Configure the preferred IDE/editor.
 
 Configure default workflow behavior for new features:
 `--allow-prd`, `--allow-plan`, `--allow-merge`, `--allow-all`,
-`--push` / `--no-push`, `--pr` / `--no-pr`, plus the CI options.
+`--push` / `--no-push`, `--pr` / `--no-pr`, `--max-parallel <n>`, plus the CI options.
+
+`--breaker-auto-pause` / `--no-breaker-auto-pause` (spec 152) choose whether a fleet circuit-breaker
+trip parks the admission queue. It is on unless you turn it off; `shep settings show` reports the
+effective value under **Fleet Breaker**, marked `(default)` while you have never chosen.
 
 **Source**: `src/presentation/cli/commands/settings/workflow.command.ts`
 
@@ -787,7 +791,12 @@ reconciled after a crash.
 
 Show aggregate fleet health: total features, cruising, queued, attention needed, and failed.
 Also reports whether the circuit breaker has tripped — 4 consecutive failed agent runs, or a
-failure rate above 25% across at least 4 finished runs, within a rolling 15-minute window.
+failure rate above 25% across at least 4 finished runs, within a rolling 15-minute window — and,
+when a trip has been recorded and not yet acknowledged, when it tripped and why (spec 152).
+
+The breaker no longer depends on anyone running this command: the failing worker judges it before
+it frees its slot, and the daemon (`shep start` / `shep ui`) judges it every minute. Reading the
+status never writes anything.
 
 **Source**: `src/presentation/cli/commands/fleet/status.command.ts`
 
@@ -804,6 +813,10 @@ $ shep fleet status
   ⚠ Admission Queue: PAUSED
     Consecutive failure threshold reached (4/4 runs failed in the last 15m)
     New work is parked; running agents continue. Run `shep fleet resume` to admit again.
+
+  ✗ Breaker Trip: Tripped 12m ago
+    Consecutive failure threshold reached (4/4 runs failed in the last 15m)
+    Run `shep fleet resume` once you have looked — it releases the queue and acknowledges the trip.
 
   ✗ Circuit Breaker: TRIPPED
     Consecutive failure threshold reached (4/4 runs failed in the last 15m)
@@ -863,10 +876,12 @@ start. Pausing stops new work from starting; it never stops a running agent, bec
 the pause both govern admission only. Queued features keep their place and drain in FIFO order
 once the queue is released.
 
-When an install has opted in via `workflow.circuitBreakerAutoPauseQueue`, the circuit breaker
-pauses the queue on its own (see `shep fleet status` above) as soon as consecutive failures or the
-rolling failure rate cross the threshold. **That switch ships off**: by default a trip is reported
-and the pause is yours to make with `shep fleet pause`. A breaker pause **cannot clear itself**: a
+The circuit breaker pauses the queue on its own (see `shep fleet status` above) as soon as
+consecutive failures or the rolling failure rate cross the threshold — judged by the failing
+worker before it frees its slot, and by the daemon every minute (spec 152). **Auto-pause is on by
+default**; turn it off with `shep settings workflow --no-breaker-auto-pause` (or the switch in
+Settings → Workflow) and a trip is recorded and announced but nothing is parked. A trip sends one
+**Circuit breaker tripped** notification. A breaker pause **cannot clear itself**: a
 fleet that tripped overnight would otherwise restart into the same failing conditions as soon as
 the window looked healthy. A person releases it — with `shep fleet resume`, or with **Resume** on
 the dashboard's fleet status bar, which shows any pause in force with its reason and calls the
@@ -882,7 +897,8 @@ trip.
 `resume` drains whatever now has room, so queued features start immediately rather than waiting
 for the next lifecycle event.
 
-**`resume` acknowledges the trip, so it sticks.** The breaker judges only runs that finished
+**`resume` acknowledges the trip, so it sticks** — including a trip recorded with auto-pause off,
+which parks nothing (the web bar and the TUI console call this **Acknowledge**). The breaker judges only runs that finished
 *after* the last acknowledgement, so the same failures cannot re-park the queue the moment you
 release it — which on the web would otherwise happen on the next dashboard render or SSE agent
 event, for the rest of the 15-minute window. A **new** failure after the acknowledgement trips
@@ -894,8 +910,8 @@ Two things the pause deliberately does **not** do:
   `shep fleet triage` — they are worth retrying — but they do not trip the breaker. Otherwise
   stopping four agents in a row, or restarting the daemon with four running, would park the fleet.
 - **A scoped read does not park the fleet.** `shep fleet status --repo <path>` reports the trip
-  for that repository but never writes the global pause, because one repo's failures must not stop
-  work in every other repo. Run `shep fleet pause` if that is what you want.
+  for that repository but never writes the global pause — no read does; only the fleet-wide
+  evaluator records trips. Run `shep fleet pause` if that is what you want.
 
 The pause is stored as its own record (`workflow.queuePaused`) beside
 `workflow.maxParallelFeatures`, never as `maxParallelFeatures = 0` — in that field `0` means

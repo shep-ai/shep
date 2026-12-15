@@ -106,9 +106,10 @@ decisions:
       Notifications fan out to in-app, browser, desktop and WhatsApp through one port with per-event
       filtering. EVENT_TYPE_TO_CONFIG_KEY is a total Record, so the new enum member is a compile
       error until mapped. Only the CAS winner announces, so there is one notification per trip.
-      Known limit: when a worker wins, in-app/browser delivery depends on that process's bus (none in
-      a detached worker); desktop and WhatsApp still deliver, and the persistent TRIPPED/PAUSED
-      state appears on every surface on its next read.
+      Correction found during implementation: desktop notifications were removed and WhatsApp only
+      posts to a feature's or application's thread, so a trip recorded by a detached worker reached
+      no listener at all. The daemon tick therefore announces a trip it did not record itself, once
+      per trip (`announceTripsRecordedElsewhere`); telemetry is still recorded once, by the writer.
 
   - title: Overview contract after the read becomes pure
     chosen: >-

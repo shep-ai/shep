@@ -350,8 +350,9 @@ content: |
     thing between a disabled policy and a deterministic auto-approval. The LLM path's own check was a
     pre-existing spec-093 gap (the flag was written by `shep supervisor disable`, displayed by
     `supervisor status`, and read by nothing) and is fixed separately rather than in this slice.
-  - **Circuit breaker does not pause anything.** Admission control (PR #847) is not on `main`,
-    so there is no queue to pause; the trip is reported as a status signal only.
+  - ~~**Circuit breaker does not pause anything.**~~ Done: the breaker parks the admission queue,
+    the web fleet bar and TUI console can release it, and spec 152 made auto-pause the default and
+    moved evaluation out of the status read onto failures and a daemon tick.
 
   ## Acceptance Checklist
 

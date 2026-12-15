@@ -70,6 +70,7 @@ processed.
 | `harness.version.rejected` | `origin`, `withFeedback` (whether a reason was given; never its text) | `RejectHarnessVersionUseCase` |
 | `harness.version.rolled-back` | `origin`, `restoredPrevious` | `RollbackHarnessVersionUseCase` |
 | `harness.refinement.finished` | `mode` (reflect, explore), `status`, `k`, `rollouts`, `sessions` | Reflect and Explore refinements |
+| `fleet.breaker.tripped` | `trigger` (consecutive_failures, failure_rate), `source` (worker, daemon), `autoPaused` | `EvaluateFleetBreakerUseCase`, once per recorded trip (spec 152) |
 
 **Never sent:** prompts, code, file paths, repository or branch names, feature titles, local ids,
 or error messages. Property types are declared per event (`TelemetryEventPropertyMap` in

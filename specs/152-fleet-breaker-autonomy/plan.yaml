@@ -305,6 +305,6 @@ content: |
   | Evaluator races a user's resume and re-parks the queue | Guarded UPDATE requires the acknowledgement it judged against; integration test pins it |
   | Worker failure path gets slower or throws | Evaluator is best-effort (errors logged, never thrown), two indexed queries; ordering test asserts the drain still runs |
   | Duplicate notifications from daemon + `shep ui` + workers | Only the caller whose guarded write landed announces |
-  | A detached worker wins the write, so the in-app toast is missed | Desktop/WhatsApp still deliver; the persistent TRIPPED/PAUSED state shows on every surface's next read; documented in research |
+  | A detached worker wins the write, so its in-process notification reaches no listener | The daemon tick announces a trip it did not record, once per trip; the persistent TRIPPED/PAUSED state also shows on every surface's next read |
   | Migration number collides with a sibling spec (153/154/155) landing first | Renumber at implementation time; the migration's name, not its number, is what tests reference |
   | Scoped status read used to be the only "no-park" guard | Evaluator has no repository scope parameter at all; the overview keeps its scoped report-only behaviour |
