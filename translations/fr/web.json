@@ -222,7 +222,8 @@
       "inAppDescription": "Notifications dans l'interface Shep",
       "subsections": {
         "agentEvents": "Événements d'agent",
-        "pullRequestEvents": "Événements de pull request"
+        "pullRequestEvents": "Événements de pull request",
+        "fleetEvents": "Événements de la flotte"
       },
       "events": {
         "agentStarted": "Agent démarré",
@@ -235,7 +236,8 @@
         "prClosed": "PR fermée",
         "prChecksPassed": "Vérifications PR réussies",
         "prChecksFailed": "Vérifications PR échouées",
-        "prBlocked": "PR bloquée"
+        "prBlocked": "PR bloquée",
+        "fleetBreakerTripped": "Disjoncteur déclenché"
       },
       "failedToSave": "Échec de l'enregistrement des paramètres de notification",
       "hint": "Les notifications toast dans l'application vous tiennent informé. Ajustez finement quels événements du cycle de vie de l'agent déclenchent une notification.",

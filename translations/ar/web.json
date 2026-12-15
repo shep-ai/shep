@@ -222,7 +222,8 @@
       "inAppDescription": "الإشعارات داخل واجهة Shep",
       "subsections": {
         "agentEvents": "أحداث الوكيل",
-        "pullRequestEvents": "أحداث طلب السحب"
+        "pullRequestEvents": "أحداث طلب السحب",
+        "fleetEvents": "أحداث الأسطول"
       },
       "events": {
         "agentStarted": "بدأ الوكيل",
@@ -235,7 +236,8 @@
         "prClosed": "تم إغلاق PR",
         "prChecksPassed": "نجحت فحوصات PR",
         "prChecksFailed": "فشلت فحوصات PR",
-        "prBlocked": "PR محظور"
+        "prBlocked": "PR محظور",
+        "fleetBreakerTripped": "تم تفعيل قاطع الدائرة"
       },
       "failedToSave": "فشل حفظ إعدادات الإشعارات",
       "hint": "إشعارات التنبيه داخل التطبيق تبقيك على اطلاع. اضبط أحداث دورة حياة الوكيل التي تُشغّل الإشعارات.",

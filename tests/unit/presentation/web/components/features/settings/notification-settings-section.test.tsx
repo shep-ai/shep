@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { NotificationSettingsSection } from '@/components/features/settings/notification-settings-section';
 
 const mockUpdateSettingsAction = vi.fn();
@@ -31,6 +31,7 @@ const defaultNotifications = {
     workflowStarted: true,
     workflowCompleted: true,
     workflowFailed: true,
+    fleetBreakerTripped: true,
   },
 };
 
@@ -91,5 +92,26 @@ describe('NotificationSettingsSection', () => {
   it('does not render a save button (auto-saves on change)', () => {
     render(<NotificationSettingsSection notifications={defaultNotifications} />);
     expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+  });
+
+  it('renders the fleet breaker toggle under fleet events (spec 152)', () => {
+    render(<NotificationSettingsSection notifications={defaultNotifications} />);
+    expect(screen.getByText('Fleet Events')).toBeDefined();
+    expect(screen.getByText('Circuit Breaker Tripped')).toBeDefined();
+    expect(screen.getByTestId('switch-event-fleetBreakerTripped')).toBeDefined();
+  });
+
+  it('saves the fleet breaker toggle when switched off', async () => {
+    render(<NotificationSettingsSection notifications={defaultNotifications} />);
+
+    fireEvent.click(screen.getByTestId('switch-event-fleetBreakerTripped'));
+
+    await vi.waitFor(() => {
+      expect(mockUpdateSettingsAction).toHaveBeenCalledWith({
+        notifications: expect.objectContaining({
+          events: expect.objectContaining({ fleetBreakerTripped: false }),
+        }),
+      });
+    });
   });
 });

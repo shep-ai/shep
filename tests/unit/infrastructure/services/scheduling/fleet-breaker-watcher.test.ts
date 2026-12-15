@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   FLEET_BREAKER_TICK_MS,
+  announceTripsRecordedElsewhere,
   createFleetBreakerWatcher,
 } from '@/infrastructure/services/scheduling/fleet-breaker-watcher.js';
 
@@ -50,5 +51,53 @@ describe('createFleetBreakerWatcher (spec 152)', () => {
     expect(run).toHaveBeenCalledTimes(2);
     watcher.stop();
     expect(watcher.isRunning()).toBe(false);
+  });
+});
+
+describe('announceTripsRecordedElsewhere (spec 152)', () => {
+  const trip = (iso: string) => ({ trippedAt: iso, reason: 'r', trigger: 'consecutive_failures' });
+
+  it('announces a trip another process recorded, once', async () => {
+    const announce = vi.fn().mockResolvedValue(undefined);
+    const evaluate = vi
+      .fn()
+      .mockResolvedValue({ recorded: false, openTrip: trip('2026-12-15T10:00:00.000Z') });
+    const job = announceTripsRecordedElsewhere(evaluate, announce);
+
+    await job();
+    await job();
+
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith(trip('2026-12-15T10:00:00.000Z'));
+  });
+
+  it('does not re-announce a trip this process recorded and announced itself', async () => {
+    const announce = vi.fn();
+    const evaluate = vi
+      .fn()
+      .mockResolvedValueOnce({ recorded: true, openTrip: trip('2026-12-15T10:00:00.000Z') })
+      .mockResolvedValue({ recorded: false, openTrip: trip('2026-12-15T10:00:00.000Z') });
+    const job = announceTripsRecordedElsewhere(evaluate, announce);
+
+    await job();
+    await job();
+
+    expect(announce).not.toHaveBeenCalled();
+  });
+
+  it('announces a later trip after an earlier one was acknowledged', async () => {
+    const announce = vi.fn();
+    const evaluate = vi
+      .fn()
+      .mockResolvedValueOnce({ recorded: false, openTrip: trip('2026-12-15T10:00:00.000Z') })
+      .mockResolvedValueOnce({ recorded: false })
+      .mockResolvedValueOnce({ recorded: false, openTrip: trip('2026-12-15T11:00:00.000Z') });
+    const job = announceTripsRecordedElsewhere(evaluate, announce);
+
+    await job();
+    await job();
+    await job();
+
+    expect(announce).toHaveBeenCalledTimes(2);
   });
 });

@@ -1833,6 +1833,19 @@ export function SettingsPageClient({
                 />
               </>
             ) : null}
+
+            <SubsectionLabel>{t('settings.notifications.subsections.fleetEvents')}</SubsectionLabel>
+            <SwitchRow
+              label={t('settings.notifications.events.fleetBreakerTripped')}
+              id="notif-event-fleetBreakerTripped"
+              testId="switch-event-fleetBreakerTripped"
+              checked={events.fleetBreakerTripped !== false}
+              onChange={(v) => {
+                const newEvents = { ...events, fleetBreakerTripped: v };
+                setEvents(newEvents);
+                save(buildNotificationPayload({ events: newEvents }));
+              }}
+            />
           </SettingsSection>
           <SectionHint
             links={[

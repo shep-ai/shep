@@ -222,7 +222,8 @@
       "inAppDescription": "Notifications inside the Shep UI",
       "subsections": {
         "agentEvents": "Agent Events",
-        "pullRequestEvents": "Pull Request Events"
+        "pullRequestEvents": "Pull Request Events",
+        "fleetEvents": "Fleet Events"
       },
       "events": {
         "agentStarted": "Agent started",
@@ -235,7 +236,8 @@
         "prClosed": "PR closed",
         "prChecksPassed": "PR checks passed",
         "prChecksFailed": "PR checks failed",
-        "prBlocked": "PR blocked"
+        "prBlocked": "PR blocked",
+        "fleetBreakerTripped": "Circuit breaker tripped"
       },
       "failedToSave": "Failed to save notification settings",
       "hint": "In-app toast notifications keep you in the loop. Fine-tune which agent lifecycle events trigger a notification.",

@@ -26,6 +26,7 @@ const { tasks, prSync, resolved } = vi.hoisted(() => ({
     run: vi.fn(async () => ({})),
     runAll: vi.fn(async () => []),
     execute: vi.fn(async () => ({})),
+    announce: vi.fn(async () => undefined),
   },
 }));
 
@@ -64,6 +65,15 @@ vi.mock('@/infrastructure/services/scheduling/hourly-watcher.js', () => ({
 /** The fleet breaker job (spec 152) and its error reporter. */
 const breaker: { job?: () => Promise<unknown>; onError?: (error: unknown) => void } = {};
 vi.mock('@/infrastructure/services/scheduling/fleet-breaker-watcher.js', () => ({
+  announceTripsRecordedElsewhere:
+    (
+      evaluate: () => Promise<{ recorded: boolean; openTrip?: unknown }>,
+      announce: (trip: unknown) => Promise<unknown>
+    ) =>
+    async () => {
+      const tick = await evaluate();
+      if (tick.openTrip && !tick.recorded) await announce(tick.openTrip);
+    },
   createFleetBreakerWatcher: vi.fn(
     (job: () => Promise<unknown>, onError: (error: unknown) => void) => {
       breaker.job = job;
@@ -206,6 +216,16 @@ describe('startBackgroundSync', () => {
 
     expect(container.resolve).toHaveBeenCalledWith(EvaluateFleetBreakerUseCase);
     expect(resolved.execute).toHaveBeenCalledWith({ source: BreakerEvaluationSource.Daemon });
+  });
+
+  it('announces a trip a worker recorded, through the evaluator (spec 152)', async () => {
+    const openTrip = { trippedAt: '2026-12-15T10:00:00.000Z', reason: 'r' };
+    resolved.execute.mockResolvedValueOnce({ recorded: false, openTrip });
+    startBackgroundSync('test');
+
+    await breaker.job?.();
+
+    expect(resolved.announce).toHaveBeenCalledWith(openTrip);
   });
 
   it('reports a failing breaker pass to stderr with its label', () => {

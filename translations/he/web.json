@@ -222,7 +222,8 @@
       "inAppDescription": "התראות בתוך ממשק Shep",
       "subsections": {
         "agentEvents": "אירועי סוכן",
-        "pullRequestEvents": "אירועי בקשות משיכה"
+        "pullRequestEvents": "אירועי בקשות משיכה",
+        "fleetEvents": "אירועי צי"
       },
       "events": {
         "agentStarted": "סוכן הופעל",
@@ -235,7 +236,8 @@
         "prClosed": "PR נסגר",
         "prChecksPassed": "בדיקות PR עברו",
         "prChecksFailed": "בדיקות PR נכשלו",
-        "prBlocked": "PR חסום"
+        "prBlocked": "PR חסום",
+        "fleetBreakerTripped": "מפסק הזרם הופעל"
       },
       "failedToSave": "שמירת הגדרות ההתראות נכשלה",
       "hint": "התראות טוסט באפליקציה מעדכנות אותך. כוונן אילו אירועי מחזור חיים של סוכן מפעילים התראה.",

@@ -34,6 +34,7 @@ import type { ILogger } from '../../ports/output/services/logger.interface.js';
 import {
   CIRCUIT_BREAKER_WINDOW_MINUTES,
   isBreakerTripOpen,
+  resolveBreakerTrip,
   resolveCircuitBreakerSettings,
 } from '../../../domain/shared/fleet-breaker.js';
 import { readFleetBreakerVerdict } from './read-fleet-breaker-verdict.js';
@@ -51,6 +52,13 @@ export interface EvaluateFleetBreakerResult {
   recorded: boolean;
   /** This call's recorded trip also parked the admission queue. */
   paused: boolean;
+  /**
+   * The trip open after this call — the one it recorded, or one another
+   * process recorded earlier. Lets a long-lived process announce a trip a
+   * detached worker recorded, since a worker's in-process notification
+   * reaches no listener.
+   */
+  openTrip?: FleetBreakerTrip;
 }
 
 const NOTHING_RECORDED = { recorded: false, paused: false } as const;
@@ -82,20 +90,39 @@ export class EvaluateFleetBreakerUseCase {
     }
   }
 
+  /**
+   * Announce an open trip that this process did not record (no telemetry: the
+   * recording process already counted it). Never throws.
+   */
+  async announce(trip: FleetBreakerTrip, now: Date = new Date()): Promise<void> {
+    try {
+      await this.notifyTrip(trip, now, undefined);
+    } catch (error) {
+      this.logger.error('Fleet breaker announcement failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
   private async evaluate(input: EvaluateFleetBreakerInput): Promise<EvaluateFleetBreakerResult> {
     const settings = await this.settingsRepository.load();
+    const existing = isBreakerTripOpen(settings) ? resolveBreakerTrip(settings) : undefined;
+    const unchanged = (tripped: boolean): EvaluateFleetBreakerResult => ({
+      tripped,
+      ...NOTHING_RECORDED,
+      ...(existing ? { openTrip: existing } : {}),
+    });
+
     const policy = resolveCircuitBreakerSettings(settings);
-    if (!policy.enabled) return { tripped: false, ...NOTHING_RECORDED };
+    if (!policy.enabled) return unchanged(false);
 
     const { verdict, acknowledgedAt } = await readFleetBreakerVerdict(
       this.fleetRepo,
       settings,
       policy
     );
-    if (!verdict.tripped || !verdict.trigger || !verdict.reason) {
-      return { tripped: false, ...NOTHING_RECORDED };
-    }
-    if (isBreakerTripOpen(settings)) return { tripped: true, ...NOTHING_RECORDED };
+    if (!verdict.tripped || !verdict.trigger || !verdict.reason) return unchanged(false);
+    if (existing) return unchanged(true);
 
     const now = input.now ?? new Date();
     const trip: FleetBreakerTrip = {
@@ -112,15 +139,15 @@ export class EvaluateFleetBreakerUseCase {
       // so a resume that landed after this read makes the write lose.
       judgedAgainstAcknowledgedAt: settings?.workflow?.breakerAcknowledgedAt,
     });
-    if (!recorded) return { tripped: true, ...NOTHING_RECORDED };
+    if (!recorded) return unchanged(true);
 
     const autoPaused = pause !== undefined;
-    await this.announce(trip, now, acknowledgedAt);
+    await this.notifyTrip(trip, now, acknowledgedAt);
     this.recordTelemetry(trip.trigger, input.source, autoPaused);
-    return { tripped: true, recorded: true, paused: autoPaused };
+    return { tripped: true, recorded: true, paused: autoPaused, openTrip: trip };
   }
 
-  private async announce(
+  private async notifyTrip(
     trip: FleetBreakerTrip,
     now: Date,
     acknowledgedAt: Date | undefined

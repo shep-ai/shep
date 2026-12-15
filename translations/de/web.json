@@ -222,7 +222,8 @@
       "inAppDescription": "Benachrichtigungen innerhalb der Shep-UI",
       "subsections": {
         "agentEvents": "Agent-Ereignisse",
-        "pullRequestEvents": "Pull-Request-Ereignisse"
+        "pullRequestEvents": "Pull-Request-Ereignisse",
+        "fleetEvents": "Flotten-Ereignisse"
       },
       "events": {
         "agentStarted": "Agent gestartet",
@@ -235,7 +236,8 @@
         "prClosed": "PR geschlossen",
         "prChecksPassed": "PR-Prüfungen bestanden",
         "prChecksFailed": "PR-Prüfungen fehlgeschlagen",
-        "prBlocked": "PR blockiert"
+        "prBlocked": "PR blockiert",
+        "fleetBreakerTripped": "Schutzschalter ausgelöst"
       },
       "failedToSave": "Benachrichtigungseinstellungen konnten nicht gespeichert werden",
       "hint": "In-App-Toast-Benachrichtigungen halten Sie auf dem Laufenden. Passen Sie genau an, welche Agenten-Lebenszyklus-Ereignisse eine Benachrichtigung auslösen.",

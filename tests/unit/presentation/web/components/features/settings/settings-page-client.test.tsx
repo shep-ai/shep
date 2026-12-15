@@ -136,6 +136,15 @@ describe('SettingsPageClient', () => {
     expect(screen.getByText('PR blocked')).toBeDefined();
   });
 
+  it('renders the circuit breaker notification toggle under fleet events (spec 152)', () => {
+    render(
+      <SettingsPageClient settings={settings} shepHome="/home/user/.shep" dbFileSize="2.4 MB" />
+    );
+    expect(screen.getByText('Fleet Events')).toBeDefined();
+    expect(screen.getByTestId('switch-event-fleetBreakerTripped')).toBeDefined();
+    expect(screen.getByText('Circuit breaker tripped')).toBeDefined();
+  });
+
   it('renders Merge review ready notification toggle', () => {
     render(
       <SettingsPageClient settings={settings} shepHome="/home/user/.shep" dbFileSize="2.4 MB" />

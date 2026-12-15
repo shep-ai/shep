@@ -222,7 +222,8 @@
       "inAppDescription": "Notificaciones dentro de la interfaz de Shep",
       "subsections": {
         "agentEvents": "Eventos del agente",
-        "pullRequestEvents": "Eventos de Pull Request"
+        "pullRequestEvents": "Eventos de Pull Request",
+        "fleetEvents": "Eventos de la flota"
       },
       "events": {
         "agentStarted": "Agente iniciado",
@@ -235,7 +236,8 @@
         "prClosed": "PR cerrado",
         "prChecksPassed": "Verificaciones de PR aprobadas",
         "prChecksFailed": "Verificaciones de PR fallidas",
-        "prBlocked": "PR bloqueado"
+        "prBlocked": "PR bloqueado",
+        "fleetBreakerTripped": "Disyuntor activado"
       },
       "failedToSave": "Error al guardar la configuración de notificaciones",
       "hint": "Las notificaciones de la aplicación te mantienen al tanto. Ajusta qué eventos del ciclo de vida del agente generan una notificación.",

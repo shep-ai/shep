@@ -80,7 +80,7 @@ describe('EvaluateFleetBreakerUseCase', () => {
 
     const result = await useCase.execute({ source: BreakerEvaluationSource.Worker, now: NOW });
 
-    expect(result).toEqual({ tripped: true, recorded: true, paused: true });
+    expect(result).toMatchObject({ tripped: true, recorded: true, paused: true });
     expect(settingsRepo.recordBreakerTrip).toHaveBeenCalledWith({
       trip: {
         trippedAt: NOW,
@@ -138,7 +138,7 @@ describe('EvaluateFleetBreakerUseCase', () => {
 
     const result = await useCase.execute({ source: BreakerEvaluationSource.Daemon, now: NOW });
 
-    expect(result).toEqual({ tripped: true, recorded: false, paused: false });
+    expect(result).toMatchObject({ tripped: true, recorded: false, paused: false });
     expect(settingsRepo.recordBreakerTrip).not.toHaveBeenCalled();
     expect(notifications.notify).not.toHaveBeenCalled();
   });
@@ -149,7 +149,7 @@ describe('EvaluateFleetBreakerUseCase', () => {
 
     const result = await useCase.execute({ source: BreakerEvaluationSource.Worker, now: NOW });
 
-    expect(result).toEqual({ tripped: true, recorded: false, paused: false });
+    expect(result).toMatchObject({ tripped: true, recorded: false, paused: false });
     expect(notifications.notify).not.toHaveBeenCalled();
     expect(telemetry.record).not.toHaveBeenCalled();
   });
@@ -160,7 +160,7 @@ describe('EvaluateFleetBreakerUseCase', () => {
 
     const result = await useCase.execute({ source: BreakerEvaluationSource.Daemon, now: NOW });
 
-    expect(result).toEqual({ tripped: true, recorded: true, paused: false });
+    expect(result).toMatchObject({ tripped: true, recorded: true, paused: false });
     expect(settingsRepo.recordBreakerTrip.mock.calls[0][0].pause).toBeUndefined();
     expect(telemetry.record).toHaveBeenCalledWith(
       TelemetryEvent.FleetBreakerTripped,
@@ -202,5 +202,43 @@ describe('EvaluateFleetBreakerUseCase', () => {
 
     expect(result).toEqual({ tripped: false, recorded: false, paused: false });
     expect(logger.error).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the open trip, for a process that did not record it', () => {
+    const recorded = {
+      trippedAt: new Date('2026-12-15T11:50:00.000Z'),
+      reason: 'Consecutive failure threshold reached (4/4 runs failed in the last 15m)',
+      trigger: FleetBreakerTrigger.ConsecutiveFailures,
+    };
+
+    it('reports the trip it just recorded as the open trip', async () => {
+      tripOnConsecutive();
+
+      const result = await useCase.execute({ source: BreakerEvaluationSource.Daemon, now: NOW });
+
+      expect(result.openTrip).toMatchObject({ trippedAt: NOW });
+    });
+
+    it('reports a trip another process recorded', async () => {
+      settingsRepo.load.mockResolvedValue(settings({ breakerTrip: recorded }));
+
+      const result = await useCase.execute({ source: BreakerEvaluationSource.Daemon, now: NOW });
+
+      expect(result.recorded).toBe(false);
+      expect(result.openTrip).toEqual(recorded);
+    });
+
+    it('announces an open trip without recording telemetry again', async () => {
+      await useCase.announce(recorded);
+
+      expect(notifications.notify).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventType: NotificationEventType.FleetBreakerTripped,
+          message: recorded.reason,
+          featureId: 'feat-9',
+        })
+      );
+      expect(telemetry.record).not.toHaveBeenCalled();
+    });
   });
 });

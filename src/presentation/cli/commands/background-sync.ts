@@ -24,7 +24,10 @@ import { RetentionScheduler } from '@/infrastructure/services/maintenance/retent
 import { createDueWorkWatcher } from '@/infrastructure/services/scheduling/due-work-watcher.js';
 import { createPrCommentWatcher } from '@/infrastructure/services/pr-sync/pr-comment-watcher.js';
 import { createHourlyWatcher } from '@/infrastructure/services/scheduling/hourly-watcher.js';
-import { createFleetBreakerWatcher } from '@/infrastructure/services/scheduling/fleet-breaker-watcher.js';
+import {
+  announceTripsRecordedElsewhere,
+  createFleetBreakerWatcher,
+} from '@/infrastructure/services/scheduling/fleet-breaker-watcher.js';
 import {
   getPrSyncWatcher,
   initializePrSyncWatcher,
@@ -113,11 +116,16 @@ export function startBackgroundSync(label: string): BackgroundSync {
     report('autopilot')
   );
   // Not wrapped in whenOn: the breaker is a safety mechanism, not a feature area.
+  // A trip a detached worker recorded is announced here, where the in-app and
+  // browser notification listeners live.
   const breaker = createFleetBreakerWatcher(
-    () =>
-      container
-        .resolve(EvaluateFleetBreakerUseCase)
-        .execute({ source: BreakerEvaluationSource.Daemon }),
+    announceTripsRecordedElsewhere(
+      () =>
+        container
+          .resolve(EvaluateFleetBreakerUseCase)
+          .execute({ source: BreakerEvaluationSource.Daemon }),
+      (trip) => container.resolve(EvaluateFleetBreakerUseCase).announce(trip)
+    ),
     report('fleet breaker')
   );
   const telemetry = createTelemetryFlushWatcher(
