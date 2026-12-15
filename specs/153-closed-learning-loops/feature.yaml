@@ -1,0 +1,42 @@
+feature:
+  id: '153-closed-learning-loops'
+  name: 'closed-learning-loops'
+  number: 153
+  branch: 'feat/153-closed-learning-loops'
+  lifecycle: 'implementation'
+  createdAt: '2026-12-15T22:02:07Z'
+
+status:
+  phase: 'ready-to-implement'
+  progress:
+    completed: 0
+    total: 15
+    percentage: 0
+  currentTask: null
+  lastUpdated: '2026-12-15T22:08:02Z'
+  lastUpdatedBy: 'shep-kit:new-feature-fast'
+
+validation:
+  lastRun: null
+  gatesPassed: []
+  autoFixesApplied: []
+
+tasks:
+  current: null
+  blocked: []
+  failed: []
+
+checkpoints:
+  - phase: 'feature-created'
+    completedAt: '2026-12-15T22:02:07Z'
+    completedBy: 'shep-kit:new-feature-fast'
+  - phase: 'research-complete'
+    completedAt: '2026-12-15T22:08:02Z'
+    completedBy: 'shep-kit:new-feature-fast'
+  - phase: 'plan-complete'
+    completedAt: '2026-12-15T22:08:02Z'
+    completedBy: 'shep-kit:new-feature-fast'
+
+errors:
+  current: null
+  history: []
