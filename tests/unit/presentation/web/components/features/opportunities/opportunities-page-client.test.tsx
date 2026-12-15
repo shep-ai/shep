@@ -7,6 +7,7 @@ import {
   type Opportunity,
 } from '@shepai/core/domain/generated/output';
 import type { OpportunityBoard } from '@shepai/core/application/use-cases/opportunities/get-opportunity-board.use-case';
+import { estimateOf } from '@shepai/core/domain/shared/opportunity-score';
 import { OpportunitiesPageClient } from '@/components/features/opportunities/opportunities-page-client';
 
 const refresh = vi.fn();
@@ -50,12 +51,14 @@ function bet(id: string, status: OpportunityStatus, extra: Partial<Opportunity> 
 const evidence = { signals: 2, customers: 2, revenueAtStake: 4000, urgentSignals: 1 };
 const CHECKOUT = {
   opportunity: bet('checkout', OpportunityStatus.Accepted, { strategic: true }),
+  estimate: estimateOf(bet('checkout', OpportunityStatus.Accepted)),
   evidence,
   value: 13,
   score: 1.625,
 };
 const IDEA = {
   opportunity: bet('idea', OpportunityStatus.Proposed),
+  estimate: estimateOf(bet('idea', OpportunityStatus.Proposed)),
   evidence,
   value: 4,
   score: 0.5,
@@ -71,7 +74,7 @@ const BOARD: OpportunityBoard = {
     weeklyReviewHours: 10,
   },
   ranked: [CHECKOUT, IDEA],
-  line: { inLine: [CHECKOUT], waiting: [], usedHours: 4, capacityHours: 10 },
+  line: { inLine: [CHECKOUT], waiting: [], usedHours: 4, rawUsedHours: 4, capacityHours: 10 },
   unlinkedSignals: [
     {
       id: 'sig-1',

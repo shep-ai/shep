@@ -10,13 +10,18 @@ import {
   type Signal,
 } from '@shepai/core/domain/generated/output';
 import type { OpportunityBoard } from '@shepai/core/application/use-cases/opportunities/get-opportunity-board.use-case';
-import type { ScoredOpportunity } from '@shepai/core/domain/shared/opportunity-score';
+import { estimateOf, type ScoredOpportunity } from '@shepai/core/domain/shared/opportunity-score';
 import type { RunAction } from '@/hooks/use-run-action';
 import type { OpportunityPageOptions } from './opportunities-types';
 import type { FeedbackTheme } from '@shepai/core/domain/shared/feedback-themes';
 import type { FeedbackKeyView } from '@shepai/core/application/use-cases/feedback/manage-feedback-keys.use-case';
 
 const T = new Date('2026-10-05T10:00:00Z');
+
+/** A scored fixture whose estimate block matches its stored estimates (no calibration). */
+function scored(fixture: Omit<ScoredOpportunity, 'estimate'>): ScoredOpportunity {
+  return { ...fixture, estimate: estimateOf(fixture.opportunity) };
+}
 
 function bet(id: string, title: string, extra: Partial<Opportunity>): Opportunity {
   return {
@@ -33,7 +38,7 @@ function bet(id: string, title: string, extra: Partial<Opportunity>): Opportunit
   };
 }
 
-export const BUILDING: ScoredOpportunity = {
+export const BUILDING: ScoredOpportunity = scored({
   opportunity: bet('opp-sso', 'SSO for enterprise', {
     status: OpportunityStatus.Building,
     reviewHours: 8,
@@ -43,23 +48,23 @@ export const BUILDING: ScoredOpportunity = {
   evidence: { signals: 4, customers: 3, revenueAtStake: 12000, urgentSignals: 1 },
   value: 35,
   score: 3.06,
-};
+});
 
-export const CHECKOUT: ScoredOpportunity = {
+export const CHECKOUT: ScoredOpportunity = scored({
   opportunity: bet('opp-checkout', 'Faster guest checkout', { reviewHours: 6 }),
   evidence: { signals: 5, customers: 4, revenueAtStake: 6500, urgentSignals: 2 },
   value: 23,
   score: 2.68,
-};
+});
 
-export const EXPORT: ScoredOpportunity = {
+export const EXPORT: ScoredOpportunity = scored({
   opportunity: bet('opp-export', 'CSV export', { reviewHours: 10, confidence: 0.5 }),
   evidence: { signals: 2, customers: 2, revenueAtStake: 1500, urgentSignals: 0 },
   value: 5,
   score: 0.25,
-};
+});
 
-export const IDEA: ScoredOpportunity = {
+export const IDEA: ScoredOpportunity = scored({
   opportunity: bet('opp-dark', 'Dark mode', {
     status: OpportunityStatus.Proposed,
     reviewHours: 2,
@@ -68,7 +73,7 @@ export const IDEA: ScoredOpportunity = {
   evidence: { signals: 1, customers: 1, revenueAtStake: 0, urgentSignals: 0 },
   value: 1,
   score: 0.2,
-};
+});
 
 export const LOOSE_SIGNALS: Signal[] = [
   {
@@ -105,7 +110,13 @@ export const BOARD: OpportunityBoard = {
     weeklyReviewHours: 16,
   },
   ranked: [BUILDING, CHECKOUT, EXPORT, IDEA],
-  line: { inLine: [BUILDING, CHECKOUT], waiting: [EXPORT], usedHours: 14, capacityHours: 16 },
+  line: {
+    inLine: [BUILDING, CHECKOUT],
+    waiting: [EXPORT],
+    usedHours: 14,
+    rawUsedHours: 14,
+    capacityHours: 16,
+  },
   unlinkedSignals: LOOSE_SIGNALS,
   decided: [],
 };
@@ -171,7 +182,7 @@ export const DISCOVERY_RUN: DiscoveryRun = {
   updatedAt: T,
 };
 
-export const DISCOVERED: ScoredOpportunity = {
+export const DISCOVERED: ScoredOpportunity = scored({
   opportunity: bet('opp-cache', 'Cache the session lookup', {
     status: OpportunityStatus.Proposed,
     source: OpportunitySource.Discovery,
@@ -181,4 +192,4 @@ export const DISCOVERED: ScoredOpportunity = {
   evidence: { signals: 3, customers: 2, revenueAtStake: 7000, urgentSignals: 1 },
   value: 20,
   score: 1.4,
-};
+});
