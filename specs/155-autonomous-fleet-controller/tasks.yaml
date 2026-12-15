@@ -237,10 +237,11 @@ tasks:
   - id: task-8
     title: Run the controller on the fleet tick
     description: >
-      Register RunFleetControllerUseCase on spec 152's daemon fleet tick, after breaker evaluation in
-      the same tick, gated by the fleetController flag through the existing isFeatureFlagOn wrapper in
-      background-sync.ts. If 152's tick has not landed, add a minimal one-minute IntervalTask in
-      background-sync.ts that 152 later absorbs. After an Autonomous decision, trigger one
+      Run RunFleetControllerUseCase inside spec 152's createFleetBreakerWatcher tick (60 s), right
+      after EvaluateFleetBreakerUseCase in the same run, gated by the fleetController flag through the
+      existing isFeatureFlagOn wrapper in background-sync.ts. Spec 152 is a hard prerequisite; this
+      task adds no timer of its own (the model call stays rate-limited to one per
+      minDecisionIntervalMinutes inside the use case). After an Autonomous decision, trigger one
       AdmitQueuedFeaturesUseCase drain so a new plan or released hold takes effect without waiting for
       another event.
     state: Todo

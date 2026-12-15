@@ -99,8 +99,9 @@ subsequent drains, holds and retries change which S1 workcells run next.
 
 - **152-fleet-breaker-autonomy** (hard): supplies the daemon fleet tick and failure-transition
   trigger the controller runs on, and guarantees the breaker is evaluated *before* the controller
-  in the same tick. If 152 has not landed when this is implemented, task-8 adds the minimal tick
-  itself and 152 later absorbs it.
+  in the same tick. Implement 152 first: the controller runs inside 152's
+  `createFleetBreakerWatcher` 60-second tick, right after `EvaluateFleetBreakerUseCase`; it adds
+  no timer of its own.
 - **153-closed-learning-loops** (soft): calibrated actual-versus-estimated hours become an
   evidence field. Omitted when the `outcomes` flag is off or no calibration exists.
 - **154-independent-approval-audit** (soft): per-agent-type audit disagreement rate becomes an

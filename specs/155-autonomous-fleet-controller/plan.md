@@ -116,6 +116,6 @@ REFACTOR (cleanup with tests green); the cycles are listed per task in tasks.yam
 | Decision applied to a changed world | Fingerprint re-observation before apply (spec 141 pattern); plan entries for ids no longer queued are ignored at drain time |
 | Hot-path regression | Policy short-circuits on flag off; drain regression test asserts order and zero controller reads |
 | Fights the user | Overrides recorded; lifted scopes need new failures to re-qualify; mode switch marks the decision Overridden |
-| Spec 152 not landed | task-8 adds a minimal fleet tick in background-sync that 152 later absorbs; dependency declared |
+| Spec 152 not landed | Hard dependency: implement 152 first. task-8 extends 152's `createFleetBreakerWatcher` tick and adds no timer of its own |
 | Surfaces drift | One pure action builder consumed by web and TUI; CLI subcommands mirror the same list |
 | Flag wiring silently incomplete | LESSONS checklist steps 1–11 are task-2 acceptance criteria; typecheck and settings round-trip test |

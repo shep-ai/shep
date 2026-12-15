@@ -186,6 +186,15 @@ content: |
                     which scopes metrics to later runs AND closes the recorded trip.
   ```
 
+  ### Clean Architecture layering
+
+  | Layer | Owns |
+  | ----- | ---- |
+  | Domain | `judgeFleetBreaker` and the trip rules in `domain/shared/fleet-breaker.ts` — pure, no I/O |
+  | Application | `EvaluateFleetBreakerUseCase` (the only automatic writer) and the now side-effect-free `GetFleetOverviewUseCase`; they reach storage, notifications and telemetry only through ports (`ISettingsRepository`, `IFleetRepository`, `ITelemetry`) injected by token |
+  | Infrastructure | the guarded `recordBreakerTrip` UPDATE, migration, mapper, and the daemon's `createFleetBreakerWatcher` interval task |
+  | Presentation | CLI, web and TUI only render the overview and call `SetFleetQueuePauseUseCase`; no breaker logic lives in a command or component |
+
   ## Implementation Strategy
 
   **MANDATORY TDD**: every phase with executable code follows RED → GREEN → REFACTOR. The cycles
