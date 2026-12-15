@@ -136,6 +136,28 @@ describe('Fleet Control Plane DI registrations', () => {
     expect(classTokens).toContain(SetFleetQueuePauseUseCase);
   });
 
+  it('registers the breaker evaluator as a class token (spec 152)', async () => {
+    const { initializeContainer } = await import(
+      '../../../../packages/core/src/infrastructure/di/container.js'
+    );
+    const { EvaluateFleetBreakerUseCase } = await import(
+      '../../../../packages/core/src/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js'
+    );
+
+    const container = await initializeContainer();
+    const registry = (
+      container as unknown as { _registry: { entries(): Iterable<[unknown, unknown]> } }
+    )._registry;
+    const classTokens = [...registry.entries()]
+      .map(([token]) => token)
+      .filter((token): token is object => typeof token === 'function');
+
+    expect(classTokens).toContain(EvaluateFleetBreakerUseCase);
+    expect(container.resolve(EvaluateFleetBreakerUseCase)).toBeInstanceOf(
+      EvaluateFleetBreakerUseCase
+    );
+  });
+
   it('resolves the queue-pause use case by its string token, as the web resume action does', async () => {
     // The dashboard's Resume button reaches this use case through a server
     // action, and server actions resolve by STRING: a value import of core breaks

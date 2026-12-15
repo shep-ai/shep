@@ -285,6 +285,7 @@ import { RetryFailedFleetFeaturesUseCase } from '../../../application/use-cases/
 import { CollectGateMetricsUseCase } from '../../../application/use-cases/fleet/collect-gate-metrics.use-case.js';
 import { EvaluateFeatureLowRiskUseCase } from '../../../application/use-cases/fleet/evaluate-feature-low-risk.use-case.js';
 import { SetFleetQueuePauseUseCase } from '../../../application/use-cases/fleet/set-fleet-queue-pause.use-case.js';
+import { EvaluateFleetBreakerUseCase } from '../../../application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
 import { PruneRetainedDataUseCase } from '../../../application/use-cases/maintenance/prune-retained-data.use-case.js';
 import {
   SetFleetQueuePauseUseCaseToken,
@@ -1153,6 +1154,9 @@ export function registerUseCases(container: DependencyContainer): void {
   container.register(EvaluateFeatureLowRiskUseCaseToken, {
     useFactory: (c) => c.resolve(EvaluateFeatureLowRiskUseCase),
   });
+  // Spec 152: the single automatic writer of a breaker trip, resolved by type
+  // from the feature-agent worker and the daemon's breaker watcher.
+  container.registerSingleton(EvaluateFleetBreakerUseCase);
   container.registerSingleton(SetFleetQueuePauseUseCase);
   container.register(SetFleetQueuePauseUseCaseToken, {
     useFactory: (c) => c.resolve(SetFleetQueuePauseUseCase),
