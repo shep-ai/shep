@@ -8,11 +8,29 @@
 import { Command } from 'commander';
 import { container } from '@/infrastructure/di/container.js';
 import { GetFleetOverviewUseCase } from '@/application/use-cases/fleet/get-fleet-overview.use-case.js';
+import type { FleetBreakerTrip } from '@/domain/generated/output.js';
 import { colors, fmt, messages, symbols } from '../../ui/index.js';
+import { formatAgo } from '../../ui/relative-time.js';
 
 /** Renders a count, dimmed when it is zero. */
 function renderCount(value: number, format: (text: string) => string): string {
   return value > 0 ? format(String(value)) : colors.muted('0');
+}
+
+/**
+ * The recorded breaker trip (spec 152): when it tripped and why. Empty when no
+ * trip is open — the live TRIPPED/Normal line still reports the judgement.
+ */
+export function formatBreakerTripLines(
+  trip: FleetBreakerTrip | undefined,
+  now: Date = new Date()
+): string[] {
+  if (!trip) return [];
+  return [
+    `  ${colors.error(symbols.error)} ${fmt.bold('Breaker Trip:')} ${colors.error(`Tripped ${formatAgo(trip.trippedAt, { now })}`)}`,
+    `    ${colors.muted(trip.reason)}`,
+    `    ${colors.muted('Run `shep fleet resume` once you have looked — it releases the queue and acknowledges the trip.')}`,
+  ];
 }
 
 export function createStatusCommand(): Command {
@@ -58,6 +76,12 @@ Examples:
           console.log(
             `    ${colors.muted('New work is parked; running agents continue. Run `shep fleet resume` to admit again.')}`
           );
+          messages.newline();
+        }
+
+        const tripLines = formatBreakerTripLines(overview.breakerTrip);
+        if (tripLines.length > 0) {
+          for (const line of tripLines) console.log(line);
           messages.newline();
         }
 

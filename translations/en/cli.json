@@ -78,7 +78,11 @@
         "failed": "Failed to configure workflow defaults",
         "maxParallelOption": "Maximum features running an agent at once (0 = unlimited)",
         "maxParallelUnlimited": "No limit on parallel features",
-        "maxParallelSet": "Running at most {{limit}} features in parallel"
+        "maxParallelSet": "Running at most {{limit}} features in parallel",
+        "breakerAutoPauseOption": "Pause the admission queue when the fleet circuit breaker trips (default)",
+        "noBreakerAutoPauseOption": "Report breaker trips without pausing the admission queue",
+        "breakerAutoPauseOn": "Breaker auto-pause: on — a trip parks the admission queue",
+        "breakerAutoPauseOff": "Breaker auto-pause: off — a trip is reported, the queue keeps draining"
       },
       "language": {
         "description": "Configure display language",

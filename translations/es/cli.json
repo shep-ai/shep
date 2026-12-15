@@ -78,7 +78,11 @@
         "failed": "Error al configurar los valores predeterminados del flujo de trabajo",
         "maxParallelOption": "Máximo de funcionalidades ejecutando un agente a la vez (0 = sin límite)",
         "maxParallelUnlimited": "Sin límite de funcionalidades paralelas",
-        "maxParallelSet": "Ejecutando como máximo {{limit}} funcionalidades en paralelo"
+        "maxParallelSet": "Ejecutando como máximo {{limit}} funcionalidades en paralelo",
+        "breakerAutoPauseOption": "Pausar la cola de admisión cuando se active el disyuntor de la flota (predeterminado)",
+        "noBreakerAutoPauseOption": "Informar de los disparos sin pausar la cola de admisión",
+        "breakerAutoPauseOn": "Pausa automática: activada — un disparo detiene la cola de admisión",
+        "breakerAutoPauseOff": "Pausa automática: desactivada — un disparo se informa y la cola sigue avanzando"
       },
       "language": {
         "description": "Configurar el idioma de visualización",

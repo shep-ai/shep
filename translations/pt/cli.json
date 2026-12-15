@@ -78,7 +78,11 @@
         "failed": "Falha ao configurar padrões de fluxo de trabalho",
         "maxParallelOption": "Máximo de recursos executando um agente ao mesmo tempo (0 = ilimitado)",
         "maxParallelUnlimited": "Sem limite de recursos paralelos",
-        "maxParallelSet": "Executando no máximo {{limit}} recursos em paralelo"
+        "maxParallelSet": "Executando no máximo {{limit}} recursos em paralelo",
+        "breakerAutoPauseOption": "Pausar a fila de admissão quando o disjuntor da frota disparar (padrão)",
+        "noBreakerAutoPauseOption": "Relatar disparos sem pausar a fila de admissão",
+        "breakerAutoPauseOn": "Pausa automática: ativada — um disparo estaciona a fila de admissão",
+        "breakerAutoPauseOff": "Pausa automática: desativada — um disparo é relatado, a fila continua"
       },
       "language": {
         "description": "Configurar idioma de exibição",

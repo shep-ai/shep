@@ -78,7 +78,11 @@
         "failed": "Workflow-Standardeinstellungen konnten nicht konfiguriert werden",
         "maxParallelOption": "Maximale Anzahl Features, die gleichzeitig einen Agenten ausführen (0 = unbegrenzt)",
         "maxParallelUnlimited": "Keine Begrenzung paralleler Features",
-        "maxParallelSet": "Es laufen höchstens {{limit}} Features parallel"
+        "maxParallelSet": "Es laufen höchstens {{limit}} Features parallel",
+        "breakerAutoPauseOption": "Aufnahmewarteschlange anhalten, wenn der Flotten-Schutzschalter auslöst (Standard)",
+        "noBreakerAutoPauseOption": "Auslösungen melden, ohne die Aufnahmewarteschlange anzuhalten",
+        "breakerAutoPauseOn": "Automatisches Anhalten: an — eine Auslösung parkt die Aufnahmewarteschlange",
+        "breakerAutoPauseOff": "Automatisches Anhalten: aus — eine Auslösung wird gemeldet, die Warteschlange läuft weiter"
       },
       "language": {
         "description": "Anzeigesprache konfigurieren",

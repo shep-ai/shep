@@ -78,7 +78,11 @@
         "failed": "הגדרת ברירות מחדל של תהליך עבודה נכשלה",
         "maxParallelOption": "מספר הפיצ'רים המקסימלי שמריצים סוכן בו-זמנית (0 = ללא הגבלה)",
         "maxParallelUnlimited": "אין הגבלה על פיצ'רים מקבילים",
-        "maxParallelSet": "מריץ עד {{limit}} פיצ'רים במקביל"
+        "maxParallelSet": "מריץ עד {{limit}} פיצ'רים במקביל",
+        "breakerAutoPauseOption": "השהה את תור הקבלה כאשר מפסק הצי מופעל (ברירת מחדל)",
+        "noBreakerAutoPauseOption": "דווח על הפעלות בלי להשהות את תור הקבלה",
+        "breakerAutoPauseOn": "השהיה אוטומטית: פעילה — הפעלה משהה את תור הקבלה",
+        "breakerAutoPauseOff": "השהיה אוטומטית: כבויה — הפעלה מדווחת, התור ממשיך"
       },
       "language": {
         "description": "הגדר שפת תצוגה",

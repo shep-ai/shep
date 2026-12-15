@@ -93,4 +93,20 @@ describe('TableFormatter', () => {
       expect(result).toContain('••••••••');
     });
   });
+
+  describe('fleet section (spec 152)', () => {
+    it('shows the breaker auto-pause as on by default', () => {
+      const result = TableFormatter.createSettingsTable(createDefaultSettings());
+
+      expect(result).toContain('Fleet Breaker');
+      expect(result).toMatch(/Auto-pause\s+on \(default\)/);
+    });
+
+    it('shows an explicit off', () => {
+      const settings = createDefaultSettings();
+      settings.workflow.circuitBreakerAutoPauseQueue = false;
+
+      expect(TableFormatter.createSettingsTable(settings)).toMatch(/Auto-pause\s+off$/m);
+    });
+  });
 });

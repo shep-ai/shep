@@ -78,7 +78,11 @@
         "failed": "Échec de la configuration des valeurs par défaut du workflow",
         "maxParallelOption": "Nombre maximum de fonctionnalités exécutant un agent à la fois (0 = illimité)",
         "maxParallelUnlimited": "Aucune limite de fonctionnalités parallèles",
-        "maxParallelSet": "Au plus {{limit}} fonctionnalités en parallèle"
+        "maxParallelSet": "Au plus {{limit}} fonctionnalités en parallèle",
+        "breakerAutoPauseOption": "Mettre en pause la file d'admission quand le disjoncteur de la flotte se déclenche (par défaut)",
+        "noBreakerAutoPauseOption": "Signaler les déclenchements sans mettre en pause la file d'admission",
+        "breakerAutoPauseOn": "Pause automatique : activée — un déclenchement suspend la file d'admission",
+        "breakerAutoPauseOff": "Pause automatique : désactivée — un déclenchement est signalé, la file continue"
       },
       "language": {
         "description": "Configurer la langue d'affichage",
