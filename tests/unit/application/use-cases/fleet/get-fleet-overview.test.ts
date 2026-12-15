@@ -9,6 +9,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { GetFleetOverviewUseCase } from '@/application/use-cases/fleet/get-fleet-overview.use-case.js';
 import type { IFleetRepository } from '@/application/ports/output/repositories/fleet-repository.interface.js';
 import type { FleetOverview } from '@/domain/generated/output.js';
+import { createMockFleetRepository } from '../../../../helpers/fleet-repository.mock.js';
 
 /** The overview every test starts from; individual cases override counts. */
 function overview(overrides: Partial<FleetOverview> = {}): FleetOverview {
@@ -38,6 +39,7 @@ describe('GetFleetOverviewUseCase', () => {
 
   beforeEach(() => {
     mockFleetRepo = {
+      ...createMockFleetRepository(),
       getOverview: vi.fn(),
       listTriageItems: vi.fn(),
       getConsecutiveFailures: vi.fn(),

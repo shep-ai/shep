@@ -15,6 +15,7 @@ import {
   GuardrailGateType,
   type FleetTriageItem,
 } from '@/domain/generated/output.js';
+import { createMockFleetRepository } from '../../../../helpers/fleet-repository.mock.js';
 
 describe('BatchApproveFeaturesUseCase', () => {
   let useCase: BatchApproveFeaturesUseCase;
@@ -24,6 +25,7 @@ describe('BatchApproveFeaturesUseCase', () => {
 
   beforeEach(() => {
     mockFleetRepo = {
+      ...createMockFleetRepository(),
       getOverview: vi.fn(),
       listTriageItems: vi.fn(),
       getConsecutiveFailures: vi.fn(),

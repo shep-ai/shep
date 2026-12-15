@@ -61,6 +61,16 @@ export interface IFleetRepository {
   ): Promise<number>;
 
   /**
+   * The newest breaker-counted failure in the window, fleet-wide, scoped by the
+   * acknowledgement exactly like {@link getConsecutiveFailures}. Feeds the trip
+   * notification's run/feature link (spec 152). Null when none.
+   */
+  getLatestFailure(
+    windowMinutes?: number,
+    window?: FleetMetricWindow
+  ): Promise<FleetLatestFailure | null>;
+
+  /**
    * Calculate the rolling failure percentage of runs finished in the window.
    *
    * @param repositoryPath Optional repository path to filter the run history
@@ -76,4 +86,11 @@ export interface IFleetRepository {
     failedCount: number;
     failureRatePercent: number;
   }>;
+}
+
+/** The newest failed run in the breaker window (spec 152). */
+export interface FleetLatestFailure {
+  agentRunId: string;
+  featureId?: string;
+  featureName?: string;
 }

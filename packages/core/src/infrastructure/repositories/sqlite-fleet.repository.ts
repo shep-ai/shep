@@ -18,6 +18,7 @@ import { normalizeRepositoryPath } from '../../domain/shared/repository-path.js'
 import type {
   IFleetRepository,
   FleetTriageFilters,
+  FleetLatestFailure,
   FleetMetricWindow,
 } from '../../application/ports/output/repositories/fleet-repository.interface.js';
 import {
@@ -486,6 +487,34 @@ export class SQLiteFleetRepository implements IFleetRepository {
       consecutive++;
     }
     return consecutive;
+  }
+
+  async getLatestFailure(
+    windowMinutes = DEFAULT_WINDOW_MINUTES,
+    window?: FleetMetricWindow
+  ): Promise<FleetLatestFailure | null> {
+    const since = this.metricSince(windowMinutes, window);
+    const row = this.db
+      .prepare(
+        `
+        SELECT r.id AS agent_run_id, f.id AS feature_id, f.name AS feature_name
+        FROM agent_runs r LEFT JOIN features f ON f.id = r.feature_id
+        WHERE r.completed_at IS NOT NULL AND r.completed_at >= ?
+          AND r.status IN (${BREAKER_FAILURE_STATUSES.map(() => '?').join(', ')})
+        ORDER BY r.completed_at DESC
+        LIMIT 1
+      `
+      )
+      .get(since, ...BREAKER_FAILURE_STATUSES) as
+      | { agent_run_id: string; feature_id: string | null; feature_name: string | null }
+      | undefined;
+
+    if (!row) return null;
+    return {
+      agentRunId: row.agent_run_id,
+      ...(row.feature_id ? { featureId: row.feature_id } : {}),
+      ...(row.feature_name ? { featureName: row.feature_name } : {}),
+    };
   }
 
   async getRollingFailureRate(

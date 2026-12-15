@@ -572,5 +572,62 @@ describe('SQLiteFleetRepository', () => {
       const future = new Date(NOW + 60 * MINUTE);
       expect(await repo.getConsecutiveFailures(undefined, 15, { since: future })).toBe(0);
     });
+
+    describe('getLatestFailure (spec 152)', () => {
+      it('returns the newest failed run in the window with its feature', async () => {
+        seedFeature({ id: 'f-1' });
+        seedRun({
+          id: 'r-1',
+          status: AgentRunStatus.failed,
+          featureId: 'f-1',
+          completedAt: NOW - 3 * MINUTE,
+        });
+        seedRun({
+          id: 'r-2',
+          status: AgentRunStatus.failed,
+          featureId: 'f-1',
+          completedAt: NOW - MINUTE,
+        });
+        seedRun({ id: 'r-ok', status: AgentRunStatus.completed, completedAt: NOW - 30_000 });
+
+        expect(await repo.getLatestFailure(15)).toEqual({
+          agentRunId: 'r-2',
+          featureId: 'f-1',
+          featureName: 'Feature f-1',
+        });
+      });
+
+      it('returns null when nothing failed in the window', async () => {
+        seedRun({ id: 'r-old', status: AgentRunStatus.failed, completedAt: NOW - 40 * MINUTE });
+        seedRun({ id: 'r-ok', status: AgentRunStatus.completed, completedAt: NOW - MINUTE });
+
+        expect(await repo.getLatestFailure(15)).toBeNull();
+      });
+
+      it('excludes failures that finished before the acknowledgement', async () => {
+        seedRun({ id: 'r-seen', status: AgentRunStatus.failed, completedAt: NOW - 6 * MINUTE });
+
+        expect(await repo.getLatestFailure(15, { since: new Date(NOW - 5 * MINUTE) })).toBeNull();
+      });
+
+      it('reports a run with no feature without a feature link', async () => {
+        seedRun({ id: 'r-lone', status: AgentRunStatus.failed, completedAt: NOW - MINUTE });
+
+        expect(await repo.getLatestFailure(15)).toEqual({ agentRunId: 'r-lone' });
+      });
+
+      it('uses an index rather than scanning agent_runs', () => {
+        const plan = db
+          .prepare(
+            `EXPLAIN QUERY PLAN SELECT r.id FROM agent_runs r LEFT JOIN features f ON f.id = r.feature_id
+             WHERE r.completed_at IS NOT NULL AND r.completed_at >= ? AND r.status IN (?)
+             ORDER BY r.completed_at DESC LIMIT 1`
+          )
+          .all(NOW, AgentRunStatus.failed) as { detail: string }[];
+        expect(plan.map((row) => row.detail).join('\n')).not.toMatch(
+          /SCAN (r|agent_runs)\b(?! USING)/
+        );
+      });
+    });
   });
 });
