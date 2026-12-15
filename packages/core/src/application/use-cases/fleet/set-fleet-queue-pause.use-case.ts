@@ -1,13 +1,15 @@
 /**
  * SetFleetQueuePauseUseCase
  *
- * The single writer for `workflow.queuePaused` — the record that parks the fleet
- * admission queue. Two callers share it:
+ * The user's lever on the fleet admission queue: `shep fleet pause` /
+ * `shep fleet resume`, the web fleet bar and the TUI console. Resume is the ONLY
+ * way to clear a breaker pause and to acknowledge a recorded trip.
  *
- *   - the circuit breaker, which pauses when consecutive failures (or the
- *     rolling failure rate) cross the configured threshold, and
- *   - `shep fleet pause` / `shep fleet resume`, which are the user's manual
- *     lever and the ONLY way to clear a breaker pause.
+ * The breaker itself records trips (and parks the queue) through
+ * `EvaluateFleetBreakerUseCase` and the guarded
+ * `ISettingsRepository.recordBreakerTrip` write — never through this use case
+ * (spec 152). Resume stamps `breakerAcknowledgedAt`, which both scopes the
+ * breaker's metrics to later runs and closes the recorded trip.
  *
  * The breaker deliberately cannot resume. A fleet that tripped while the user
  * was asleep would otherwise restart into the same failing conditions the moment
@@ -23,6 +25,7 @@ import { injectable, inject } from 'tsyringe';
 import type { FleetQueuePause } from '../../../domain/generated/output.js';
 import type { ISettingsRepository } from '../../ports/output/repositories/settings.repository.interface.js';
 import { AdmitQueuedFeaturesUseCase } from '../features/capacity/admit-queued-features.use-case.js';
+import { isBreakerTripOpen } from '../../../domain/shared/fleet-breaker.js';
 
 export interface SetFleetQueuePauseInput {
   /** True to park the queue, false to let it drain again. */
@@ -77,8 +80,17 @@ export class SetFleetQueuePauseUseCase {
     }
 
     if (!settings.workflow.queuePaused) {
-      // Not paused: nothing to clear, but the caller may still be asking for the
-      // fleet to be running, so the drain below is worth attempting.
+      // Not paused, but a trip recorded with auto-pause off may still be open
+      // (spec 152). Acknowledge it, or it could never be closed and a later
+      // trip never announced. Otherwise there is nothing to write.
+      if (isBreakerTripOpen(settings)) {
+        await this.settingsRepository.update({
+          ...settings,
+          workflow: { ...settings.workflow, breakerAcknowledgedAt: input.now ?? new Date() },
+        });
+      }
+      // The caller may still be asking for the fleet to be running, so the
+      // drain below is worth attempting either way.
       await this.drain();
       return null;
     }
