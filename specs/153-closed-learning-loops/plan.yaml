@@ -59,14 +59,14 @@ filesToCreate:
   - packages/core/src/application/use-cases/harness-learning/check-harness-regression.use-case.ts
   - packages/core/src/application/use-cases/harness-learning/keep-harness-version.use-case.ts
   - packages/core/src/application/use-cases/harness-learning/resolve-harness-regression.use-case.ts
-  - packages/core/src/infrastructure/persistence/sqlite/migrations/177-add-learning-loop-columns.ts
+  - packages/core/src/infrastructure/persistence/sqlite/migrations/178-add-learning-loop-columns.ts
   - tests/unit/domain/shared/estimate-calibration.test.ts
   - tests/unit/application/use-cases/outcomes/space-calibration.test.ts
   - tests/unit/domain/harness-learning/regression-policy.test.ts
   - tests/unit/domain/harness-learning/regression-decision.test.ts
   - tests/unit/application/use-cases/harness-learning/check-harness-regression.use-case.test.ts
   - tests/unit/application/use-cases/harness-learning/resolve-harness-regression.use-case.test.ts
-  - tests/integration/infrastructure/persistence/sqlite/migration-177-learning-loops.test.ts
+  - tests/integration/infrastructure/persistence/sqlite/migration-178-learning-loops.test.ts
   - tests/e2e/web/learning-regression.spec.ts
 filesToModify:
   - tsp/domain/entities/opportunity.tsp
@@ -222,9 +222,9 @@ content: |
 
   ## Files to Create/Modify
 
-  See `filesToCreate` / `filesToModify` above. Migration number 177 is the
-  next free number at `b514e0d`; if a sibling spec (152/154/155) lands first,
-  take the next free number and keep the file name suffix.
+  See `filesToCreate` / `filesToModify` above. Migration numbers follow the
+  implementation order 152 (177) → 153 (178) → 154 (179, 180) → 155 (181); if
+  main has moved on, take the next free number and keep the file name suffix.
 
   ## Testing Strategy (TDD: Tests FIRST)
 
@@ -240,7 +240,7 @@ content: |
     decision tree including idempotency and "Recovered" settling; resolve
     and keep; settler called from rollback, keep and adopt.
   - **Infrastructure (integration, real SQLite):** migration idempotent on a
-    pre-177 database; opportunity weights and learned-harness round trips
+    pre-178 database; opportunity weights and learned-harness round trips
     with non-default values; `adopt(id, actor)` persists `adoptedBy`;
     nothing writes calibrated values to `opportunities`.
   - **Presentation:** CLI formatter unit tests; TUI harness-decision items

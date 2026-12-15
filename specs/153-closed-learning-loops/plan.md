@@ -55,9 +55,9 @@ parallel worktrees; the plan lists them sequentially because they share
 
 ## Files to Create/Modify
 
-See `filesToCreate` / `filesToModify` above. Migration number 177 is the
-next free number at `b514e0d`; if a sibling spec (152/154/155) lands first,
-take the next free number and keep the file name suffix.
+See `filesToCreate` / `filesToModify` above. Migration numbers follow the
+implementation order 152 (177) → 153 (178) → 154 (179, 180) → 155 (181); if
+main has moved on, take the next free number and keep the file name suffix.
 
 ## Testing Strategy (TDD: Tests FIRST)
 
@@ -73,7 +73,7 @@ in its `tdd.red` is committed first, then the minimal change, then cleanup.
   decision tree including idempotency and "Recovered" settling; resolve
   and keep; settler called from rollback, keep and adopt.
 - **Infrastructure (integration, real SQLite):** migration idempotent on a
-  pre-177 database; opportunity weights and learned-harness round trips
+  pre-178 database; opportunity weights and learned-harness round trips
   with non-default values; `adopt(id, actor)` persists `adoptedBy`;
   nothing writes calibrated values to `opportunities`.
 - **Presentation:** CLI formatter unit tests; TUI harness-decision items

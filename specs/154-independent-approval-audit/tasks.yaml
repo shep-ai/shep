@@ -1,0 +1,478 @@
+name: independent-approval-audit
+summary: >-
+  16 tasks across 6 phases: TypeSpec and persistence, pure rules, capture at four
+  approval paths, the daemon audit with merge hold and guardrail tightening, CLI and
+  web surfaces, documentation.
+
+relatedFeatures:
+  - 093-agent-collaboration-supervision
+  - 111-fleet-control-plane
+  - 132-autopilot
+  - 138-git-checkpoints
+  - 150-self-learning-harness
+
+technologies:
+  - TypeScript
+  - TypeSpec
+  - tsyringe
+  - better-sqlite3
+  - Vitest
+  - Next.js
+  - Storybook
+  - Playwright
+
+relatedLinks: []
+
+tasks:
+  - id: task-1
+    title: Author the approval-audit domain in TypeSpec
+    description: >-
+      Add tsp/agents/approval-audit.tsp with the ApprovalAudit entity and enums
+      AutomaticApprovalMechanism (GuardrailAutoApprove, SupervisorAutonomous,
+      LowRiskBatch, PreAuthorizedGate), ApprovalAuditStatus (NotSampled, Pending,
+      Running, Completed, Skipped), ApprovalAuditVerdict (Agree, Disagree,
+      Inconclusive), ApprovalAuditSeverity (Low, Medium, High), AuditorIndependence
+      (DifferentAgent, DifferentModel, FreshContext), ApprovalAuditEvidenceSource
+      (Checkpoint, LiveWorktree), ApprovalAuditSkipReason (BudgetExhausted,
+      EvidenceUnavailable), ApprovalAuditResolution (Open, Acknowledged, Applied,
+      Dismissed, Reverted), GuardrailTighteningKind and GuardrailTighteningPolicy
+      (Propose, ApplyTightening). Add ApprovalAuditConfig and FeatureFlags.approvalAudit
+      to settings.tsp, DecisionKind.GuardrailTightening and
+      TelemetryEvent.ApprovalAuditCompleted. Regenerate with pnpm tsp:codegen.
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - pnpm tsp:codegen regenerates output.ts with the new types and prettier-clean formatting
+      - FeatureFlags.approvalAudit defaults to false; ApprovalAuditConfig defaults sampleRate 0.2, maxAuditsPerDay 20, holdMergeOnDisagreement true, tighteningPolicy Propose
+      - Every total Record over DecisionKind / TelemetryEvent / FeatureFlags fails to compile until handled, and each is handled
+      - A grep for raw DecisionKind string literals finds no unhandled consumer
+    tdd: null
+    estimatedEffort: M
+
+  - id: task-2
+    title: Wire the approvalAudit flag and ApprovalAuditConfig through settings
+    description: >-
+      Follow the LESSONS "Adding a Web Feature Flag — Full Wiring Checklist" end to
+      end: migration 179 adds feature_flag_approval_audit and approval_audit_config
+      (guarded, idempotent); settings mapper (row, toDatabase, fromDatabase) plus a
+      settings-approval-audit.mapper.ts for the JSON config with runtime defaults;
+      INSERT/VALUES/UPDATE in sqlite-settings.repository.ts; defaults factory;
+      feature-flag-catalog (Experimental group); web lib/feature-flags.ts; fixture
+      updates; flag label and description in all nine web.json locales.
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - Toggling the flag and saving the config persists across a settings reload (INSERT and UPDATE paths)
+      - A database with no approval_audit_config value yields the defaults
+      - Out-of-range values (sampleRate outside 0..1, budget outside 0..MAX_AUDITS_PER_DAY_LIMIT) are clamped by the mapper
+      - The flag renders on /settings/feature-flags and in shep settings flags
+      - translation-completeness test passes
+    tdd:
+      red:
+        - settings-approval-audit.mapper.test.ts — defaults when null, round trip, clamping
+        - settings.mapper.test.ts — feature_flag_approval_audit read and write
+        - sqlite-settings.repository.test.ts — flag and config survive INSERT and UPDATE
+        - settings-defaults.factory.test.ts — exact-shape assertion includes approvalAudit
+      green:
+        - Add migration 179, mapper functions, repository SQL, defaults, catalog entry, web flag state, translations
+      refactor:
+        - Share the clamp helper with the domain config bounds instead of duplicating limits
+    estimatedEffort: M
+
+  - id: task-3
+    title: Persist ApprovalAudit with a repository
+    description: >-
+      Migration 180 creates approval_audits with indexes on (feature_id, verdict,
+      resolution) and (status, created_at). Add IApprovalAuditRepository (create,
+      update, findById, listDue, list(filter), countSince, findOpenHold), its SQLite
+      implementation and mapper (JSON for findings and previous rules), and register
+      it under the 'IApprovalAuditRepository' token in register-approval-audit.ts,
+      loaded from container.ts.
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - Migration is idempotent and runs on a database that already has it
+      - Every column is in both INSERT and UPDATE statements
+      - listDue returns Pending audits oldest first; findOpenHold matches only Disagree + Open + holdsMerge
+      - The token resolves from the container in a smoke test
+    tdd:
+      red:
+        - sqlite-approval-audit.repository.test.ts — round trip of every field, listDue order, countSince window, findOpenHold filter
+      green:
+        - Implement migration, mapper, repository and DI registration
+      refactor:
+        - Reuse persistence/sqlite/add-column.ts and existing JSON column helpers
+    estimatedEffort: M
+
+  - id: task-4
+    title: Pure rules for sampling, budget, auditor choice and summary
+    description: >-
+      domain/shared/approval-audit.ts and approval-audit-config.ts: ALWAYS_AUDIT
+      (merge gate for every mechanism, SupervisorAutonomous at every gate);
+      shouldAudit(subject, rate) with a deterministic hash of the subject id;
+      auditsLeft(config, completedInLast24h); chooseAuditor(implementer, config,
+      catalogModels) returning agent type, model and AuditorIndependence;
+      summarizeAudits(audits) returning audited, disagreed, rate, coverage,
+      skipped and independence mix. No .js extensions in relative imports.
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - Merge-gate and autonomous-supervisor subjects are always audited regardless of rate
+      - The same subject id gives the same sampling answer every time; rate 0 samples none, rate 1 all
+      - chooseAuditor never returns an agent type that is not configured or the implementer's own
+      - Rate is undefined (not 0) when nothing has been audited
+    tdd:
+      red:
+        - approval-audit.test.ts — table of mechanism × gate × rate, determinism, budget edges, each independence branch, summary edge cases
+      green:
+        - Implement the pure functions and named constants
+      refactor:
+        - Name every threshold; no inline literals
+    estimatedEffort: M
+
+  - id: task-5
+    title: Tightening algebra and auditor answer validation
+    description: >-
+      domain/shared/guardrail-tightening.ts: applyTightening(rules, proposal) for
+      each GuardrailTighteningKind and isTightening(before, after) proving
+      monotonicity (rules kept, limits equal or lower, blocked patterns superset,
+      requireCiPass never true→false, autoApprove never false→true, added rules
+      allowed). domain/shared/approval-audit-answer.ts: APPROVAL_AUDIT_SCHEMA and
+      checkAuditAnswer (enums, findings capped at MAX_AUDIT_FINDINGS ×
+      MAX_AUDIT_FINDING_CHARS, at most one proposal; an invalid proposal is dropped
+      while the verdict is kept). approval-audit-decision.ts: question id prefix,
+      option ids, question text.
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - Every loosening shape is rejected by isTightening
+      - applyTightening output always passes isTightening against its input, or is refused
+      - A DisablePreAuthorizedGate proposal is valid but marked inbox-only
+      - Unknown enums, oversize text and extra fields never reach the entity
+    tdd:
+      red:
+        - guardrail-tightening.test.ts — each kind, each loosening rejected, property-style check over generated rule lists
+        - approval-audit-answer.test.ts — valid, wrong enum, oversize, two proposals, invalid proposal dropped
+      green:
+        - Implement both modules
+      refactor:
+        - Reuse parseGuardrailRules and isGuardrailGateType from guardrail-rules.ts
+    estimatedEffort: M
+
+  - id: task-6
+    title: RecordAutomaticApprovalUseCase
+    description: >-
+      Records one ApprovalAudit subject per automatic approval: returns at once when
+      the flag is off; resolves the latest GitCheckpoint commit for the feature;
+      decides sampled/alwaysAudit once (Pending or NotSampled); stores mechanism,
+      gate, scope, actor, guardrailRuleId or supervisorDecisionId; never throws to
+      the caller (errors are logged and swallowed).
+    state: Todo
+    dependencies:
+      - task-2
+      - task-3
+      - task-4
+    acceptanceCriteria:
+      - Flag off writes nothing and calls no port
+      - A repository failure resolves without throwing
+      - The checkpoint commit is stored when one exists and omitted otherwise
+    tdd:
+      red:
+        - record-automatic-approval.test.ts — flag off, always-audit, sampled, not sampled, missing checkpoint, repository throws
+      green:
+        - Implement the use case with injected settings, checkpoint and audit repositories
+      refactor:
+        - Extract the subject builder if call-site inputs repeat
+    estimatedEffort: S
+
+  - id: task-7
+    title: Capture approvals at the four automatic paths
+    description: >-
+      Call the recorder from FeatureAgentSupervisorGateEvaluator (guardrail
+      auto_approved branch with guardrailRuleId; autonomous approve branch with the
+      SupervisorDecision id), BatchApproveFeaturesUseCase (lowRisk approvals only),
+      and, through an optional recordPreAuthorizedGate dependency the worker
+      provides, node-helpers (requirements→prd and plan gates skipped because
+      approvalGates allow them) and the merge node (auto-merge path taken).
+    state: Todo
+    dependencies:
+      - task-6
+    acceptanceCriteria:
+      - Each path records exactly one subject with the right mechanism
+      - A person's approval, a plain batch approve without lowRisk and an escalated guardrail record nothing
+      - Without the optional dependency, node behaviour and existing node tests are unchanged
+    tdd:
+      red:
+        - feature-agent-supervisor-gate-evaluator.test.ts — recorder called on guardrail auto-approve and autonomous approve only
+        - batch-approve-features.test.ts — recorder called per low-risk approval, not for skipped or plain approvals
+        - node-helpers and merge.node tests — recordPreAuthorizedGate called on skipped prd/plan and on auto-merge, not on interrupts
+      green:
+        - Inject the recorder and add the optional dependency in feature-agent-worker.ts
+      refactor:
+        - Keep node changes to one guarded call each
+    estimatedEffort: M
+
+  - id: task-8
+    title: BuildApprovalAuditEvidenceUseCase and the auditor prompt
+    description: >-
+      Build the typed ApprovalAuditEvidence: feature request and spec text, the diff
+      from the baseline checkpoint to the recorded commit via
+      GetFeatureCheckpointDiffUseCase (capped at MAX_AUDIT_DIFF_CHARS), GateMetrics
+      from CollectGateMetricsUseCase, and the approval reason (parsed guardrail rule
+      and evaluation, or SupervisorDecision rationale and confidence). Fall back to
+      the live worktree with evidenceSource LiveWorktree; return undefined when
+      neither exists. approval-audit-prompt.ts renders the bundle with the diff
+      fenced as data.
+    state: Todo
+    dependencies:
+      - task-3
+      - task-5
+    acceptanceCriteria:
+      - The evidence type has no transcript, session or agent-run log field
+      - The prompt contains the approval reason and the diff, and nothing from the agent run beyond gate, mechanism and timestamps
+      - Missing checkpoint and missing worktree yield undefined
+    tdd:
+      red:
+        - build-approval-audit-evidence.test.ts — checkpoint path, live fallback, no evidence, guardrail vs supervisor reason
+        - approval-audit-prompt.test.ts — snapshot of sections, diff cap, no transcript markers
+      green:
+        - Implement the use case and prompt
+      refactor:
+        - Share the diff-cap helper with discovery's document caps if equivalent
+    estimatedEffort: M
+
+  - id: task-9
+    title: RunApprovalAuditUseCase
+    description: >-
+      runDue(now) takes Pending audits oldest first while auditsLeft > 0, marking
+      the rest Skipped/BudgetExhausted; auditOne(id) marks Running, builds evidence
+      (none → Skipped/EvidenceUnavailable), chooses the auditor, calls
+      IStructuredAgentCaller with tools [], disableMcp true, no resumeSession and
+      APPROVAL_AUDIT_TIMEOUT_MS, validates with checkAuditAnswer, stores verdict,
+      severity, findings, auditor and independence, sets holdsMerge for Disagree on
+      unmerged features when configured, hands Disagree proposals to task-10, and
+      records ApprovalAuditCompleted with enum/bucket properties only.
+    state: Todo
+    dependencies:
+      - task-4
+      - task-5
+      - task-8
+    acceptanceCriteria:
+      - Caller failure or invalid output → Completed with verdict Inconclusive, never Agree
+      - A stale Running audit older than APPROVAL_AUDIT_STALE_MS is retried once, then Inconclusive
+      - Telemetry properties contain no id, path, rule id or text
+    tdd:
+      red:
+        - run-approval-audit.test.ts — budget overflow, evidence missing, agree, disagree with hold, merged feature no hold, caller throws, schema-invalid answer, telemetry shape, call options
+      green:
+        - Implement runDue and auditOne
+      refactor:
+        - Split status transitions into a small helper if the class exceeds ~300 lines
+    estimatedEffort: L
+
+  - id: task-10
+    title: Guardrail tightening proposals, resolution and settler
+    description: >-
+      ProposeGuardrailTighteningUseCase applies the proposal to the scope's
+      SupervisorPolicy rules, checks isTightening, and either files a
+      GuardrailTightening decision via AskAgentQuestionUseCase (Apply / Dismiss) or,
+      under ApplyTightening with severity High on a supervisor rule, applies it via
+      ConfigureSupervisorUseCase with actor audit:<auditId>, stores previous rules
+      and files Keep / Revert. DisablePreAuthorizedGate is always inbox-only.
+      ResolveApprovalAuditUseCase handles acknowledge, dismiss, apply and revert from
+      any surface; approval-audit-decision-settler closes the inbox question when the
+      audit is resolved elsewhere. With collaboration off no question is filed and
+      the proposal stays on the audit.
+    state: Todo
+    dependencies:
+      - task-9
+    acceptanceCriteria:
+      - A loosening proposal is never filed or applied
+      - Exactly one open decision per audit; resolving on CLI closes the web inbox question
+      - Revert restores the exact previous rules and marks the audit Reverted
+      - Acknowledge and dismiss clear holdsMerge
+    tdd:
+      red:
+        - propose-guardrail-tightening.test.ts — propose path, apply path, inbox-only kind, collaboration off, not-a-tightening
+        - resolve-approval-audit.test.ts — each resolution, idempotency, settler closes the question
+      green:
+        - Implement the two use cases and the settler; register in DI
+      refactor:
+        - Mirror spec 150's harness-decision helpers; do not duplicate question plumbing
+    estimatedEffort: L
+
+  - id: task-11
+    title: Hold the automatic merge on an open disagreement
+    description: >-
+      HasOpenAuditHoldUseCase answers whether a feature has an open Disagree audit
+      with holdsMerge, gated on the flag and holdMergeOnDisagreement.
+      nodes/merge/audit-gate.ts mirrors docs-gate.ts; merge.node.ts adds
+      auditBlocksAutoMerge next to ciBlocksAutoMerge and docsBlocksAutoMerge in both
+      the interrupt condition and the auto-merge condition, with a message; the
+      worker supplies checkAuditHold.
+    state: Todo
+    dependencies:
+      - task-9
+    acceptanceCriteria:
+      - With an open hold and allowMerge true, the merge gate interrupts for a person
+      - A person's approval still merges while the hold is open
+      - No dependency, flag off, or a resolved audit → unchanged auto-merge
+      - A hold lookup error does not block the merge and is logged
+    tdd:
+      red:
+        - has-open-audit-hold.test.ts — flag off, config off, open, resolved, merged feature
+        - audit-gate.test.ts — mirrors docs-gate.test.ts cases
+        - merge.node tests — gate opens with hold; auto-merge without
+      green:
+        - Implement use case, helper, merge-node condition and worker wiring
+      refactor:
+        - Collapse the three vetoes into one named autoMergeVetoes list if it reads clearer
+    estimatedEffort: M
+
+  - id: task-12
+    title: Run audits from the daemon
+    description: >-
+      Register a due-work watcher in src/presentation/cli/commands/background-sync.ts
+      that calls RunApprovalAuditUseCase.runDue every DUE_WORK_TICK_MS when the flag
+      is on, one tick at a time.
+    state: Todo
+    dependencies:
+      - task-9
+      - task-10
+    acceptanceCriteria:
+      - The watcher starts and stops with background sync
+      - A tick never overlaps the previous one
+      - Flag off makes the tick a no-op without resolving the caller
+    tdd:
+      red:
+        - background-sync test — watcher registered, stopped on shutdown, flag-off tick does nothing
+      green:
+        - Wire createDueWorkWatcher
+      refactor:
+        - None expected
+    estimatedEffort: S
+
+  - id: task-13
+    title: Summary and list use cases, factory status
+    description: >-
+      GetApprovalAuditSummaryUseCase(scope?, windowDays) wraps summarizeAudits per
+      scope (global, repo, app, space) for every surface and for spec 155;
+      ListApprovalAuditsUseCase filters by verdict, resolution, feature and
+      mechanism. GetFactoryStatusUseCase gains approvalAudit for the space.
+    state: Todo
+    dependencies:
+      - task-3
+      - task-4
+    acceptanceCriteria:
+      - Summary reports audited, disagreed, rate, coverage, skipped and independence mix
+      - Flag off returns undefined so surfaces hide the section
+      - Factory status includes the summary only when the flag is on
+    tdd:
+      red:
+        - get-approval-audit-summary.test.ts — scopes, window, flag off
+        - get-factory-status test — approvalAudit present and absent
+      green:
+        - Implement both use cases and extend FactoryStatus
+      refactor:
+        - Keep scope resolution in the existing question-scope / space helpers
+    estimatedEffort: M
+
+  - id: task-14
+    title: CLI — shep fleet audits and status lines
+    description: >-
+      shep fleet audits (list with --disagreements, --feature, --mechanism),
+      show <id>, ack <id>, dismiss <id>, apply <id>, revert <id>, run [<id>]; a
+      disagreement-rate line in shep fleet status and shep factory status. Gated with
+      gateByFeatureFlag; strings in all nine cli.json locales.
+    state: Todo
+    dependencies:
+      - task-10
+      - task-13
+    acceptanceCriteria:
+      - Every action available on web is available on the CLI
+      - Flag off hides the subcommand and the status lines
+      - Output prints findings as plain text, never interpreted
+    tdd:
+      red:
+        - audits.command.test.ts — list, show, each action, flag off, unknown id
+      green:
+        - Implement the command and status lines
+      refactor:
+        - Reuse the shared CLI table and colour helpers
+    estimatedEffort: M
+
+  - id: task-15
+    title: Web — /audits page, fleet chip, factory card, settings section
+    description: >-
+      Add /audits (requireFeaturePage) with AuditsPageClient (summary card, filters,
+      table, detail sheet with findings, proposal and actions), server actions that
+      return FEATURE_OFF_ERROR when the flag is off, a SidebarNavItem gated on the
+      flag, a disagreement chip on the fleet status bar linking to /audits, an audit
+      card on factory status cards, and ApprovalAuditSettingsSection (rate, budget,
+      auditor agent and model via the shared AgentModelPicker, hold, tightening
+      policy). Every component gets a colocated story with Default, Loading, Error
+      and Empty states; strings in all nine web.json locales; Playwright e2e.
+    state: Todo
+    dependencies:
+      - task-13
+      - task-14
+    acceptanceCriteria:
+      - The page is reachable from the sidebar only when the flag is on
+      - Server actions refuse when the flag is off
+      - The auditor picker reads and writes settings, never a hardcoded default
+      - pnpm build:storybook passes and approval-audits.spec.ts passes
+    tdd:
+      red:
+        - Component tests for summary card states and detail-sheet actions
+        - approval-audits.spec.ts — list, open, dismiss, surroundings survive, flag off hides entry
+      green:
+        - Implement page, components, actions, sidebar, chip, card, settings section, stories, translations
+      refactor:
+        - Extract shared verdict/severity badges if the fleet chip and table duplicate them
+    estimatedEffort: L
+
+  - id: task-16
+    title: Documentation
+    description: >-
+      docs/architecture/approval-audit.md (paths table, evidence, independence,
+      sampling, hold, tightening algebra, surfaces, telemetry), docs/guides/approval-audit.md
+      (turning it on, choosing an auditor, reading the rate), links from
+      supervision.md, autopilot.md and docs/architecture/README.md; add a LESSONS.md
+      entry if implementation surfaced a new pitfall.
+    state: Todo
+    dependencies:
+      - task-15
+    acceptanceCriteria:
+      - Docs name every automatic-approval path and how each is captured
+      - The guide states plainly which independence level an install without a configured auditor gets
+      - pnpm validate passes
+    tdd: null
+    estimatedEffort: S
+
+totalEstimate: L
+
+openQuestions: []
+
+content: |
+  ## Summary
+
+  Independent audit (S3*) of approvals made without a person — 16 tasks across 6
+  phases: foundation (1–3), pure rules (4–5), capture (6–7), audit run and return
+  paths (8–12), surfaces (13–15), docs (16).
+
+  ## Acceptance Checklist
+
+  Before marking feature complete:
+
+  - [ ] All tasks completed
+  - [ ] Flag off is byte-identical: no rows, no prompts, no UI
+  - [ ] Each of the four automatic-approval paths records exactly one subject
+  - [ ] No transcript can reach the auditor; tools and MCP are off
+  - [ ] Disagree on an unmerged feature opens its merge gate; a person can still merge
+  - [ ] Only monotonic tightenings are filed or applied; Revert is exact
+  - [ ] CLI and web offer the same audit actions
+  - [ ] `pnpm validate`, `pnpm test:unit`, `pnpm test:int`, `pnpm build`, `pnpm build:storybook` and the audits e2e pass

@@ -1,0 +1,257 @@
+name: independent-approval-audit
+summary: >-
+  Existing-stack design for a post-hoc, sampled, independent audit of automatic
+  approvals: one recording use case called from all four approval paths, frozen
+  checkpoint evidence, a tool-less structured auditor call, a pure tightening algebra
+  and a merge hold that reuses the CI/docs auto-merge veto pattern.
+
+relatedFeatures:
+  - 093-agent-collaboration-supervision
+  - 111-fleet-control-plane
+  - 132-autopilot
+  - 138-git-checkpoints
+  - 150-self-learning-harness
+
+technologies:
+  - TypeScript
+  - TypeSpec
+  - tsyringe
+  - better-sqlite3
+  - umzug
+  - Vitest
+
+relatedLinks: []
+
+decisions:
+  - title: Where audit subjects are captured
+    chosen: >-
+      One RecordAutomaticApprovalUseCase called at each of the four approval paths
+      (gate evaluator guardrail + autonomous branches, low-risk batch, pre-authorized
+      prd/plan gates and auto-merge through an optional worker-provided dependency)
+    rejected:
+      - >-
+        Inside ApproveAgentRunUseCase — misses pre-authorized gates (no approval
+        call ever happens) and cannot tell a low-risk batch from a person, because
+        the batch passes no actor
+      - >-
+        A daemon sweep inferring approvals from activity_log and agent runs — the
+        pre-authorized path leaves no record to infer from, and the checkpoint at
+        approval time would already have moved
+    rationale: >-
+      Only the call sites know the mechanism, the rule or decision that granted the
+      approval and the moment it happened. A single use case keeps sampling, flag
+      gating and checkpoint capture in one place; the call sites pass typed facts
+      and never fail because of it (errors are swallowed and logged, as the
+      supervisor evaluator does under FR-22).
+
+  - title: What the auditor sees
+    chosen: >-
+      A typed ApprovalAuditEvidence bundle built by a use case: feature request and
+      spec text, the diff from the baseline checkpoint to the checkpoint recorded at
+      approval (capped), GateMetrics from CollectGateMetricsUseCase, and the
+      approval reason (guardrail rule + evaluation, or SupervisorDecision rationale)
+    rejected:
+      - >-
+        Live worktree diff only — by the time a plan-gate audit runs the feature
+        has implemented more code, so the auditor would judge something that was
+        never approved
+      - >-
+        Giving the auditor tools and the worktree — re-introduces the
+        implementer's channel and makes the evidence unbounded
+    rationale: >-
+      Spec 138 already snapshots the worktree after every node, including when a
+      node stops at a gate, so the approved state is addressable by commit. When
+      no checkpoint exists the bundle falls back to the live worktree and records
+      evidenceSource=LiveWorktree, so drift is visible instead of hidden. The
+      bundle type has no transcript or session field, which makes "never sees the
+      implementer's reasoning" a compile-time property.
+
+  - title: How independence is obtained
+    chosen: >-
+      Pure chooseAuditor(implementer, config, availableModels): configured
+      auditorAgentType/auditorModel when set and available (DifferentAgent when the
+      type differs); otherwise the implementer's agent type with a different
+      catalogued model (DifferentModel); otherwise the same model in a fresh
+      context (FreshContext). Always: no resumeSession, tools [], disableMcp
+    rejected:
+      - >-
+        Automatically picking another installed provider — spends money on a
+        provider the user never chose for this and breaks the settings-is-the-
+        single-source-of-truth rule for agent + model
+      - Refusing to audit without a second provider — would leave most installs with no audit at all
+    rationale: >-
+      Agent resolution stays inside the structured caller (AGENTS.md); the domain
+      only chooses among values the user configured or the catalog lists. The
+      achieved level is stored per verdict and summarised, so the claim of
+      independence is honest rather than assumed.
+
+  - title: Sampling and always-audit categories
+    chosen: >-
+      Always audit merge-gate approvals (any mechanism) and autonomous supervisor
+      approvals; sample the rest deterministically by hashing the subject id
+      against sampleRate (default 0.2); cap total runs by maxAuditsPerDay
+      (default 20), recording overflow as Skipped/BudgetExhausted
+    rejected:
+      - Audit everything — cost grows with every autopilot pass and low-risk batch
+      - Math.random sampling — not reproducible in tests and not explainable afterwards
+    rationale: >-
+      A merge without a person ships to the base branch, the highest-consequence
+      approval; an autonomous LLM approval has no deterministic bound behind it.
+      Guardrail and low-risk approvals at prd/plan already passed deterministic
+      bounds, so sampling them measures the bounds without paying for every one.
+      The sampling decision is made once at record time and stored.
+
+  - title: Whether a disagreement holds the merge
+    chosen: >-
+      Yes for unmerged features, by default (holdMergeOnDisagreement=true): an open
+      Disagree audit makes the merge node treat the gate like an unverified CI
+      result — it opens for a person instead of auto-merging. A person's approval
+      merges as usual. Pending audits do not hold
+    rejected:
+      - Never hold — an independent disagreement would be learned only after the code shipped
+      - >-
+        Pause or reject the run on disagreement — violates "post-hoc, never blocks
+        the approved run" and duplicates the user's own rejection path
+      - Hold on pending audits too — adds latency to every auto-merge for the common Agree case
+    rationale: >-
+      The merge is the one step that is costly to undo; the run itself keeps going,
+      so the hold costs nothing unless a person is genuinely needed. The merge node
+      already has exactly this veto shape (ciBlocksAutoMerge, docsBlocksAutoMerge
+      via an optional dependency), so the hold is a third veto, not new machinery.
+      Audits run within a minute of approval while implementation takes far
+      longer, so prd/plan disagreements land before the merge gate in practice.
+
+  - title: How findings return into the loop
+    chosen: >-
+      The auditor may return one typed proposal (GuardrailTighteningKind + ruleId +
+      value). Domain applyTightening builds the new rule list and isTightening
+      proves it is monotonic before it is filed as a GuardrailTightening inbox
+      decision (Apply / Dismiss). Opt-in ApplyTightening applies High-severity
+      tightenings of supervisor guardrail rules immediately and files Keep / Revert
+    rejected:
+      - Accept a full replacement rule JSON from the model — unbounded and easy to loosen by omission
+      - Auto-apply every tightening by default — silently changes policy the user owns
+    rationale: >-
+      EvaluateGateGuardrailsUseCase is conjunctive, so adding a rule, lowering a
+      limit, adding a blocked pattern, requiring CI or turning auto-approve off can
+      only ever escalate more gates — a safe, bounded direction. Pre-authorized
+      gate changes alter the user's own workflow defaults and stay inbox-only.
+      The previous rules are stored on the audit so Revert is exact.
+
+  - title: Where audits run
+    chosen: A due-work watcher in the daemon (background-sync.ts, one-minute tick, one audit at a time)
+    rejected:
+      - In the feature worker after the gate — the implementer's own process; adds latency and shares its failure domain
+      - The hourly watcher — too slow for the merge hold to land before an auto-merge
+    rationale: >-
+      createDueWorkWatcher never starts a tick while the previous one runs, which
+      gives serial execution and natural back-pressure for free.
+
+  - title: Persistence shape
+    chosen: >-
+      One approval_audits table (subject + verdict on one row, resolution enum) and
+      ApprovalAuditConfig as a JSON settings column with its own mapper, like
+      learning_config
+    rejected:
+      - Separate subject and verdict tables — every query needs both and a subject has at most one verdict
+      - One settings column per config field — five columns through the four-edit settings checklist for no query benefit
+    rationale: Mirrors spec 150's learning_config and keeps the settings mapper diff small.
+
+openQuestions: []
+
+content: |
+  ## Status
+
+  - **Phase:** Research
+  - **Updated:** 2026-12-15
+
+  ## Technology Decisions
+
+  ### 1. Capture at the four call sites through one use case
+
+  **Options considered:**
+
+  1. Hook `ApproveAgentRunUseCase`
+  2. Infer from `activity_log` in a sweep
+  3. One `RecordAutomaticApprovalUseCase` called at each path
+
+  **Decision:** 3.
+
+  **Rationale:** the pre-authorized path never calls an approval use case
+  (`shouldInterrupt` returns false and the graph moves on), and
+  `BatchApproveFeaturesUseCase` approves with no actor, so 1 and 2 cannot see two
+  of the four paths. The call sites pass `{ featureId, runId, gate, mechanism,
+  scope, guardrailRuleId?, supervisorDecisionId? }`; the use case gates on the
+  flag, decides sampling once, records the latest `GitCheckpoint` commit and
+  never throws into the caller.
+
+  ### 2. Frozen evidence, no transcript
+
+  **Options considered:**
+
+  1. Live worktree diff
+  2. Tools + worktree access for the auditor
+  3. Checkpoint diff at approval time in a typed bundle
+
+  **Decision:** 3, with `LiveWorktree` as a recorded fallback.
+
+  **Rationale:** the approved state is addressable through the checkpoint captured
+  when the node stopped at the gate. `ApprovalAuditEvidence` has no field that
+  could hold a transcript, so independence from the implementer's reasoning is a
+  type-level property, and a prompt test asserts it.
+
+  ### 3. Independence without hardcoding a provider
+
+  **Decision:** `chooseAuditor` picks from configured values and the model
+  catalog only; the structured caller resolves the executor. The call always has
+  `tools: []`, `disableMcp: true` and no `resumeSession`.
+
+  ### 4. Sampling
+
+  **Decision:** always-audit merge gates and autonomous supervisor approvals;
+  deterministic hash sampling for the rest; a daily budget with recorded skips.
+
+  ### 5. Merge hold
+
+  **Decision:** a third auto-merge veto next to `ciBlocksAutoMerge` and
+  `docsBlocksAutoMerge`, through an optional `checkAuditHold` dependency the worker
+  provides (the same shape as `checkDocsGate`). Absent dependency or flag off =
+  no hold.
+
+  ### 6. Tightening algebra
+
+  **Decision:** `GuardrailTighteningKind` ∈ { `LowerMaxDiffLines`,
+  `LowerMaxFilesChanged`, `AddBlockedPath`, `RequireCiPass`, `DisableAutoApprove`,
+  `DisablePreAuthorizedGate` }. `applyTightening` is total and pure;
+  `isTightening(before, after)` accepts only: every original rule still present,
+  each limit equal or lower (or newly set), blocked patterns a superset,
+  `requireCiPass` never true→false, `autoApprove` never false→true, and any added
+  rule. Anything else is dropped as invalid and the verdict keeps its findings.
+
+  ## Library Analysis
+
+  No new libraries. Uses the existing structured agent caller, git checkpoint
+  service, umzug migrations, tsyringe DI, Commander and the web component stack.
+
+  ## Security Considerations
+
+  - Model output is untrusted: parsed through a JSON schema, then
+    `checkAuditAnswer` (enums only, findings capped at 10 × 500 characters, one
+    proposal). It is rendered as plain text and never executed or interpolated
+    into a shell or a rule without `isTightening`.
+  - The auditor gets no tools and no MCP, so a prompt injection inside the diff
+    cannot reach files, the network or the gate itself.
+  - The diff in the prompt is capped (`MAX_AUDIT_DIFF_CHARS`) and fenced as data.
+  - The audit can only escalate: hold an auto-merge, propose or (opt-in) apply a
+    monotonic tightening. It can never approve, reject, merge or loosen.
+  - Telemetry carries enums and buckets only — no findings, rule ids, paths or
+    feature names (docs/telemetry.md).
+
+  ## Performance Implications
+
+  - One structured call per audited approval, serial in the daemon, bounded by
+    `maxAuditsPerDay` (default 20) and a per-call timeout.
+  - Recording is a single insert plus one checkpoint lookup on the gate path; it
+    runs after the gate decision and never adds a model call to the feature run.
+  - The merge hold adds one indexed query (`feature_id`, `verdict`, `resolution`)
+    at the merge node.

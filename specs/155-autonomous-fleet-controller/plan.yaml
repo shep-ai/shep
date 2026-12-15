@@ -80,7 +80,7 @@ filesToCreate:
   - packages/core/src/application/use-cases/fleet/controller/apply-fleet-control-decision.use-case.ts
   - packages/core/src/application/use-cases/fleet/controller/manage-fleet-controller.use-case.ts
   - packages/core/src/application/use-cases/features/capacity/fleet-admission-policy.ts
-  - packages/core/src/infrastructure/persistence/sqlite/migrations/NNN-create-fleet-controller.ts
+  - packages/core/src/infrastructure/persistence/sqlite/migrations/181-create-fleet-controller.ts
   - packages/core/src/infrastructure/persistence/sqlite/mappers/fleet-control.mapper.ts
   - packages/core/src/infrastructure/repositories/sqlite-fleet-control.repository.ts
   - packages/core/src/infrastructure/di/modules/register-fleet-controller.ts
@@ -239,9 +239,9 @@ content: |
 
   ## Files to Create/Modify
 
-  See `filesToCreate` and `filesToModify`. The migration number is the next free one at
-  implementation time (174–176 are taken on main; siblings 152–154 may claim the next ones), so the
-  file is listed as `NNN-create-fleet-controller.ts`.
+  See `filesToCreate` and `filesToModify`. Migration numbers follow the implementation order
+  152 (177) → 153 (178) → 154 (179, 180) → 155 (181); if main has moved on, take the next free
+  number and keep the order.
 
   ## Testing Strategy (TDD: Tests FIRST)
 

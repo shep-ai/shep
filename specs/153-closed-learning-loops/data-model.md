@@ -26,7 +26,7 @@ None.
 | ----- | ---- | -------- | ----------- |
 | calibrateEstimates | boolean | No | Apply outcome calibration to this space's scores and line; unset means on |
 
-Column: `opportunity_weights.calibrate_estimates INTEGER NULL` (migration 177).
+Column: `opportunity_weights.calibrate_estimates INTEGER NULL` (migration 178).
 
 ### LearnedHarnessVersion (`tsp/domain/entities/learned-harness.tsp`)
 
@@ -37,7 +37,7 @@ Column: `opportunity_weights.calibrate_estimates INTEGER NULL` (migration 177).
 | regressionKeptBy | string | No | Who kept it |
 
 Columns: `learned_harness_versions.adopted_by TEXT NULL`,
-`regression_kept_at TEXT NULL`, `regression_kept_by TEXT NULL` (migration 177).
+`regression_kept_at TEXT NULL`, `regression_kept_by TEXT NULL` (migration 178).
 
 ## Value Objects
 

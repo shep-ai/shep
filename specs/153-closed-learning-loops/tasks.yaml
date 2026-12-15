@@ -17,14 +17,14 @@ technologies:
 relatedLinks: []
 tasks:
   - id: task-1
-    title: Add TypeSpec fields, enum members and migration 177
+    title: Add TypeSpec fields, enum members and migration 178
     description: >-
       OpportunityWeights.calibrateEstimates?: boolean; LearnedHarnessVersion
       adoptedBy?: string, regressionKeptAt?: utcDateTime, regressionKeptBy?:
       string; DecisionKind.HarnessRegression = "harness_regression";
       TelemetryEvent.HarnessRegressionDetected with property map
       { origin, autoRolledBack }. Regenerate with `pnpm generate`. Migration
-      177 adds opportunity_weights.calibrate_estimates (nullable INTEGER) and
+      178 adds opportunity_weights.calibrate_estimates (nullable INTEGER) and
       learned_harness_versions.adopted_by, regression_kept_at,
       regression_kept_by through addColumn (idempotent). Mappers and the
       INSERT column list, INSERT params and UPDATE SET of both repositories
@@ -34,13 +34,13 @@ tasks:
     dependencies: []
     acceptanceCriteria:
       - '`pnpm generate` output is committed and CI regeneration is clean'
-      - Migration 177 runs twice on a database at 176 without error
+      - Migration 178 runs twice on a database at 177 without error
       - Weights round trip with calibrateEstimates false and true; unset reads as undefined
       - Version round trip persists adoptedBy and regressionKept fields; adopt(id, 'policy') stores 'policy'
       - All existing fixtures compile unchanged (fields optional)
     tdd:
       red:
-        - migration-177-learning-loops.test.ts asserting columns exist and a second run is a no-op
+        - migration-178-learning-loops.test.ts asserting columns exist and a second run is a no-op
         - sqlite-opportunity.repository.test.ts round trip of calibrateEstimates false and true
         - sqlite-learned-harness.repository.test.ts round trip of adoptedBy and setRegressionKept
       green:

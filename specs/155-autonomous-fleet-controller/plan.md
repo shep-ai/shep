@@ -78,9 +78,9 @@ DI wiring live in infrastructure; CLI, web and TUI call only `ManageFleetControl
 
 ## Files to Create/Modify
 
-See `filesToCreate` and `filesToModify`. The migration number is the next free one at
-implementation time (174–176 are taken on main; siblings 152–154 may claim the next ones), so the
-file is listed as `NNN-create-fleet-controller.ts`.
+See `filesToCreate` and `filesToModify`. Migration numbers follow the implementation order
+152 (177) → 153 (178) → 154 (179, 180) → 155 (181); if main has moved on, take the next free
+number and keep the order.
 
 ## Testing Strategy (TDD: Tests FIRST)
 
