@@ -114,7 +114,6 @@ import { startBackgroundSync } from '../../../../../src/presentation/cli/command
 import { container } from '@/infrastructure/di/container.js';
 import { setTelemetryProcessKind } from '@/infrastructure/services/telemetry/node-telemetry-runtime.js';
 import { BreakerEvaluationSource, TelemetryProcessKind } from '@/domain/generated/output.js';
-import { EvaluateFleetBreakerUseCase } from '@/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
 
 describe('startBackgroundSync', () => {
   beforeEach(() => {
@@ -214,7 +213,7 @@ describe('startBackgroundSync', () => {
 
     await breaker.job?.();
 
-    expect(container.resolve).toHaveBeenCalledWith(EvaluateFleetBreakerUseCase);
+    expect(container.resolve).toHaveBeenCalledWith('EvaluateFleetBreakerUseCase');
     expect(resolved.execute).toHaveBeenCalledWith({ source: BreakerEvaluationSource.Daemon });
   });
 

@@ -156,6 +156,10 @@ describe('Fleet Control Plane DI registrations', () => {
     expect(container.resolve(EvaluateFleetBreakerUseCase)).toBeInstanceOf(
       EvaluateFleetBreakerUseCase
     );
+    // The daemon tick reaches it by string, so background-sync needs no value import.
+    expect(container.resolve('EvaluateFleetBreakerUseCase')).toBeInstanceOf(
+      EvaluateFleetBreakerUseCase
+    );
   });
 
   it('resolves the queue-pause use case by its string token, as the web resume action does', async () => {

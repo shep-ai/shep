@@ -46,6 +46,12 @@ export const IFleetRepositoryToken = 'IFleetRepository' as const;
 /** Resolves to `GetFleetOverviewUseCase`. */
 export const GetFleetOverviewUseCaseToken = 'GetFleetOverviewUseCase' as const;
 
+/**
+ * Resolves to `EvaluateFleetBreakerUseCase` (spec 152) — the daemon's breaker tick reaches it by
+ * this string, so `background-sync.ts` needs no value import of a decorated class.
+ */
+export const EvaluateFleetBreakerUseCaseToken = 'EvaluateFleetBreakerUseCase' as const;
+
 /** Resolves to `SetFleetQueuePauseUseCase` — the web Resume action reaches it by this string. */
 export const SetFleetQueuePauseUseCaseToken = 'SetFleetQueuePauseUseCase' as const;
 

@@ -35,7 +35,7 @@ import {
 import { createTelemetryFlushWatcher } from '@/infrastructure/services/telemetry/telemetry-flush-watcher.js';
 import { setTelemetryProcessKind } from '@/infrastructure/services/telemetry/node-telemetry-runtime.js';
 import { BreakerEvaluationSource, TelemetryProcessKind } from '@/domain/generated/output.js';
-import { EvaluateFleetBreakerUseCase } from '@/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
+import type { EvaluateFleetBreakerUseCase } from '@/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
 import { getExistingConnection } from '@/infrastructure/persistence/sqlite/connection.js';
 import { PruneRetainedDataUseCase } from '@/application/use-cases/maintenance/prune-retained-data.use-case.js';
 import type { SyncTrackerRulesUseCase } from '@/application/use-cases/trackers/sync-tracker-rules.use-case.js';
@@ -122,9 +122,10 @@ export function startBackgroundSync(label: string): BackgroundSync {
     announceTripsRecordedElsewhere(
       () =>
         container
-          .resolve(EvaluateFleetBreakerUseCase)
+          .resolve<EvaluateFleetBreakerUseCase>('EvaluateFleetBreakerUseCase')
           .execute({ source: BreakerEvaluationSource.Daemon }),
-      (trip) => container.resolve(EvaluateFleetBreakerUseCase).announce(trip)
+      (trip) =>
+        container.resolve<EvaluateFleetBreakerUseCase>('EvaluateFleetBreakerUseCase').announce(trip)
     ),
     report('fleet breaker')
   );

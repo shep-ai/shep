@@ -289,6 +289,7 @@ import { EvaluateFleetBreakerUseCase } from '../../../application/use-cases/flee
 import { PruneRetainedDataUseCase } from '../../../application/use-cases/maintenance/prune-retained-data.use-case.js';
 import {
   SetFleetQueuePauseUseCaseToken,
+  EvaluateFleetBreakerUseCaseToken,
   EvaluateGateGuardrailsUseCaseToken,
   ListFleetTriageItemsUseCaseToken,
   GetFleetOverviewUseCaseToken,
@@ -1157,6 +1158,9 @@ export function registerUseCases(container: DependencyContainer): void {
   // Spec 152: the single automatic writer of a breaker trip, resolved by type
   // from the feature-agent worker and the daemon's breaker watcher.
   container.registerSingleton(EvaluateFleetBreakerUseCase);
+  container.register(EvaluateFleetBreakerUseCaseToken, {
+    useFactory: (c) => c.resolve(EvaluateFleetBreakerUseCase),
+  });
   container.registerSingleton(SetFleetQueuePauseUseCase);
   container.register(SetFleetQueuePauseUseCaseToken, {
     useFactory: (c) => c.resolve(SetFleetQueuePauseUseCase),
