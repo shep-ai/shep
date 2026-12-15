@@ -36,8 +36,8 @@
     "croner": "^10.0.0",
     "electron-window-state": "^5.0.3",
     "js-yaml": "^4.3.2",
-    "minimatch": "^7.x",
-    "next": "16.4.3",
+    "minimatch": "^11.0.8",
+    "next": "16.4.6",
     "node-notifier": "^10.0.1",
     "papaparse": "^5.5.3",
     "react": "^19.2.4",
@@ -47,7 +47,7 @@
     "tsyringe": "^4.10.0",
     "umzug": "^3.8.3",
     "which": "^5.0.0",
-    "ws": "^8.20.0",
+    "ws": "^8.23.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

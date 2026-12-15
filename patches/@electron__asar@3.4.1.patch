@@ -1,0 +1,14 @@
+diff --git a/lib/crawlfs.js b/lib/crawlfs.js
+index bc614aba8e5bd1a59df20d2e4b82287f4d0dd506..f31c380db32ccc62064a77045c8a6989b45a0cd9 100644
+--- a/lib/crawlfs.js
++++ b/lib/crawlfs.js
+@@ -32,7 +32,8 @@ const util_1 = require("util");
+ const glob_1 = require("glob");
+ const wrapped_fs_1 = __importDefault(require("./wrapped-fs"));
+ const path = __importStar(require("path"));
+-const glob = (0, util_1.promisify)(glob_1.glob);
++// glob >= 9 returns a promise; the callback form was removed (patched for GHSA-c6wh-w8c3-cv3g)
++const glob = glob_1.glob;
+ async function determineFileType(filename) {
+     const stat = await wrapped_fs_1.default.lstat(filename);
+     if (stat.isFile()) {
