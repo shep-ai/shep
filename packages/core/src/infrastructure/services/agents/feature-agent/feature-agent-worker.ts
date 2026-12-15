@@ -32,6 +32,7 @@ import { type GitRemoteListService } from '@/infrastructure/services/git/git-rem
 import type { IGitForkService } from '@/application/ports/output/services/git-fork-service.interface.js';
 import {
   AgentRunStatus,
+  BreakerEvaluationSource,
   TelemetryProcessKind,
   SecurityMode,
   type AgentEffort,
@@ -45,7 +46,7 @@ import { InitializeSettingsUseCase } from '@/application/use-cases/settings/init
 import { setHeartbeatContext } from './heartbeat.js';
 import {
   claimRunForWorker,
-  drainCapacityQueueAfterFailure,
+  evaluateBreakerThenDrain,
   finishRun,
   recordRunFailure,
   startRunHeartbeat,
@@ -67,6 +68,7 @@ import type { IPluginRepository } from '@/application/ports/output/repositories/
 import type { IMcpServerManager } from '@/application/ports/output/services/mcp-server-manager.interface.js';
 import { UpdateFeatureLifecycleUseCase } from '@/application/use-cases/features/update/update-feature-lifecycle.use-case.js';
 import { AdmitQueuedFeaturesUseCase } from '@/application/use-cases/features/capacity/admit-queued-features.use-case.js';
+import { EvaluateFleetBreakerUseCase } from '@/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
 import { CleanupFeatureWorktreeUseCase } from '@/application/use-cases/features/cleanup-feature-worktree.use-case.js';
 import { startPluginServers, stopPluginServers } from './plugin-startup.js';
 import { startDecisionTool, stopDecisionTool } from './decision-tool-startup.js';
@@ -304,6 +306,14 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
 
   const runRepository = container.resolve<IAgentRunRepository>('IAgentRunRepository');
 
+  // Spec 152: every failure path judges the fleet breaker before it drains the
+  // capacity queue, so a fleet that just crossed the threshold is parked before
+  // this run's slot is handed to the next queued feature.
+  const evaluateBreaker = () =>
+    container
+      .resolve(EvaluateFleetBreakerUseCase)
+      .execute({ source: BreakerEvaluationSource.Worker });
+
   // Claim the run with our PID before building anything. The claim only
   // succeeds from pending/running, so a Stop that landed before we booted
   // (Stop marks the run interrupted and, with no PID yet, signals nothing)
@@ -345,6 +355,7 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
         featureRepository: container.resolve<IFeatureRepository>('IFeatureRepository'),
         recordLifecycleEvent: (event) => recordLifecycleEvent(event),
         drainCapacityQueue: () => container.resolve(AdmitQueuedFeaturesUseCase).execute(),
+        evaluateBreaker,
         log,
       },
       {
@@ -753,7 +764,7 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
       recordRunFinished(AgentRunStatus.failed);
       log(`Run marked as failed: ${result.error}`);
       learning = { state: result };
-      await drainCapacityQueueAfterFailure(drainCapacityQueue, log);
+      await evaluateBreakerThenDrain({ evaluateBreaker, drainCapacityQueue }, log);
       return;
     }
 
@@ -785,6 +796,7 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
         featureRepository,
         recordLifecycleEvent: (event) => recordLifecycleEvent(event),
         drainCapacityQueue,
+        evaluateBreaker,
         log,
       },
       { runId: args.runId, featureId: args.featureId, message, failedAt }
