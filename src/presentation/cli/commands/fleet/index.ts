@@ -11,7 +11,9 @@ import { createApproveCommand } from './approve.command.js';
 import { createPauseCommand, createResumeCommand } from './pause.command.js';
 import { createRetryCommand } from './retry.command.js';
 import { createAuditsCommand } from './audits.command.js';
-import { gateByFeatureFlag } from '../feature-flag-gate.js';
+
+/** Name of the flag-gated `shep fleet audits` subcommand (spec 154). */
+export const FLEET_AUDITS_COMMAND = 'audits';
 
 export function createFleetCommand(): Command {
   const fleet = new Command('fleet').description(
@@ -24,8 +26,9 @@ export function createFleetCommand(): Command {
   fleet.addCommand(createPauseCommand());
   fleet.addCommand(createResumeCommand());
   fleet.addCommand(createRetryCommand());
-  // Independent approval audit (spec 154): hidden and refused with its flag off.
-  fleet.addCommand(gateByFeatureFlag(createAuditsCommand(), 'approvalAudit'));
+  // Independent approval audit (spec 154). The program gates it on its flag
+  // where every command group is gated (cli/index.ts).
+  fleet.addCommand(createAuditsCommand());
 
   return fleet;
 }

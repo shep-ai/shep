@@ -164,6 +164,7 @@ function createShowCommand(): Command {
   return new Command('show')
     .description(t(`${AUDITS}.show.description`))
     .argument('<id>', t(`${AUDITS}.idArg`))
+    .addHelpText('after', examples('shep fleet audits show 3f2a9c1e'))
     .action((id: string) =>
       runCommand(FAILED, async () => {
         const view = await container
@@ -187,6 +188,7 @@ function createActionCommand(verb: string, action: ApprovalAuditAction): Command
   return new Command(verb)
     .description(t(`${AUDITS}.${verb}.description`))
     .argument('<id>', t(`${AUDITS}.idArg`))
+    .addHelpText('after', examples(`shep fleet audits ${verb} 3f2a9c1e`))
     .action((id: string) =>
       runCommand(FAILED, async () => {
         const result = await container
@@ -208,6 +210,7 @@ function createRunCommand(): Command {
   return new Command('run')
     .description(t(`${AUDITS}.run.description`))
     .argument('[id]', t(`${AUDITS}.idArg`))
+    .addHelpText('after', examples('shep fleet audits run', 'shep fleet audits run 3f2a9c1e'))
     .action((id: string | undefined) =>
       runCommand(FAILED, async () => {
         const runner = container.resolve<RunApprovalAuditUseCase>('RunApprovalAuditUseCase');
