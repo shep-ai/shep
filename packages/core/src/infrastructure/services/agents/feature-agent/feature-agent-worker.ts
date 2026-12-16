@@ -35,6 +35,7 @@ import {
   BreakerEvaluationSource,
   TelemetryProcessKind,
   SecurityMode,
+  AutomaticApprovalMechanism,
   type AgentEffort,
   type AgentType,
   type SecurityActionCategory,
@@ -53,6 +54,8 @@ import {
   WORKER_CLAIMABLE_STATUSES,
 } from './worker-run-status.js';
 import { setPhaseTimingContext, recordLifecycleEvent } from './phase-timing-context.js';
+import { setPreAuthorizedGateRecorder } from './approval-audit-context.js';
+import { RecordAutomaticApprovalUseCase } from '@/application/use-cases/approval-audit/record-automatic-approval.use-case.js';
 import { createRunFinishedRecorder, type RunFinishedRecorder } from './worker-telemetry.js';
 import { setTelemetryProcessKind } from '../../telemetry/node-telemetry-runtime.js';
 import type { ITelemetry } from '../../../../application/ports/output/services/telemetry.interface.js';
@@ -488,6 +491,18 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
   // Set phase timing context so executeNode() records per-phase durations
   const timingRepository = container.resolve<IPhaseTimingRepository>('IPhaseTimingRepository');
   setPhaseTimingContext(args.runId, timingRepository);
+
+  // A gate the user pre-authorized (allowPrd / allowPlan / allowMerge) closes
+  // without a person; record it for independent audit (spec 154). Resolved on
+  // use, so a run that never passes such a gate resolves nothing.
+  setPreAuthorizedGateRecorder(async (gate) => {
+    await container.resolve(RecordAutomaticApprovalUseCase).execute({
+      featureId: args.featureId,
+      agentRunId: args.runId,
+      gate,
+      mechanism: AutomaticApprovalMechanism.PreAuthorizedGate,
+    });
+  });
 
   // Capture repos for SIGTERM handler
   runRepoForSignal = runRepository;

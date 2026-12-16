@@ -13,6 +13,8 @@ import {
   FleetTriagePriority,
   FleetTriageCategory,
   GuardrailGateType,
+  AutomaticApprovalMechanism,
+  SupervisorScopeType,
   type FleetTriageItem,
 } from '@/domain/generated/output.js';
 import { createMockFleetRepository } from '../../../../helpers/fleet-repository.mock.js';
@@ -22,6 +24,7 @@ describe('BatchApproveFeaturesUseCase', () => {
   let mockFleetRepo: IFleetRepository;
   let mockApproveUseCase: ApproveAgentRunUseCase;
   let mockLowRisk: { execute: ReturnType<typeof vi.fn> };
+  let mockRecord: { execute: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     mockFleetRepo = {
@@ -38,10 +41,13 @@ describe('BatchApproveFeaturesUseCase', () => {
 
     mockLowRisk = { execute: vi.fn().mockResolvedValue({ lowRisk: true, reason: 'low risk' }) };
 
+    mockRecord = { execute: vi.fn().mockResolvedValue(undefined) };
+
     useCase = new BatchApproveFeaturesUseCase(
       mockFleetRepo,
       mockApproveUseCase,
-      mockLowRisk as never
+      mockLowRisk as never,
+      mockRecord as never
     );
   });
 
@@ -201,6 +207,54 @@ describe('BatchApproveFeaturesUseCase', () => {
       runId: `run-${featureId}`,
       reason: 'waiting',
       createdAt: '2026-09-11T12:00:00Z',
+    });
+
+    it('records each low-risk approval for audit, and nothing else (spec 154)', async () => {
+      vi.mocked(mockFleetRepo.listTriageItems).mockResolvedValue([
+        gate('safe', 'plan'),
+        gate('risky', 'plan'),
+        gate('rejected', 'merge'),
+      ]);
+      mockLowRisk.execute.mockImplementation(({ featureId }: { featureId: string }) =>
+        Promise.resolve(
+          featureId === 'risky'
+            ? { lowRisk: false, reason: 'too big' }
+            : {
+                lowRisk: true,
+                reason: 'ok',
+                ruleId: 'rule-1',
+                scopeType: SupervisorScopeType.app,
+                scopeId: 'app-1',
+              }
+        )
+      );
+      vi.mocked(mockApproveUseCase.execute).mockImplementation((runId: string) =>
+        Promise.resolve(
+          runId === 'run-rejected'
+            ? { approved: false, reason: 'not waiting' }
+            : { approved: true, reason: 'Approved' }
+        )
+      );
+
+      await useCase.execute({ lowRisk: true });
+
+      expect(mockRecord.execute).toHaveBeenCalledTimes(1);
+      expect(mockRecord.execute).toHaveBeenCalledWith({
+        featureId: 'safe',
+        agentRunId: 'run-safe',
+        gate: GuardrailGateType.plan,
+        mechanism: AutomaticApprovalMechanism.LowRiskBatch,
+        scopeType: SupervisorScopeType.app,
+        scopeId: 'app-1',
+        guardrailRuleId: 'rule-1',
+      });
+    });
+
+    it('records nothing for a plain batch approval', async () => {
+      vi.mocked(mockFleetRepo.listTriageItems).mockResolvedValue([gate('a', 'plan')]);
+      vi.mocked(mockApproveUseCase.execute).mockResolvedValue({ approved: true, reason: 'ok' });
+      await useCase.execute({});
+      expect(mockRecord.execute).not.toHaveBeenCalled();
     });
 
     it('approves only the candidates the guardrails prove low-risk', async () => {

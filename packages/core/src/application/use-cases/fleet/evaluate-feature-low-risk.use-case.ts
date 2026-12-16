@@ -50,6 +50,9 @@ export interface FeatureLowRiskAssessment {
   reason: string;
   /** The rule that decided an approval, when one is attributable. */
   ruleId?: string;
+  /** Scope of the supervisor policy whose rules were judged (spec 154). */
+  scopeType?: SupervisorScopeType;
+  scopeId?: string;
 }
 
 @injectable()
@@ -135,6 +138,8 @@ export class EvaluateFeatureLowRiskUseCase {
       lowRisk: evaluation.autoApproved,
       reason: evaluation.rationale,
       ...(evaluation.ruleId ? { ruleId: evaluation.ruleId } : {}),
+      scopeType: policy.scopeType,
+      ...(policy.scopeId !== undefined && { scopeId: policy.scopeId }),
     };
   }
 

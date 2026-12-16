@@ -20,10 +20,15 @@
 
 import { injectable, inject } from 'tsyringe';
 import { ApproveAgentRunUseCase } from '../agents/approve-agent-run.use-case.js';
-import { EvaluateFeatureLowRiskUseCase } from './evaluate-feature-low-risk.use-case.js';
+import {
+  EvaluateFeatureLowRiskUseCase,
+  type FeatureLowRiskAssessment,
+} from './evaluate-feature-low-risk.use-case.js';
+import { RecordAutomaticApprovalUseCase } from '../approval-audit/record-automatic-approval.use-case.js';
 import type { IFleetRepository } from '../../ports/output/repositories/fleet-repository.interface.js';
 import { isGuardrailGateType } from '../../../domain/shared/guardrail-rules.js';
 import {
+  AutomaticApprovalMechanism,
   FleetTriagePriority,
   FleetTriageCategory,
   GuardrailGateType,
@@ -72,7 +77,10 @@ export class BatchApproveFeaturesUseCase {
     @inject(ApproveAgentRunUseCase)
     private readonly approveUseCase: ApproveAgentRunUseCase,
     @inject(EvaluateFeatureLowRiskUseCase)
-    private readonly lowRisk: EvaluateFeatureLowRiskUseCase
+    private readonly lowRisk: EvaluateFeatureLowRiskUseCase,
+    /** Records low-risk approvals for independent audit (spec 154). */
+    @inject(RecordAutomaticApprovalUseCase)
+    private readonly recordApproval?: RecordAutomaticApprovalUseCase
   ) {}
 
   /**
@@ -101,6 +109,7 @@ export class BatchApproveFeaturesUseCase {
     const skipped: { featureId: string; reason: string }[] = [];
 
     for (const item of candidates) {
+      let lowRiskApproval: (FeatureLowRiskAssessment & { gate: GuardrailGateType }) | undefined;
       if (input.lowRisk) {
         const gate =
           item.gateType && isGuardrailGateType(item.gateType) ? item.gateType : undefined;
@@ -118,6 +127,7 @@ export class BatchApproveFeaturesUseCase {
             skipped.push({ featureId: item.featureId, reason: assessment.reason });
             continue;
           }
+          lowRiskApproval = { ...assessment, gate };
         } catch (err) {
           skipped.push({
             featureId: item.featureId,
@@ -131,6 +141,7 @@ export class BatchApproveFeaturesUseCase {
         const result = await this.approveUseCase.execute(item.runId);
         if (result.approved) {
           approvedFeatureIds.push(item.featureId);
+          if (lowRiskApproval) await this.recordLowRiskApproval(item, lowRiskApproval);
         } else {
           failures.push({ featureId: item.featureId, reason: result.reason });
         }
@@ -151,5 +162,22 @@ export class BatchApproveFeaturesUseCase {
       skippedCount: skipped.length,
       skipped,
     };
+  }
+
+  /** Hands a low-risk approval to the audit recorder; it never throws. */
+  private async recordLowRiskApproval(
+    item: GateCandidate,
+    approval: FeatureLowRiskAssessment & { gate: GuardrailGateType }
+  ): Promise<void> {
+    if (!this.recordApproval || approval.gate === GuardrailGateType.all) return;
+    await this.recordApproval.execute({
+      featureId: item.featureId,
+      agentRunId: item.runId,
+      gate: approval.gate,
+      mechanism: AutomaticApprovalMechanism.LowRiskBatch,
+      ...(approval.scopeType !== undefined && { scopeType: approval.scopeType }),
+      ...(approval.scopeId !== undefined && { scopeId: approval.scopeId }),
+      ...(approval.ruleId !== undefined && { guardrailRuleId: approval.ruleId }),
+    });
   }
 }

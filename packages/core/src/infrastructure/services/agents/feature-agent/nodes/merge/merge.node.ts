@@ -54,6 +54,7 @@ import { parseCommitHash, parsePrUrl } from './merge-output-parser.js';
 import { runCiWatchFixLoop } from './ci-watch-fix-loop.js';
 import { ciStatusBlocksAutoMerge } from './ci-helpers.js';
 import { docsBlockAutoMerge, type CheckDocsGate } from './docs-gate.js';
+import { recordPreAuthorizedGate } from '../../approval-audit-context.js';
 import { getSettings } from '@/infrastructure/services/settings.service.js';
 import type { CleanupFeatureWorktreeUseCase } from '@/application/use-cases/features/cleanup-feature-worktree.use-case.js';
 import type { IGitForkService } from '@/application/ports/output/services/git-fork-service.interface.js';
@@ -547,10 +548,14 @@ export function createMergeNode(deps: MergeNodeDeps) {
       };
 
       const userApprovedMerge = isResumeAfterInterrupt && state._approvalAction !== 'rejected';
-      if (
-        (state.approvalGates?.allowMerge && !ciBlocksAutoMerge && !docsBlocksAutoMerge) ||
-        userApprovedMerge
-      ) {
+      const autoMerge =
+        state.approvalGates?.allowMerge === true && !ciBlocksAutoMerge && !docsBlocksAutoMerge;
+      if (autoMerge && !userApprovedMerge) {
+        // The user's gates merge without a person: recorded for independent
+        // audit (spec 154). A no-op unless the worker registered a recorder.
+        await recordPreAuthorizedGate('merge', state.approvalGates);
+      }
+      if (autoMerge || userApprovedMerge) {
         if (prUrl && prNumber) {
           // PR exists: merge via GitHub API directly — no agent or local merge needed.
           // This will fail if the PR is not in a mergeable state (checks pending, reviews needed).

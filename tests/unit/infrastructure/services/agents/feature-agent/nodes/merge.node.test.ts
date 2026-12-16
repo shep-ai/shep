@@ -35,7 +35,9 @@ const {
   mockParsePrUrl,
   mockCleanupExecute,
   mockSetFeatureLifecycle,
+  mockRecordPreAuthorizedGate,
 } = vi.hoisted(() => ({
+  mockRecordPreAuthorizedGate: vi.fn().mockResolvedValue(undefined),
   mockInterrupt: vi.fn(),
   mockShouldInterrupt: vi.fn().mockReturnValue(false),
   mockGetCompletedPhases: vi.fn().mockReturnValue([]),
@@ -95,6 +97,11 @@ vi.mock('@/infrastructure/services/agents/feature-agent/phase-timing-context.js'
   recordPhaseEnd: mockRecordPhaseEnd,
   recordApprovalWaitStart: mockRecordApprovalWaitStart,
   updatePhasePrompt: vi.fn().mockResolvedValue(undefined),
+}));
+
+// Mock the approval-audit hook (spec 154)
+vi.mock('@/infrastructure/services/agents/feature-agent/approval-audit-context.js', () => ({
+  recordPreAuthorizedGate: mockRecordPreAuthorizedGate,
 }));
 
 // Mock lifecycle context
@@ -345,6 +352,13 @@ describe('createMergeNode (agent-driven)', () => {
       expect(result.prNumber).toBe(42);
     });
 
+    it('records a pre-authorized merge for audit on the auto-merge path (spec 154)', async () => {
+      const node = createMergeNode(deps);
+      const gates = { allowPrd: false, allowPlan: false, allowMerge: true };
+      await node(baseState({ approvalGates: gates }));
+      expect(mockRecordPreAuthorizedGate).toHaveBeenCalledWith('merge', gates);
+    });
+
     it('should use gitPrService.mergePr when PR exists and allowMerge=true', async () => {
       const node = createMergeNode(deps);
       const state = baseState({
@@ -544,6 +558,7 @@ describe('createMergeNode (agent-driven)', () => {
       expect(checkDocsGate).toHaveBeenCalledWith('/tmp/repo', ['src/a.ts']);
       expect(mockInterrupt).toHaveBeenCalledWith(expect.objectContaining({ node: 'merge' }));
       expect(deps.gitPrService.mergePr).not.toHaveBeenCalled();
+      expect(mockRecordPreAuthorizedGate).not.toHaveBeenCalled();
       expect(result.messages?.join('\n') ?? '').toContain('docs/, README.md');
     });
 

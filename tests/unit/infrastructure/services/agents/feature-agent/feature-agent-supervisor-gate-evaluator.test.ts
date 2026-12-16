@@ -39,6 +39,7 @@ import { InMemorySupervisorPolicyRepository } from '@/infrastructure/adapters/in
 import {
   AgentRunStatus,
   CiStatus,
+  AutomaticApprovalMechanism,
   GuardrailGateType,
   SupervisorAutonomy,
   SupervisorScopeType,
@@ -201,6 +202,8 @@ interface EvaluatorBundle {
   runRepo: any;
   /** The LLM evaluator, exposed so tests can assert it was skipped. */
   evaluateDecision: EvaluateSupervisorDecisionUseCase;
+  /** Records approvals made without a person (spec 154). */
+  recordApproval: { execute: ReturnType<typeof vi.fn> };
   /** Mock feature repository backing the guardrail metric lookup. */
   featureRepo: { findById: ReturnType<typeof vi.fn> };
   /** Mock git service backing the guardrail metric lookup. */
@@ -275,6 +278,7 @@ function buildEvaluator(opts: {
     }),
   };
 
+  const recordApproval = { execute: vi.fn().mockResolvedValue(undefined) };
   const evaluator = new FeatureAgentSupervisorGateEvaluator(
     applicationRepo(makeApp()),
     getPolicy,
@@ -283,11 +287,13 @@ function buildEvaluator(opts: {
     reject,
     new EvaluateGateGuardrailsUseCase(),
     new CollectGateMetricsUseCase(featureRepo as never, gitPrService as never),
-    settingsRepo(opts.collaboration)
+    settingsRepo(opts.collaboration),
+    recordApproval as never
   );
 
   return {
     evaluator,
+    recordApproval,
     activityLog,
     policyRepo,
     decisionRepo,
@@ -348,6 +354,28 @@ describe('FeatureAgentSupervisorGateEvaluator', () => {
       expect(supEntries.length).toBeGreaterThanOrEqual(1);
     });
 
+    it('records the autonomous approval for audit, with its decision and actor (spec 154)', async () => {
+      await bundle.evaluator.evaluateForGate({
+        runId: 'run-1',
+        featureId: 'feat-1',
+        repositoryPath: '/repo',
+        interruptNode: 'plan',
+      });
+      expect(bundle.recordApproval.execute).toHaveBeenCalledTimes(1);
+      expect(bundle.recordApproval.execute).toHaveBeenCalledWith(
+        expect.objectContaining({
+          featureId: 'feat-1',
+          agentRunId: 'run-1',
+          gate: GuardrailGateType.plan,
+          mechanism: AutomaticApprovalMechanism.SupervisorAutonomous,
+          scopeType: SupervisorScopeType.app,
+          scopeId: 'app-1',
+          supervisorDecisionId: expect.any(String),
+          actorId: expect.stringMatching(/^supervisor:/),
+        })
+      );
+    });
+
     it('auto-rejects the gate via RejectAgentRunUseCase when verdict is reject', async () => {
       bundle = buildEvaluator({ collaboration: true, verdict: SupervisorVerdict.reject });
       await configurePolicy(bundle.policyRepo, SupervisorAutonomy.autonomous);
@@ -362,6 +390,7 @@ describe('FeatureAgentSupervisorGateEvaluator', () => {
       expect(result.autoResolved).toBe(true);
       expect(result.verdict).toBe(SupervisorVerdict.reject);
       expect(bundle.rejectSpy).toHaveBeenCalled();
+      expect(bundle.recordApproval.execute).not.toHaveBeenCalled();
     });
   });
 
@@ -522,6 +551,25 @@ describe('deterministic guardrails (spec 111)', () => {
       expect.objectContaining({ namespace: 'supervisor' })
     );
     expect(decisionSpy).not.toHaveBeenCalled();
+    expect(bundle.recordApproval.execute).toHaveBeenCalledTimes(1);
+    expect(bundle.recordApproval.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        gate: GuardrailGateType.plan,
+        mechanism: AutomaticApprovalMechanism.GuardrailAutoApprove,
+        guardrailRuleId: 'rule-low-risk',
+        actorId: expect.stringMatching(/^supervisor:/),
+      })
+    );
+  });
+
+  it('records nothing when the guardrail escalates (spec 154)', async () => {
+    bundle = buildEvaluator({ collaboration: true, verdict: SupervisorVerdict.approve });
+    await configurePolicy(bundle.policyRepo, SupervisorAutonomy.advisory, [
+      { ...lowRiskRule, maxDiffLines: 10 },
+    ]);
+    const result = await bundle.evaluator.evaluateForGate(gate);
+    expect(result.guardrailVerdict).toBe('escalated');
+    expect(bundle.recordApproval.execute).not.toHaveBeenCalled();
   });
 
   it('escalates and skips the LLM when the diff exceeds the bound', async () => {
