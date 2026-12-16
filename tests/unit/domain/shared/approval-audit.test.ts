@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  auditActions,
   auditsLeft,
   chooseAuditor,
   isAlwaysAudit,
@@ -10,6 +11,8 @@ import {
 import { DEFAULT_APPROVAL_AUDIT_CONFIG } from '@/domain/shared/approval-audit-config.js';
 import {
   AgentType,
+  ApprovalAuditAction,
+  GuardrailTighteningKind,
   ApprovalAuditResolution,
   ApprovalAuditStatus,
   ApprovalAuditVerdict,
@@ -248,5 +251,29 @@ describe('summarizeAudits', () => {
         [AuditorIndependence.FreshContext]: 5,
       },
     });
+  });
+});
+
+describe('auditActions', () => {
+  const done = { status: ApprovalAuditStatus.Completed, resolution: ApprovalAuditResolution.Open };
+  it('offers acknowledge and dismiss on an open audit, apply only with a proposal', () => {
+    expect(auditActions(done)).toEqual([
+      ApprovalAuditAction.Acknowledge,
+      ApprovalAuditAction.Dismiss,
+    ]);
+    expect(
+      auditActions({ ...done, proposalKind: GuardrailTighteningKind.RequireCiPass })
+    ).toContain(ApprovalAuditAction.Apply);
+  });
+  it('offers keep (acknowledge) and revert on an applied tightening, nothing once settled', () => {
+    expect(
+      auditActions({
+        ...done,
+        resolution: ApprovalAuditResolution.Applied,
+        previousRulesJson: '[]',
+      })
+    ).toEqual([ApprovalAuditAction.Acknowledge, ApprovalAuditAction.Revert]);
+    expect(auditActions({ ...done, resolution: ApprovalAuditResolution.Dismissed })).toEqual([]);
+    expect(auditActions({ ...done, status: ApprovalAuditStatus.Pending })).toEqual([]);
   });
 });

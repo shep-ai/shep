@@ -4,7 +4,8 @@
  * FactoryStatusCards — one space's factory at a glance (spec 132): the line,
  * what is building, features in flight and those waiting for approval,
  * incidents and actions waiting for approval, outcomes and customers to
- * tell. Each card opens the page behind it.
+ * tell, and audit disagreements when that flag is on (spec 154). Each card
+ * opens the page behind it.
  */
 
 import Link from 'next/link';
@@ -82,6 +83,17 @@ export function FactoryStatusCards({ status }: { status: FactoryStatus }) {
       attention: status.customersToTell > 0,
     },
   ];
+  // Independent approval audit (spec 154): only with its flag on.
+  const audit = status.approvalAudit;
+  if (audit) {
+    cards.push({
+      key: 'audits',
+      labelKey: 'audits.factoryCard',
+      value: audit.disagreementRate === undefined ? '—' : `${audit.disagreed}/${audit.audited}`,
+      href: '/audits?disagreements=1',
+      attention: audit.openHolds > 0,
+    });
+  }
   return (
     <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
       {cards.map((card) => (

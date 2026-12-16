@@ -27,6 +27,7 @@ import {
   proposalOfAudit,
 } from '../../../domain/shared/approval-audit-decision.js';
 import { applyTightening } from '../../../domain/shared/guardrail-tightening.js';
+import { ACTION_ALLOWED_FROM } from '../../../domain/shared/approval-audit.js';
 import { parseGuardrailRules } from '../../../domain/shared/guardrail-rules.js';
 import type { IApprovalAuditRepository } from '../../ports/output/repositories/approval-audit-repository.interface.js';
 import type { ISettingsRepository } from '../../ports/output/repositories/settings.repository.interface.js';
@@ -52,17 +53,6 @@ const RESOLUTION_OF: Record<ApprovalAuditAction, ApprovalAuditResolution> = {
   [ApprovalAuditAction.Revert]: ApprovalAuditResolution.Reverted,
 };
 
-/** An applied tightening waits for Keep (acknowledge) or Revert. */
-const OPEN_FOR: Record<ApprovalAuditAction, readonly ApprovalAuditResolution[]> = {
-  [ApprovalAuditAction.Acknowledge]: [
-    ApprovalAuditResolution.Open,
-    ApprovalAuditResolution.Applied,
-  ],
-  [ApprovalAuditAction.Dismiss]: [ApprovalAuditResolution.Open],
-  [ApprovalAuditAction.Apply]: [ApprovalAuditResolution.Open],
-  [ApprovalAuditAction.Revert]: [ApprovalAuditResolution.Applied],
-};
-
 type PreAuthorizedGateKey = 'allowPrd' | 'allowPlan' | 'allowMerge';
 const GATE_SETTING: Partial<Record<string, PreAuthorizedGateKey>> = {
   [GuardrailGateType.prd]: 'allowPrd',
@@ -86,7 +76,7 @@ export class ResolveApprovalAuditUseCase {
   async execute(input: ResolveApprovalAuditInput): Promise<ResolveApprovalAuditResult> {
     const audit = await this.audits.findById(input.auditId.trim());
     if (!audit) return fail(`No approval audit "${input.auditId}".`);
-    if (!OPEN_FOR[input.action].includes(audit.resolution)) {
+    if (!ACTION_ALLOWED_FROM[input.action].includes(audit.resolution)) {
       return fail(`This audit is ${audit.resolution}; it cannot be ${input.action}ed.`);
     }
 

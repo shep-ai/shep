@@ -7,6 +7,7 @@
  */
 
 import {
+  ApprovalAuditAction,
   ApprovalAuditResolution,
   ApprovalAuditStatus,
   ApprovalAuditVerdict,
@@ -207,4 +208,40 @@ export function summarizeAudits(audits: readonly ApprovalAudit[]): ApprovalAudit
     openHolds: heldFeatures.size,
     independence,
   };
+}
+
+/** The resolutions from which each action may run. */
+export const ACTION_ALLOWED_FROM: Readonly<
+  Record<ApprovalAuditAction, readonly ApprovalAuditResolution[]>
+> = {
+  [ApprovalAuditAction.Acknowledge]: [
+    ApprovalAuditResolution.Open,
+    ApprovalAuditResolution.Applied,
+  ],
+  [ApprovalAuditAction.Dismiss]: [ApprovalAuditResolution.Open],
+  [ApprovalAuditAction.Apply]: [ApprovalAuditResolution.Open],
+  [ApprovalAuditAction.Revert]: [ApprovalAuditResolution.Applied],
+};
+
+/**
+ * What a person can do with an audit now, in display order: the same answer
+ * for every surface. Apply needs a proposal; Revert needs recorded rules.
+ */
+export function auditActions(
+  audit: Pick<ApprovalAudit, 'resolution' | 'proposalKind' | 'previousRulesJson' | 'status'>
+): ApprovalAuditAction[] {
+  if (audit.status !== ApprovalAuditStatus.Completed) return [];
+  return (Object.values(ApprovalAuditAction) as ApprovalAuditAction[]).filter((action) => {
+    if (!ACTION_ALLOWED_FROM[action].includes(audit.resolution)) return false;
+    if (action === ApprovalAuditAction.Apply) return audit.proposalKind !== undefined;
+    if (action === ApprovalAuditAction.Revert) return audit.previousRulesJson !== undefined;
+    return true;
+  });
+}
+
+/** Whether an audit can be run on demand: anything not running or done. */
+export function canRunAudit(audit: Pick<ApprovalAudit, 'status'>): boolean {
+  return (
+    audit.status !== ApprovalAuditStatus.Running && audit.status !== ApprovalAuditStatus.Completed
+  );
 }

@@ -29,6 +29,7 @@ import {
   FolderGit2,
   Workflow,
   GraduationCap,
+  ShieldCheck,
   Plug,
   Network,
 } from 'lucide-react';
@@ -86,6 +87,7 @@ import { SupplyChainSecuritySettingsSection } from '@/components/features/settin
 import { WorktreeSettingsSection } from '@/components/features/settings/worktree-settings-section';
 import { HarnessSettingsSection } from '@/components/features/settings/harness-settings-section';
 import { SelfLearningSettingsSection } from '@/components/features/settings/self-learning-settings-section';
+import { ApprovalAuditSettingsSection } from '@/components/features/settings/approval-audit-settings-section';
 import { SettingsSectionNav } from './settings-section-nav';
 import { scrollAndHold } from './scroll-and-hold';
 import { useHydrated } from '@/hooks/use-hydrated';
@@ -143,6 +145,7 @@ const SECTIONS = [
   { id: 'worktree', labelKey: 'settings.sections.worktree', icon: FolderGit2 },
   { id: 'harness', labelKey: 'settings.sections.harness', icon: Workflow },
   { id: 'self-learning', labelKey: 'settings.sections.selfLearning', icon: GraduationCap },
+  { id: 'approval-audit', labelKey: 'settings.sections.approvalAudit', icon: ShieldCheck },
   { id: 'security', labelKey: 'settings.sections.security', icon: Shield },
   { id: 'ci', labelKey: 'settings.sections.ci', icon: Activity },
   { id: 'stage-timeouts', labelKey: 'settings.sections.timeouts', icon: Timer },
@@ -655,7 +658,8 @@ export function SettingsPageClient({
         (s: (typeof SECTIONS)[number]) =>
           (s.id !== 'security' || isSupplyChainSecurityEnabled(flags)) &&
           (s.id !== 'harness' || flags.queryAwareHarness) &&
-          (s.id !== 'self-learning' || flags.selfLearning)
+          (s.id !== 'self-learning' || flags.selfLearning) &&
+          (s.id !== 'approval-audit' || flags.approvalAudit)
       ),
     [flags]
   );
@@ -1107,6 +1111,17 @@ export function SettingsPageClient({
           >
             <SelfLearningSettingsSection learning={settings.learning} />
             <SectionHint>{t('settings.selfLearning.hint')}</SectionHint>
+          </div>
+        ) : null}
+
+        {/* ── Approval audit (spec 154, experimental) ── */}
+        {flags.approvalAudit ? (
+          <div
+            id="section-approval-audit"
+            className="grid scroll-mt-32 grid-cols-1 gap-x-5 rounded-lg lg:grid-cols-[minmax(0,1fr)_280px]"
+          >
+            <ApprovalAuditSettingsSection approvalAudit={settings.approvalAudit} />
+            <SectionHint>{t('audits.settings.hint')}</SectionHint>
           </div>
         ) : null}
 

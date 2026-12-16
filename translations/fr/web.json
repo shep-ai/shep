@@ -26,7 +26,8 @@
       "harness": "Harness d'agent",
       "selfLearning": "Auto-apprentissage",
       "telemetry": "Métriques d'utilisation",
-      "a2a": "Connecter des agents"
+      "a2a": "Connecter des agents",
+      "approvalAudit": "Audit des approbations"
     },
     "language": {
       "title": "Langue",
@@ -544,7 +545,8 @@
     "incidents": "Incidents",
     "factory": "Usine",
     "chat": "Chat",
-    "agentActivity": "Activité des agents"
+    "agentActivity": "Activité des agents",
+    "audits": "Audits des approbations"
   },
   "sidebar": {
     "features": "Fonctionnalités",
@@ -2270,5 +2272,81 @@
     },
     "keep": "Conserver",
     "kept": "Version actuelle conservée"
+  },
+  "audits": {
+    "title": "Audits des approbations",
+    "description": "Un auditeur indépendant revérifie les approbations faites sans personne. Un désaccord bloque la fusion jusqu'à votre examen.",
+    "loading": "Loading…",
+    "empty": "No approvals have been audited yet.",
+    "summary": {
+      "title": "Last {{days}} days",
+      "empty": "Nothing has been approved without a person yet.",
+      "rate": "Taux de désaccord",
+      "audited": "Audited",
+      "coverage": "Coverage",
+      "skipped": "Skipped",
+      "holds": "Merges held",
+      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+    },
+    "filters": {
+      "label": "Filter audits",
+      "all": "All",
+      "disagreements": "Disagreements"
+    },
+    "fields": {
+      "gate": "Gate",
+      "mechanism": "Approved by",
+      "approved": "Approved at",
+      "status": "Status",
+      "verdict": "Verdict",
+      "severity": "Severity",
+      "independence": "Independence",
+      "evidence": "Diff from",
+      "resolution": "Resolution",
+      "findings": "Findings",
+      "proposal": "Proposed tightening"
+    },
+    "detail": {
+      "title": "Audit {{id}}",
+      "holds": "This disagreement holds the feature's automatic merge.",
+      "noFindings": "No findings."
+    },
+    "actions": {
+      "acknowledge": "Acknowledge",
+      "dismiss": "Dismiss",
+      "apply": "Apply tightening",
+      "revert": "Revert",
+      "run": "Run audit now"
+    },
+    "done": {
+      "acknowledge": "Audit acknowledged",
+      "dismiss": "Disagreement dismissed",
+      "apply": "Tightening applied",
+      "revert": "Rules reverted",
+      "run": "Audit finished"
+    },
+    "factoryCard": "Désaccords d'audit",
+    "settings": {
+      "title": "Audit des approbations",
+      "description": "How approvals made without a person are re-checked",
+      "sampleRate": "Sample rate",
+      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
+      "maxAuditsPerDay": "Audits per day",
+      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
+      "auditorAgentType": "Auditor agent",
+      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
+      "sameAgent": "Same as the implementer",
+      "auditorModel": "Auditor model",
+      "auditorModelDescription": "Leave empty to pick a different catalogued model",
+      "hold": "Hold the merge on disagreement",
+      "holdDescription": "An open disagreement opens the merge gate for a person",
+      "policy": "Tightening policy",
+      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "policies": {
+        "propose": "Ask me",
+        "apply_tightening": "Apply high-severity ones, then ask"
+      },
+      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+    }
   }
 }

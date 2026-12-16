@@ -28,6 +28,7 @@ import {
 } from '../../../domain/generated/output.js';
 import {
   auditsLeft,
+  canRunAudit,
   chooseAuditor,
   type AuditorChoice,
 } from '../../../domain/shared/approval-audit.js';
@@ -120,13 +121,7 @@ export class RunApprovalAuditUseCase {
     const config = await this.enabledConfig();
     if (!config) return undefined;
     const audit = await this.audits.findById(id);
-    if (
-      !audit ||
-      audit.status === ApprovalAuditStatus.Running ||
-      audit.status === ApprovalAuditStatus.Completed
-    ) {
-      return undefined;
-    }
+    if (!audit || !canRunAudit(audit)) return undefined;
     await this.run({ ...audit, sampled: true }, config, now);
     return (await this.audits.findById(id)) ?? undefined;
   }

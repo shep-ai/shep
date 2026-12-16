@@ -26,7 +26,8 @@
       "harness": "Harness לסוכן",
       "selfLearning": "למידה עצמית",
       "telemetry": "מדדי שימוש",
-      "a2a": "חיבור סוכנים"
+      "a2a": "חיבור סוכנים",
+      "approvalAudit": "ביקורת אישורים"
     },
     "language": {
       "title": "שפה",
@@ -544,7 +545,8 @@
     "incidents": "תקלות",
     "factory": "מפעל",
     "chat": "צ׳אט",
-    "agentActivity": "פעילות סוכנים"
+    "agentActivity": "פעילות סוכנים",
+    "audits": "ביקורת אישורים"
   },
   "sidebar": {
     "features": "פיצ'רים",
@@ -2270,5 +2272,81 @@
     },
     "keep": "להשאיר",
     "kept": "הגרסה הנוכחית נשארה"
+  },
+  "audits": {
+    "title": "ביקורת אישורים",
+    "description": "מבקר בלתי תלוי בודק מחדש אישורים שניתנו ללא אדם. אי-הסכמה עוצרת את המיזוג עד שתבדוק.",
+    "loading": "Loading…",
+    "empty": "No approvals have been audited yet.",
+    "summary": {
+      "title": "Last {{days}} days",
+      "empty": "Nothing has been approved without a person yet.",
+      "rate": "שיעור אי-הסכמה",
+      "audited": "Audited",
+      "coverage": "Coverage",
+      "skipped": "Skipped",
+      "holds": "Merges held",
+      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+    },
+    "filters": {
+      "label": "Filter audits",
+      "all": "All",
+      "disagreements": "Disagreements"
+    },
+    "fields": {
+      "gate": "Gate",
+      "mechanism": "Approved by",
+      "approved": "Approved at",
+      "status": "Status",
+      "verdict": "Verdict",
+      "severity": "Severity",
+      "independence": "Independence",
+      "evidence": "Diff from",
+      "resolution": "Resolution",
+      "findings": "Findings",
+      "proposal": "Proposed tightening"
+    },
+    "detail": {
+      "title": "Audit {{id}}",
+      "holds": "This disagreement holds the feature's automatic merge.",
+      "noFindings": "No findings."
+    },
+    "actions": {
+      "acknowledge": "Acknowledge",
+      "dismiss": "Dismiss",
+      "apply": "Apply tightening",
+      "revert": "Revert",
+      "run": "Run audit now"
+    },
+    "done": {
+      "acknowledge": "Audit acknowledged",
+      "dismiss": "Disagreement dismissed",
+      "apply": "Tightening applied",
+      "revert": "Rules reverted",
+      "run": "Audit finished"
+    },
+    "factoryCard": "אי-הסכמות בביקורת",
+    "settings": {
+      "title": "ביקורת אישורים",
+      "description": "How approvals made without a person are re-checked",
+      "sampleRate": "Sample rate",
+      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
+      "maxAuditsPerDay": "Audits per day",
+      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
+      "auditorAgentType": "Auditor agent",
+      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
+      "sameAgent": "Same as the implementer",
+      "auditorModel": "Auditor model",
+      "auditorModelDescription": "Leave empty to pick a different catalogued model",
+      "hold": "Hold the merge on disagreement",
+      "holdDescription": "An open disagreement opens the merge gate for a person",
+      "policy": "Tightening policy",
+      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "policies": {
+        "propose": "Ask me",
+        "apply_tightening": "Apply high-severity ones, then ask"
+      },
+      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+    }
   }
 }
