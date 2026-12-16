@@ -15,6 +15,10 @@ import { SpecTextReaderService } from '../../services/approval-audit/spec-text-r
 
 import { RecordAutomaticApprovalUseCase } from '../../../application/use-cases/approval-audit/record-automatic-approval.use-case.js';
 import { BuildApprovalAuditEvidenceUseCase } from '../../../application/use-cases/approval-audit/build-approval-audit-evidence.use-case.js';
+import { ApprovalAuditDecisionSettler } from '../../../application/use-cases/approval-audit/approval-audit-decision-settler.js';
+import { ProposeGuardrailTighteningUseCase } from '../../../application/use-cases/approval-audit/propose-guardrail-tightening.use-case.js';
+import { ResolveApprovalAuditUseCase } from '../../../application/use-cases/approval-audit/resolve-approval-audit.use-case.js';
+import { RunApprovalAuditUseCase } from '../../../application/use-cases/approval-audit/run-approval-audit.use-case.js';
 
 export function registerApprovalAudit(container: DependencyContainer): void {
   container.register<IApprovalAuditRepository>('IApprovalAuditRepository', {
@@ -25,4 +29,15 @@ export function registerApprovalAudit(container: DependencyContainer): void {
 
   container.registerSingleton(RecordAutomaticApprovalUseCase);
   container.registerSingleton(BuildApprovalAuditEvidenceUseCase);
+  container.registerSingleton(ApprovalAuditDecisionSettler);
+  container.registerSingleton(ProposeGuardrailTighteningUseCase);
+  container.registerSingleton(ResolveApprovalAuditUseCase);
+  container.registerSingleton(RunApprovalAuditUseCase);
+
+  container.register('ResolveApprovalAuditUseCase', {
+    useFactory: (c) => c.resolve(ResolveApprovalAuditUseCase),
+  });
+  container.register('RunApprovalAuditUseCase', {
+    useFactory: (c) => c.resolve(RunApprovalAuditUseCase),
+  });
 }

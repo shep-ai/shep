@@ -118,12 +118,15 @@ export class SQLiteApprovalAuditRepository implements IApprovalAuditRepository {
     const row = this.db
       .prepare(
         `SELECT * FROM approval_audits
-          WHERE feature_id = ? AND verdict = ? AND resolution = ? AND holds_merge = 1
+          WHERE feature_id = ? AND verdict = ? AND resolution IN (?, ?) AND holds_merge = 1
           ORDER BY approved_at DESC LIMIT 1`
       )
-      .get(featureId, ApprovalAuditVerdict.Disagree, ApprovalAuditResolution.Open) as
-      | ApprovalAuditRow
-      | undefined;
+      .get(
+        featureId,
+        ApprovalAuditVerdict.Disagree,
+        ApprovalAuditResolution.Open,
+        ApprovalAuditResolution.Applied
+      ) as ApprovalAuditRow | undefined;
     return row ? approvalAuditFromDatabase(row) : null;
   }
 }

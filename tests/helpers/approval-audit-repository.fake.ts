@@ -95,7 +95,8 @@ export function createFakeApprovalAuditRepository(
           (r) =>
             r.featureId === featureId &&
             r.verdict === ApprovalAuditVerdict.Disagree &&
-            r.resolution === ApprovalAuditResolution.Open &&
+            (r.resolution === ApprovalAuditResolution.Open ||
+              r.resolution === ApprovalAuditResolution.Applied) &&
             r.holdsMerge
         )
         .sort((a, b) => b.approvedAt.getTime() - a.approvedAt.getTime())[0];

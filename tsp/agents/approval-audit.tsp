@@ -123,6 +123,21 @@ enum ApprovalAuditResolution {
   Reverted: "reverted",
 }
 
+@doc("What a person (or the inbox) can do with an audit")
+enum ApprovalAuditAction {
+  @doc("Read it and keep things as they are")
+  Acknowledge: "acknowledge",
+
+  @doc("Dismiss the disagreement")
+  Dismiss: "dismiss",
+
+  @doc("Apply the proposed tightening")
+  Apply: "apply",
+
+  @doc("Revert an applied tightening to the exact rules before it")
+  Revert: "revert",
+}
+
 @doc("The one way an auditor may propose to tighten automatic approval")
 enum GuardrailTighteningKind {
   @doc("Lower a rule's maxDiffLines")

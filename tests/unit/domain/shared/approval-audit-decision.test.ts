@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   APPROVAL_AUDIT_QUESTION_PREFIX,
-  AuditDecisionAnswer,
   appliedQuestionText,
   auditVerdictFromResponses,
   buildAppliedTighteningDecision,
@@ -9,6 +8,7 @@ import {
   proposedQuestionText,
 } from '@/domain/shared/approval-audit-decision.js';
 import {
+  ApprovalAuditAction,
   AutomaticApprovalMechanism,
   DecisionKind,
   GuardrailGateType,
@@ -40,7 +40,7 @@ describe('approval audit decisions', () => {
       auditVerdictFromResponses([
         { questionId: `${APPROVAL_AUDIT_QUESTION_PREFIX}audit-9`, optionIds: ['revert'] },
       ])
-    ).toEqual({ auditId: 'audit-9', answer: AuditDecisionAnswer.Revert });
+    ).toEqual({ auditId: 'audit-9', action: ApprovalAuditAction.Revert });
     expect(
       auditVerdictFromResponses([{ questionId: 'other:1', optionIds: ['apply'] }])
     ).toBeUndefined();

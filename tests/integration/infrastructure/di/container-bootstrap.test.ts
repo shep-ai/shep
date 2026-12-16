@@ -310,6 +310,8 @@ const CRITICAL_INFRA_TOKENS: readonly string[] = [
   // Independent approval audit (spec 154)
   'IApprovalAuditRepository',
   'ISpecTextReader',
+  'ResolveApprovalAuditUseCase',
+  'RunApprovalAuditUseCase',
   'IAutopilotPolicyRepository',
   'IAutopilotRunRepository',
   'IIncidentEventRepository',

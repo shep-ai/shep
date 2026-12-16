@@ -54,6 +54,7 @@ import {
 import { ApproveAgentRunUseCase } from './approve-agent-run.use-case.js';
 import { RejectAgentRunUseCase } from './reject-agent-run.use-case.js';
 import { ResolveHarnessDecisionUseCase } from '../harness-learning/resolve-harness-decision.use-case.js';
+import { ResolveApprovalAuditUseCase } from '../approval-audit/resolve-approval-audit.use-case.js';
 
 /** Decisions the learned-harness resolver applies. */
 const HARNESS_DECISION_KINDS: ReadonlySet<DecisionKind> = new Set([
@@ -98,7 +99,10 @@ export class AnswerAgentQuestionUseCase {
     private readonly telemetry: ITelemetry,
     /** Applies answers to learned-harness candidates (spec 150); optional for older callers. */
     @inject(ResolveHarnessDecisionUseCase)
-    private readonly harnessDecisions?: ResolveHarnessDecisionUseCase
+    private readonly harnessDecisions?: ResolveHarnessDecisionUseCase,
+    /** Applies answers to approval-audit tightenings (spec 154); optional for older callers. */
+    @inject(ResolveApprovalAuditUseCase)
+    private readonly auditDecisions?: ResolveApprovalAuditUseCase
   ) {}
 
   async execute(input: AnswerAgentQuestionInput): Promise<AnswerAgentQuestionResult> {
@@ -141,6 +145,9 @@ export class AnswerAgentQuestionUseCase {
     // back or keep a regressed version (spec 153).
     if (responses && existing.decision && HARNESS_DECISION_KINDS.has(existing.decision.kind)) {
       await this.harnessDecisions?.execute(responses, input.answeredBy);
+    }
+    if (responses && existing.decision?.kind === DecisionKind.GuardrailTightening) {
+      await this.auditDecisions?.answer(responses, input.answeredBy);
     }
 
     const updated = await this.questionRepository.findById(input.appId, input.questionId);

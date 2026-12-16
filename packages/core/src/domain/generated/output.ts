@@ -10487,6 +10487,12 @@ export enum ShepProcessState {
   Crashed = 'crashed',
   Exited = 'exited',
 }
+export enum ApprovalAuditAction {
+  Acknowledge = 'acknowledge',
+  Dismiss = 'dismiss',
+  Apply = 'apply',
+  Revert = 'revert',
+}
 export enum SpaceResolutionSource {
   Assignment = 'Assignment',
   Rule = 'Rule',

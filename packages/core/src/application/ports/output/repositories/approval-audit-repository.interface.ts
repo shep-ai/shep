@@ -37,6 +37,10 @@ export interface IApprovalAuditRepository {
   list(filter?: ApprovalAuditFilter): Promise<ApprovalAudit[]>;
   /** Audits that produced a verdict at or after `since`, plus those running now. */
   countAuditedSince(since: Date): Promise<number>;
-  /** The open Disagree audit holding this feature's automatic merge, if any. */
+  /**
+   * The Disagree audit holding this feature's automatic merge, if any: one a
+   * person has not resolved yet (Open, or Applied by the policy and waiting
+   * for Keep or Revert).
+   */
   findOpenHold(featureId: string): Promise<ApprovalAudit | null>;
 }

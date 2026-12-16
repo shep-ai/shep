@@ -15,9 +15,11 @@
  */
 
 import {
+  ApprovalAuditAction,
   DecisionKind,
   DecisionResponseMode,
   GuardrailTighteningKind,
+  type ApprovalAudit,
   type AutomaticApprovalMechanism,
   type Decision,
   type DecisionResponse,
@@ -30,14 +32,6 @@ export const AUDIT_APPLY_OPTION_ID = 'apply';
 export const AUDIT_DISMISS_OPTION_ID = 'dismiss';
 export const AUDIT_KEEP_OPTION_ID = 'keep';
 export const AUDIT_REVERT_OPTION_ID = 'revert';
-
-/** What a person can answer about an audit's tightening. */
-export enum AuditDecisionAnswer {
-  Apply = 'apply',
-  Dismiss = 'dismiss',
-  Keep = 'keep',
-  Revert = 'revert',
-}
 
 const CHANGE_TEXT: Record<GuardrailTighteningKind, (p: TighteningProposal) => string> = {
   [GuardrailTighteningKind.LowerMaxDiffLines]: (p) =>
@@ -54,6 +48,22 @@ const CHANGE_TEXT: Record<GuardrailTighteningKind, (p: TighteningProposal) => st
   [GuardrailTighteningKind.DisablePreAuthorizedGate]: (p) =>
     `stop pre-approving the ${p.value} gate`,
 };
+
+/**
+ * The tightening an audit carries, rebuilt from its stored fields; a rule the
+ * proposal adds goes on the audited gate.
+ */
+export function proposalOfAudit(
+  audit: Pick<ApprovalAudit, 'proposalKind' | 'proposalRuleId' | 'proposalValue' | 'gate'>
+): TighteningProposal | undefined {
+  if (audit.proposalKind === undefined) return undefined;
+  return {
+    kind: audit.proposalKind,
+    ...(audit.proposalRuleId !== undefined && { ruleId: audit.proposalRuleId }),
+    ...(audit.proposalValue !== undefined && { value: audit.proposalValue }),
+    ...(audit.proposalRuleId === undefined && { gate: audit.gate }),
+  };
+}
 
 /** One plain sentence describing the proposed change. */
 export function describeTightening(proposal: TighteningProposal): string {
@@ -141,16 +151,17 @@ export function buildAppliedTighteningDecision(
   return decision(id, auditId, question, true);
 }
 
-const OPTION_ANSWERS: readonly [string, AuditDecisionAnswer][] = [
-  [AUDIT_APPLY_OPTION_ID, AuditDecisionAnswer.Apply],
-  [AUDIT_DISMISS_OPTION_ID, AuditDecisionAnswer.Dismiss],
-  [AUDIT_KEEP_OPTION_ID, AuditDecisionAnswer.Keep],
-  [AUDIT_REVERT_OPTION_ID, AuditDecisionAnswer.Revert],
+/** Keep means "leave the applied tightening in place": an acknowledgement. */
+const OPTION_ACTIONS: readonly [string, ApprovalAuditAction][] = [
+  [AUDIT_APPLY_OPTION_ID, ApprovalAuditAction.Apply],
+  [AUDIT_DISMISS_OPTION_ID, ApprovalAuditAction.Dismiss],
+  [AUDIT_KEEP_OPTION_ID, ApprovalAuditAction.Acknowledge],
+  [AUDIT_REVERT_OPTION_ID, ApprovalAuditAction.Revert],
 ];
 
 export interface AuditDecisionVerdict {
   auditId: string;
-  answer: AuditDecisionAnswer;
+  action: ApprovalAuditAction;
 }
 
 /** Read the answer from responses; undefined when they do not answer an audit. */
@@ -160,6 +171,6 @@ export function auditVerdictFromResponses(
   const response = responses.find((r) => r.questionId.startsWith(APPROVAL_AUDIT_QUESTION_PREFIX));
   if (!response) return undefined;
   const auditId = response.questionId.slice(APPROVAL_AUDIT_QUESTION_PREFIX.length);
-  const match = OPTION_ANSWERS.find(([optionId]) => response.optionIds.includes(optionId));
-  return match ? { auditId, answer: match[1] } : undefined;
+  const match = OPTION_ACTIONS.find(([optionId]) => response.optionIds.includes(optionId));
+  return match ? { auditId, action: match[1] } : undefined;
 }

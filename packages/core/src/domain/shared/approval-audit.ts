@@ -140,6 +140,12 @@ function pickDifferentModel(
   return catalogue.find((m) => m !== implementerModel);
 }
 
+/** A disagreement still holds a merge until a person resolves it. */
+const HOLDING_RESOLUTIONS: ReadonlySet<ApprovalAuditResolution> = new Set([
+  ApprovalAuditResolution.Open,
+  ApprovalAuditResolution.Applied,
+]);
+
 /** What a set of audits adds up to. */
 export interface ApprovalAuditCounts {
   /** Every automatic approval recorded. */
@@ -187,8 +193,7 @@ export function summarizeAudits(audits: readonly ApprovalAudit[]): ApprovalAudit
     audited++;
     if (a.verdict !== ApprovalAuditVerdict.Disagree) continue;
     disagreed++;
-    if (a.holdsMerge && a.resolution === ApprovalAuditResolution.Open)
-      heldFeatures.add(a.featureId);
+    if (a.holdsMerge && HOLDING_RESOLUTIONS.has(a.resolution)) heldFeatures.add(a.featureId);
   }
   return {
     recorded: audits.length,
