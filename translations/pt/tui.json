@@ -330,7 +330,8 @@
         "control-center": "Abrir uma janela para cada funcionalidade ativa",
         "chat": "Conversar com o agente da funcionalidade",
         "harness-decisions": "Rever as alterações aprendidas do harness",
-        "new-feature": "Criar uma nova funcionalidade"
+        "new-feature": "Criar uma nova funcionalidade",
+        "fleet-controller": "Gerir o controlador da frota"
       }
     },
     "copied": "Id de {{name}} copiado: {{id}}",
@@ -386,6 +387,34 @@
       "progress": "A criar uma funcionalidade em {{repository}}…",
       "created": "{{name}} criada",
       "queued": "{{name}} criada — em fila na posição {{position}}"
+    },
+    "fleetController": {
+      "title": "Controlador da frota",
+      "off": "O controlador da frota está desligado",
+      "mode": "modo {{mode}}",
+      "nextUp": "A seguir",
+      "emptyQueue": "Nada na fila",
+      "held": "retida",
+      "holds": "Retenções",
+      "noHolds": "Sem retenções",
+      "proposals": "Propostas pendentes: {{count}}",
+      "actions": "Ações",
+      "action": {
+        "switch_to_advisory": "Mudar para consultivo",
+        "switch_to_autonomous": "Mudar para autônomo",
+        "apply_proposal": "Aplicar proposta",
+        "lift_hold": "Remover retenção",
+        "clear_plan": "Limpar plano"
+      },
+      "done": {
+        "switch_to_advisory": "Agora em consultivo",
+        "switch_to_autonomous": "Agora em autônomo",
+        "apply_proposal": "Proposta aplicada",
+        "lift_hold": "Retenção removida",
+        "clear_plan": "Plano de admissão limpo"
+      },
+      "hint": "↑↓ escolher · enter executar · esc voltar às funcionalidades",
+      "progress": "Atualizando o controlador da frota…"
     }
   }
 }

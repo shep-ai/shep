@@ -145,6 +145,7 @@ export class FeatureConsoleView implements Component {
               filterActive: this.roster.query.trim() !== '',
               harnessDecisions: this.harnessCount,
               newFeature: this.deps.newFeature === true,
+              fleetController: this.deps.fleetController === true,
             },
             this.deps.t
           )
@@ -197,9 +198,12 @@ export class FeatureConsoleView implements Component {
     if (key === ConsoleKey.CopyId && row) return this.deps.intents.copyId(row);
     if (key === ConsoleKey.ControlCenter) return this.deps.intents.openControlCenter();
     if (key === ConsoleKey.Chat && row) return this.openChat(row);
-    const { harness, create } = this.overlays;
+    const { harness, create, controller } = this.overlays;
     if (key === ConsoleKey.HarnessDecisions && this.deps.harnessDecisions) {
       return this.openOverlay(harness, () => harness.open());
+    }
+    if (key === ConsoleKey.FleetController && this.deps.fleetController) {
+      return this.openOverlay(controller, () => controller.open());
     }
     if (key === ConsoleKey.NewFeature && row && this.deps.newFeature) {
       return this.openOverlay(create, () =>

@@ -330,7 +330,8 @@
         "control-center": "Open a window for every active feature",
         "chat": "Chat with the feature's agent",
         "harness-decisions": "Review learned harness changes",
-        "new-feature": "Create a new feature"
+        "new-feature": "Create a new feature",
+        "fleet-controller": "Manage the fleet controller"
       }
     },
     "copied": "Copied the id of {{name}}: {{id}}",
@@ -386,6 +387,34 @@
       "progress": "Creating a feature in {{repository}}…",
       "created": "Created {{name}}",
       "queued": "Created {{name}} — queued at position {{position}}"
+    },
+    "fleetController": {
+      "title": "Fleet controller",
+      "off": "The fleet controller is off",
+      "mode": "mode {{mode}}",
+      "nextUp": "Next up",
+      "emptyQueue": "Nothing is queued",
+      "held": "held",
+      "holds": "Holds",
+      "noHolds": "No holds",
+      "proposals": "Proposals waiting: {{count}}",
+      "actions": "Actions",
+      "action": {
+        "switch_to_advisory": "Switch to Advisory",
+        "switch_to_autonomous": "Switch to Autonomous",
+        "apply_proposal": "Apply proposal",
+        "lift_hold": "Lift hold",
+        "clear_plan": "Clear plan"
+      },
+      "done": {
+        "switch_to_advisory": "Switched to Advisory",
+        "switch_to_autonomous": "Switched to Autonomous",
+        "apply_proposal": "Proposal applied",
+        "lift_hold": "Hold lifted",
+        "clear_plan": "Admission plan cleared"
+      },
+      "hint": "↑↓ choose · enter do it · esc back to the features",
+      "progress": "Updating the fleet controller…"
     }
   }
 }

@@ -330,7 +330,8 @@
         "control-center": "Відкрити вікно для кожної активної фічі",
         "chat": "Чат з агентом фічі",
         "harness-decisions": "Переглянути вивчені зміни harness",
-        "new-feature": "Створити нову функцію"
+        "new-feature": "Створити нову функцію",
+        "fleet-controller": "Керувати контролером флоту"
       }
     },
     "copied": "Id {{name}} скопійовано: {{id}}",
@@ -386,6 +387,34 @@
       "progress": "Створення функції в {{repository}}…",
       "created": "Створено: {{name}}",
       "queued": "Створено: {{name}} — у черзі на позиції {{position}}"
+    },
+    "fleetController": {
+      "title": "Контролер флоту",
+      "off": "Контролер флоту вимкнено",
+      "mode": "режим {{mode}}",
+      "nextUp": "Наступні",
+      "emptyQueue": "Черга порожня",
+      "held": "утримано",
+      "holds": "Утримання",
+      "noHolds": "Утримань немає",
+      "proposals": "Пропозицій, що чекають: {{count}}",
+      "actions": "Дії",
+      "action": {
+        "switch_to_advisory": "Перейти в дорадчий",
+        "switch_to_autonomous": "Перейти в автономний",
+        "apply_proposal": "Застосувати пропозицію",
+        "lift_hold": "Зняти утримання",
+        "clear_plan": "Скинути план"
+      },
+      "done": {
+        "switch_to_advisory": "Режим: дорадчий",
+        "switch_to_autonomous": "Режим: автономний",
+        "apply_proposal": "Пропозицію застосовано",
+        "lift_hold": "Утримання знято",
+        "clear_plan": "План допуску скинуто"
+      },
+      "hint": "↑↓ вибрати · enter виконати · esc назад до фіч",
+      "progress": "Оновлення контролера флоту…"
     }
   }
 }

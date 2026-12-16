@@ -330,7 +330,8 @@
         "control-center": "Ouvrir une fenêtre pour chaque fonctionnalité active",
         "chat": "Discuter avec l’agent de la fonctionnalité",
         "harness-decisions": "Examiner les changements appris du harness",
-        "new-feature": "Créer une nouvelle fonctionnalité"
+        "new-feature": "Créer une nouvelle fonctionnalité",
+        "fleet-controller": "Gérer le contrôleur de flotte"
       }
     },
     "copied": "Id de {{name}} copié : {{id}}",
@@ -386,6 +387,34 @@
       "progress": "Création d'une fonctionnalité dans {{repository}}…",
       "created": "{{name}} créée",
       "queued": "{{name}} créée — en file d'attente, position {{position}}"
+    },
+    "fleetController": {
+      "title": "Contrôleur de flotte",
+      "off": "Le contrôleur de flotte est désactivé",
+      "mode": "mode {{mode}}",
+      "nextUp": "À suivre",
+      "emptyQueue": "Rien en file d'attente",
+      "held": "suspendue",
+      "holds": "Suspensions",
+      "noHolds": "Aucune suspension",
+      "proposals": "Propositions en attente : {{count}}",
+      "actions": "Actions",
+      "action": {
+        "switch_to_advisory": "Passer en consultatif",
+        "switch_to_autonomous": "Passer en autonome",
+        "apply_proposal": "Appliquer la proposition",
+        "lift_hold": "Lever la suspension",
+        "clear_plan": "Effacer le plan"
+      },
+      "done": {
+        "switch_to_advisory": "Passé en consultatif",
+        "switch_to_autonomous": "Passé en autonome",
+        "apply_proposal": "Proposition appliquée",
+        "lift_hold": "Suspension levée",
+        "clear_plan": "Plan d'admission effacé"
+      },
+      "hint": "↑↓ choisir · entrée exécuter · échap retour aux fonctionnalités",
+      "progress": "Mise à jour du contrôleur de flotte…"
     }
   }
 }

@@ -126,6 +126,7 @@ describe('FeatureConsoleView', () => {
       sendChat: vi.fn(),
       answerChat: vi.fn(),
       answerHarnessDecision: vi.fn(),
+      performFleetController: vi.fn(),
       createFeature: vi.fn(),
       quit: vi.fn(),
       requestRender: vi.fn(),
@@ -643,6 +644,28 @@ describe('FeatureConsoleView', () => {
       expect(screen(220).at(-1)).toContain('ctrl+p palette');
       press('?');
       expect(screen().join('\n')).toContain('command palette');
+    });
+  });
+
+  describe('fleet controller (spec 155)', () => {
+    it('ignores m while the controller is not offered', () => {
+      view.setSnapshot(snapshot([row('aaaa1111')]));
+      press('m');
+      expect(screen().join('\n')).not.toContain('Fleet controller');
+    });
+
+    it('opens the controller overlay with m when offered, and closes it with esc', () => {
+      view = new FeatureConsoleView({
+        t,
+        rows: () => height,
+        intents: intents as unknown as FeatureConsoleIntents,
+        fleetController: true,
+      });
+      view.setSnapshot(snapshot([row('aaaa1111')]));
+      press('m');
+      expect(screen().join('\n')).toContain('Fleet controller');
+      press('\x1b');
+      expect(screen().join('\n')).not.toContain('Fleet controller');
     });
   });
 

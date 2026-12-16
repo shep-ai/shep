@@ -330,7 +330,8 @@
         "control-center": "Открыть окно для каждой активной фичи",
         "chat": "Чат с агентом фичи",
         "harness-decisions": "Просмотреть изученные изменения harness",
-        "new-feature": "Создать новую функцию"
+        "new-feature": "Создать новую функцию",
+        "fleet-controller": "Управлять контроллером флота"
       }
     },
     "copied": "Id {{name}} скопирован: {{id}}",
@@ -386,6 +387,34 @@
       "progress": "Создание функции в {{repository}}…",
       "created": "Создано: {{name}}",
       "queued": "Создано: {{name}} — в очереди на позиции {{position}}"
+    },
+    "fleetController": {
+      "title": "Контроллер флота",
+      "off": "Контроллер флота выключен",
+      "mode": "режим {{mode}}",
+      "nextUp": "Следующие",
+      "emptyQueue": "Очередь пуста",
+      "held": "удержана",
+      "holds": "Удержания",
+      "noHolds": "Удержаний нет",
+      "proposals": "Ожидающих предложений: {{count}}",
+      "actions": "Действия",
+      "action": {
+        "switch_to_advisory": "Перейти в совещательный",
+        "switch_to_autonomous": "Перейти в автономный",
+        "apply_proposal": "Применить предложение",
+        "lift_hold": "Снять удержание",
+        "clear_plan": "Сбросить план"
+      },
+      "done": {
+        "switch_to_advisory": "Режим: совещательный",
+        "switch_to_autonomous": "Режим: автономный",
+        "apply_proposal": "Предложение применено",
+        "lift_hold": "Удержание снято",
+        "clear_plan": "План допуска сброшен"
+      },
+      "hint": "↑↓ выбрать · enter выполнить · esc назад к фичам",
+      "progress": "Обновление контроллера флота…"
     }
   }
 }

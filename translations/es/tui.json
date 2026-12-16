@@ -330,7 +330,8 @@
         "control-center": "Abrir una ventana para cada funcionalidad activa",
         "chat": "Chatear con el agente de la funcionalidad",
         "harness-decisions": "Revisar los cambios aprendidos del harness",
-        "new-feature": "Crear una nueva función"
+        "new-feature": "Crear una nueva función",
+        "fleet-controller": "Gestionar el controlador de la flota"
       }
     },
     "copied": "Id de {{name}} copiado: {{id}}",
@@ -386,6 +387,34 @@
       "progress": "Creando una función en {{repository}}…",
       "created": "{{name}} creada",
       "queued": "{{name}} creada — en cola en la posición {{position}}"
+    },
+    "fleetController": {
+      "title": "Controlador de la flota",
+      "off": "El controlador de la flota está apagado",
+      "mode": "modo {{mode}}",
+      "nextUp": "A continuación",
+      "emptyQueue": "No hay nada en cola",
+      "held": "retenida",
+      "holds": "Retenciones",
+      "noHolds": "Sin retenciones",
+      "proposals": "Propuestas pendientes: {{count}}",
+      "actions": "Acciones",
+      "action": {
+        "switch_to_advisory": "Pasar a consultivo",
+        "switch_to_autonomous": "Pasar a autónomo",
+        "apply_proposal": "Aplicar propuesta",
+        "lift_hold": "Levantar retención",
+        "clear_plan": "Borrar plan"
+      },
+      "done": {
+        "switch_to_advisory": "Ahora en consultivo",
+        "switch_to_autonomous": "Ahora en autónomo",
+        "apply_proposal": "Propuesta aplicada",
+        "lift_hold": "Retención levantada",
+        "clear_plan": "Plan de admisión borrado"
+      },
+      "hint": "↑↓ elegir · enter ejecutar · esc volver a las funcionalidades",
+      "progress": "Actualizando el controlador de la flota…"
     }
   }
 }

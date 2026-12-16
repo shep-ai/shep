@@ -330,7 +330,8 @@
         "control-center": "Ein Fenster für jedes aktive Feature öffnen",
         "chat": "Mit dem Agenten des Features chatten",
         "harness-decisions": "Gelernte Harness-Änderungen prüfen",
-        "new-feature": "Neues Feature erstellen"
+        "new-feature": "Neues Feature erstellen",
+        "fleet-controller": "Flotten-Controller verwalten"
       }
     },
     "copied": "ID von {{name}} kopiert: {{id}}",
@@ -386,6 +387,34 @@
       "progress": "Feature in {{repository}} wird erstellt…",
       "created": "{{name}} erstellt",
       "queued": "{{name}} erstellt — in der Warteschlange an Position {{position}}"
+    },
+    "fleetController": {
+      "title": "Flotten-Controller",
+      "off": "Der Flotten-Controller ist aus",
+      "mode": "Modus {{mode}}",
+      "nextUp": "Als Nächstes",
+      "emptyQueue": "Nichts in der Warteschlange",
+      "held": "gesperrt",
+      "holds": "Sperren",
+      "noHolds": "Keine Sperren",
+      "proposals": "Offene Vorschläge: {{count}}",
+      "actions": "Aktionen",
+      "action": {
+        "switch_to_advisory": "Zu beratend wechseln",
+        "switch_to_autonomous": "Zu autonom wechseln",
+        "apply_proposal": "Vorschlag übernehmen",
+        "lift_hold": "Sperre aufheben",
+        "clear_plan": "Plan verwerfen"
+      },
+      "done": {
+        "switch_to_advisory": "Zu beratend gewechselt",
+        "switch_to_autonomous": "Zu autonom gewechselt",
+        "apply_proposal": "Vorschlag übernommen",
+        "lift_hold": "Sperre aufgehoben",
+        "clear_plan": "Zulassungsplan verworfen"
+      },
+      "hint": "↑↓ wählen · Enter ausführen · Esc zurück zu den Features",
+      "progress": "Flotten-Controller wird aktualisiert…"
     }
   }
 }

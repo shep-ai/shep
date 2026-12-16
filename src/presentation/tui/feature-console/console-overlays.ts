@@ -8,11 +8,13 @@ import type { FeatureConsoleRow } from '@/application/use-cases/feature-console/
 import { ChatView } from './chat-view.js';
 import type { FeatureConsoleViewDeps } from './console-intents.js';
 import { HarnessDecisionsView } from './harness-decisions-view.js';
+import { FleetControllerOverlay } from './console-fleet-controller.js';
 import { NewFeatureView } from './new-feature-view.js';
 
 export interface ConsoleOverlays {
   chat: ChatView;
   harness: HarnessDecisionsView;
+  controller: FleetControllerOverlay;
   create: NewFeatureView;
 }
 
@@ -51,6 +53,13 @@ export function createOverlays(deps: FeatureConsoleViewDeps, host: OverlayHost):
       adopt: (item) => answer(item, { accept: true }),
       reject: (item, feedback) =>
         answer(item, { accept: false, ...(feedback ? { feedback } : {}) }),
+      close: () => host.closed(),
+      quit,
+    }),
+    controller: new FleetControllerOverlay(t, {
+      perform: (item) => {
+        if (!host.busy()) intents.performFleetController(item);
+      },
       close: () => host.closed(),
       quit,
     }),

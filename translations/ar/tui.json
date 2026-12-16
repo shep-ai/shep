@@ -330,7 +330,8 @@
         "control-center": "فتح نافذة لكل ميزة نشطة",
         "chat": "الدردشة مع وكيل الميزة",
         "harness-decisions": "مراجعة تغييرات الـ harness المُتعلَّمة",
-        "new-feature": "إنشاء ميزة جديدة"
+        "new-feature": "إنشاء ميزة جديدة",
+        "fleet-controller": "إدارة وحدة التحكم في الأسطول"
       }
     },
     "copied": "تم نسخ معرّف {{name}}: {{id}}",
@@ -386,6 +387,34 @@
       "progress": "جارٍ إنشاء ميزة في {{repository}}…",
       "created": "تم إنشاء {{name}}",
       "queued": "تم إنشاء {{name}} — في قائمة الانتظار بالموضع {{position}}"
+    },
+    "fleetController": {
+      "title": "وحدة التحكم في الأسطول",
+      "off": "وحدة التحكم في الأسطول متوقفة",
+      "mode": "الوضع {{mode}}",
+      "nextUp": "التالي",
+      "emptyQueue": "لا شيء في الانتظار",
+      "held": "موقوفة",
+      "holds": "الإيقافات",
+      "noHolds": "لا توجد إيقافات",
+      "proposals": "اقتراحات منتظرة: {{count}}",
+      "actions": "الإجراءات",
+      "action": {
+        "switch_to_advisory": "التبديل إلى الاستشاري",
+        "switch_to_autonomous": "التبديل إلى الذاتي",
+        "apply_proposal": "تطبيق الاقتراح",
+        "lift_hold": "رفع الإيقاف",
+        "clear_plan": "مسح الخطة"
+      },
+      "done": {
+        "switch_to_advisory": "تم التبديل إلى الاستشاري",
+        "switch_to_autonomous": "تم التبديل إلى الذاتي",
+        "apply_proposal": "طُبّق الاقتراح",
+        "lift_hold": "رُفع الإيقاف",
+        "clear_plan": "مُسحت خطة القبول"
+      },
+      "hint": "↑↓ اختيار · enter تنفيذ · esc العودة إلى الميزات",
+      "progress": "جارٍ تحديث وحدة التحكم في الأسطول…"
     }
   }
 }

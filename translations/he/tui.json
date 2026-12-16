@@ -330,7 +330,8 @@
         "control-center": "פתיחת חלון לכל פיצ'ר פעיל",
         "chat": "צ'אט עם הסוכן של הפיצ'ר",
         "harness-decisions": "סקירת שינויי harness שנלמדו",
-        "new-feature": "יצירת פיצ'ר חדש"
+        "new-feature": "יצירת פיצ'ר חדש",
+        "fleet-controller": "ניהול בקר הצי"
       }
     },
     "copied": "המזהה של {{name}} הועתק: {{id}}",
@@ -386,6 +387,34 @@
       "progress": "יוצר פיצ'ר ב-{{repository}}…",
       "created": "{{name}} נוצר",
       "queued": "{{name}} נוצר — בתור במקום {{position}}"
+    },
+    "fleetController": {
+      "title": "בקר הצי",
+      "off": "בקר הצי כבוי",
+      "mode": "מצב {{mode}}",
+      "nextUp": "הבאים בתור",
+      "emptyQueue": "אין דבר בתור",
+      "held": "עצור",
+      "holds": "עצירות",
+      "noHolds": "אין עצירות",
+      "proposals": "הצעות ממתינות: {{count}}",
+      "actions": "פעולות",
+      "action": {
+        "switch_to_advisory": "מעבר למצב מייעץ",
+        "switch_to_autonomous": "מעבר למצב אוטונומי",
+        "apply_proposal": "החלת ההצעה",
+        "lift_hold": "הסרת העצירה",
+        "clear_plan": "ניקוי התוכנית"
+      },
+      "done": {
+        "switch_to_advisory": "עבר למצב מייעץ",
+        "switch_to_autonomous": "עבר למצב אוטונומי",
+        "apply_proposal": "ההצעה הוחלה",
+        "lift_hold": "העצירה הוסרה",
+        "clear_plan": "תוכנית הקבלה נוקתה"
+      },
+      "hint": "↑↓ בחירה · enter ביצוע · esc חזרה לפיצ'רים",
+      "progress": "מעדכן את בקר הצי…"
     }
   }
 }
