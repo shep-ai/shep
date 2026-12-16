@@ -123,13 +123,40 @@ always disposed.
 | Adopt | `AdoptHarnessVersionUseCase` (records `memory.md` as project memory, closes the inbox question) | Learning page, inbox decision, TUI decisions, `shep learn adopt` |
 | Import a hand-written harness | `ImportHarnessVersionUseCase` (same validator; stored as `Manual`, then adopted) | `shep learn adopt --from-dir <dir>` |
 | Reject (with feedback the next reflection reads) | `RejectHarnessVersionUseCase` | Learning page, inbox, TUI, `shep learn reject` |
-| Roll back to the parent | `RollbackHarnessVersionUseCase` | Learning page, `shep learn rollback` |
+| Roll back to the parent | `RollbackHarnessVersionUseCase` (records the actor as the restored version's `adoptedBy`, settles a pending regression question) | Learning page, inbox decision, TUI decisions, `shep learn rollback` |
+| Keep a regressed version | `KeepHarnessVersionUseCase` (records `regressionKeptAt` / `regressionKeptBy`, settles the regression question) | Learning page, inbox decision, TUI decisions, `shep learn keep` |
+| Act on a regression | `CheckHarnessRegressionUseCase` (after every recorded run outcome) | — (automatic; see below) |
 | History, metrics, regression flags | `ListHarnessHistoryUseCase`, `GetHarnessVersionUseCase` | Learning page, `shep learn status/history/show/diff` |
 | Reflect on demand | `ReflectOnFeatureUseCase` (runs even while the mode is Off) | `shep learn reflect <feature>` |
 
 `version-metrics.ts` compares each version with its parent once both have
 `regressionMinSample` runs. A friction score worse by more than the tolerance flags the version as
-**Regressed** on the Learning page and in `shep learn history`.
+**Regressed** on the Learning page and in `shep learn history`. The history badge and the
+regression check share one comparison, `compareVersionWithParent`
+(`use-cases/harness-learning/version-comparison.ts`), so they cannot disagree.
+
+### Acting on a regression (spec 153)
+
+`learnFromRun` runs `CheckHarnessRegressionUseCase` right after a run's outcome is recorded on its
+version (not when recording failed, and not for a run without a learned version). It returns a
+`HarnessRegressionCheckOutcome`, never throws, and does nothing while the `selfLearning` flag is
+off or the version is not the adopted one. When the adopted version regressed and nobody kept it:
+
+- **Automatic rollback** — only when `canAutoRollback` (`domain/harness-learning/regression-policy.ts`)
+  holds: the version's `adoptedBy` is `policy` *and* the current adoption policy would still adopt
+  it (`canAutoAdopt`, so never one with scripts or hooks). It rolls back with the actor `policy` and
+  the reason `regressed: friction +N% vs parent over A/B runs`.
+- **Otherwise one inbox decision** — `DecisionKind.HarnessRegression`
+  (`regression-decision.ts`): Roll back / Keep, stating numbers and origin only. A pending
+  question is never filed twice. A version a person adopted, and one adopted before spec 153
+  recorded `adoptedBy`, always lands here.
+- A version that recovers settles a pending regression question as `Recovered`.
+
+The question closes from every path through `HarnessDecisionSettler.settleRegression`: Roll back,
+Keep, adopting a newer version (`Superseded`) or recovery. Inbox answers go through
+`ResolveHarnessDecisionUseCase`, which hands regression answers to
+`ResolveHarnessRegressionUseCase`. A kept version is left alone from then on. Every surface shows
+Roll back / Keep exactly when `awaitsRegressionDecision` holds.
 
 Version ids can be given in full or as a unique prefix (`resolve-harness-version.ts`).
 
@@ -162,7 +189,8 @@ Per feature: `Feature.exploreHarness` and `Feature.exploreK`.
 
 ## Data
 
-SQLite (migrations 174–176): `learned_harness_versions`, `learned_harness_edits`,
+SQLite (migrations 174–176, 178): `learned_harness_versions` (with `adopted_by`,
+`regression_kept_at`, `regression_kept_by` since 178), `learned_harness_edits`,
 `harness_lessons`, `harness_refinement_runs` and `harness_version_outcomes`. There are also the
 settings columns for the flag and `learning_config`, and the feature columns `explore_harness` and
 `explore_k`.
@@ -171,8 +199,8 @@ settings columns for the flag and `learning_config`, and the feature columns `ex
 
 Content-free events, listed in [telemetry.md](../telemetry.md):
 `harness.candidate.proposed`, `harness.version.adopted`, `harness.version.rejected`,
-`harness.version.rolled-back` and `harness.refinement.finished`. They carry enums, counts and
-booleans only.
+`harness.version.rolled-back`, `harness.version.regression-detected` (origin, `autoRolledBack`)
+and `harness.refinement.finished`. They carry enums, counts and booleans only.
 
 ## Key files
 
