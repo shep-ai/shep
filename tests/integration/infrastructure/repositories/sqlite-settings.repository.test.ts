@@ -653,6 +653,41 @@ describe('SQLiteSettingsRepository', () => {
       expect(reloaded?.approvalAudit).toEqual(approvalAudit);
     });
 
+    it('clears the auditor agent and model through a save (spec 154)', async () => {
+      await repository.initialize(createTestSettings());
+      const loaded = await repository.load();
+      await repository.update({
+        ...loaded!,
+        approvalAudit: {
+          sampleRate: 0.3,
+          maxAuditsPerDay: 9,
+          auditorAgentType: AgentType.CodexCli,
+          auditorModel: 'model-x',
+          holdMergeOnDisagreement: true,
+          tighteningPolicy: GuardrailTighteningPolicy.Propose,
+        },
+      });
+      const withAuditor = await repository.load();
+      expect(withAuditor?.approvalAudit?.auditorAgentType).toBe(AgentType.CodexCli);
+
+      // The web save path sends a cleared optional field as null (deep merge).
+      await repository.update({
+        ...withAuditor!,
+        approvalAudit: {
+          ...withAuditor!.approvalAudit!,
+          auditorAgentType: null,
+          auditorModel: null,
+        } as unknown as NonNullable<typeof withAuditor>['approvalAudit'],
+      });
+      const cleared = await repository.load();
+      expect(cleared?.approvalAudit).toEqual({
+        sampleRate: 0.3,
+        maxAuditsPerDay: 9,
+        holdMergeOnDisagreement: true,
+        tighteningPolicy: GuardrailTighteningPolicy.Propose,
+      });
+    });
+
     it('keeps an ASPM flag a user already turned on now that the default is off', async () => {
       const settings = createTestSettings();
       settings.featureFlags = { ...createDefaultSettings().featureFlags!, aspm: true };

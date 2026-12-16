@@ -50,4 +50,17 @@ describe('settings ⇄ row: ApprovalAuditConfig (spec 154)', () => {
     expect(bad?.tighteningPolicy).toBe(GuardrailTighteningPolicy.Propose);
     expect(approvalAuditFromRow({ approval_audit_config: 'not json' })).toBeUndefined();
   });
+
+  it('reads a cleared (null) auditor agent and model as not set', () => {
+    const cleared = {
+      ...DEFAULT_APPROVAL_AUDIT_CONFIG,
+      auditorAgentType: null,
+      auditorModel: null,
+    } as unknown as Parameters<typeof approvalAuditToRow>[0];
+    const row = approvalAuditToRow(cleared);
+    const read = approvalAuditFromRow(row);
+    expect(read).toEqual(DEFAULT_APPROVAL_AUDIT_CONFIG);
+    expect(read).not.toHaveProperty('auditorAgentType');
+    expect(read).not.toHaveProperty('auditorModel');
+  });
 });
