@@ -186,10 +186,9 @@ describe('Self-learning loop (end to end)', () => {
     // 2. The person answers the inbox decision with Adopt.
     const question = asked[0].questions[0];
     const adoptOption = question.options.find((o) => o.label === 'Adopt')!;
-    const resolved = await new ResolveHarnessDecisionUseCase(adopt, reject).execute(
-      [{ questionId: question.id, optionIds: [adoptOption.id] }],
-      'user:web'
-    );
+    const resolved = await new ResolveHarnessDecisionUseCase(adopt, reject, {
+      execute: async () => false,
+    } as never).execute([{ questionId: question.id, optionIds: [adoptOption.id] }], 'user:web');
     expect(resolved).toBe(true);
     expect((await harnesses.findVersion(candidateId))?.status).toBe(LearnedHarnessStatus.Adopted);
 
