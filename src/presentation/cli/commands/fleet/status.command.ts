@@ -11,6 +11,8 @@ import { GetFleetOverviewUseCase } from '@/application/use-cases/fleet/get-fleet
 import type { FleetBreakerTrip } from '@/domain/generated/output.js';
 import { colors, fmt, messages, symbols } from '../../ui/index.js';
 import { formatAgo } from '../../ui/relative-time.js';
+import { formatAuditSummary } from './audits.command.js';
+import type { GetApprovalAuditSummaryUseCase } from '@/application/use-cases/approval-audit/get-approval-audit-summary.use-case.js';
 
 /** Renders a count, dimmed when it is zero. */
 function renderCount(value: number, format: (text: string) => string): string {
@@ -100,6 +102,14 @@ Examples:
             `  ${colors.success(symbols.success)} ${fmt.bold('Circuit Breaker:')} ${colors.success('Normal')}`
           );
         }
+
+        // Independent approval audit (spec 154); absent with its flag off.
+        const auditLine = formatAuditSummary(
+          await container
+            .resolve<GetApprovalAuditSummaryUseCase>('GetApprovalAuditSummaryUseCase')
+            .execute()
+        );
+        if (auditLine) console.log(`  ${auditLine}`);
         messages.newline();
       } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error));

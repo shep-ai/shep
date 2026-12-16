@@ -2186,6 +2186,63 @@
         "kept": "{{id}} נשארה למרות הנסיגה",
         "refused": "שום דבר לא נשאר: {{reason}}"
       }
+    },
+    "audits": {
+      "description": "ביקורת בלתי תלויה של אישורים שניתנו ללא אדם",
+      "failed": "פקודת ביקורת האישורים נכשלה",
+      "idArg": "מזהה הביקורת או תחילתו",
+      "notFound": "אין ביקורת שתואמת ל-{{id}}",
+      "none": "אין ביקורות תואמות.",
+      "proposes": "מציעה:",
+      "yes": "כן",
+      "showTitle": "ביקורת {{id}}",
+      "resolved": "ביקורת {{id}} כעת {{resolution}}",
+      "summaryValue": "ביקורות: {{disagreed}} מתוך {{audited}} לא הסכימו ({{rate}}) ב-{{days}} ימים; {{held}} מיזוגים נעצרו",
+      "summaryNone": "ביקורות: לא נבדק דבר ב-{{days}} ימים",
+      "summaryLabel": "ביקורות אישורים",
+      "fields": {
+        "feature": "Feature",
+        "gate": "Gate",
+        "mechanism": "Approved by",
+        "approved": "Approved at",
+        "status": "Status",
+        "verdict": "Verdict",
+        "severity": "Severity",
+        "independence": "Independence",
+        "evidence": "Diff from",
+        "proposal": "Proposal",
+        "resolution": "Resolution",
+        "holdsMerge": "Holds the merge",
+        "findings": "Findings"
+      },
+      "list": {
+        "description": "List approval audits, newest first",
+        "disagreementsOption": "Only disagreements",
+        "featureOption": "Only this feature",
+        "mechanismOption": "Only this approval path",
+        "badMechanism": "--mechanism must be one of: {{values}}"
+      },
+      "show": {
+        "description": "Show one approval audit with its findings"
+      },
+      "ack": {
+        "description": "Acknowledge an audit and release its merge hold"
+      },
+      "dismiss": {
+        "description": "Dismiss an audit's disagreement and release its merge hold"
+      },
+      "apply": {
+        "description": "Apply an audit's proposed guardrail tightening"
+      },
+      "revert": {
+        "description": "Revert a tightening an audit applied, to the exact rules before it"
+      },
+      "run": {
+        "description": "Run one audit now, or every due audit",
+        "cannotRun": "Audit {{id}} cannot run now (unknown, running or already done, or the flag is off)",
+        "ranOne": "Audit {{id}}: {{verdict}}",
+        "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
+      }
     }
   },
   "ui": {

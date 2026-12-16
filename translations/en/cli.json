@@ -2186,6 +2186,63 @@
         "kept": "Kept {{id}} despite its regression",
         "refused": "Nothing was kept: {{reason}}"
       }
+    },
+    "audits": {
+      "description": "Independent audit of approvals made without a person",
+      "failed": "The approval audit command failed",
+      "idArg": "Audit id, or the start of it",
+      "notFound": "No approval audit matches {{id}}",
+      "none": "No approval audits match.",
+      "proposes": "proposes:",
+      "yes": "yes",
+      "showTitle": "Approval audit {{id}}",
+      "resolved": "Audit {{id}} is now {{resolution}}",
+      "summaryValue": "Approval audits: {{disagreed}} of {{audited}} disagreed ({{rate}}) in {{days}} days; {{held}} merges held",
+      "summaryNone": "Approval audits: nothing audited in {{days}} days",
+      "summaryLabel": "Approval audits",
+      "fields": {
+        "feature": "Feature",
+        "gate": "Gate",
+        "mechanism": "Approved by",
+        "approved": "Approved at",
+        "status": "Status",
+        "verdict": "Verdict",
+        "severity": "Severity",
+        "independence": "Independence",
+        "evidence": "Diff from",
+        "proposal": "Proposal",
+        "resolution": "Resolution",
+        "holdsMerge": "Holds the merge",
+        "findings": "Findings"
+      },
+      "list": {
+        "description": "List approval audits, newest first",
+        "disagreementsOption": "Only disagreements",
+        "featureOption": "Only this feature",
+        "mechanismOption": "Only this approval path",
+        "badMechanism": "--mechanism must be one of: {{values}}"
+      },
+      "show": {
+        "description": "Show one approval audit with its findings"
+      },
+      "ack": {
+        "description": "Acknowledge an audit and release its merge hold"
+      },
+      "dismiss": {
+        "description": "Dismiss an audit's disagreement and release its merge hold"
+      },
+      "apply": {
+        "description": "Apply an audit's proposed guardrail tightening"
+      },
+      "revert": {
+        "description": "Revert a tightening an audit applied, to the exact rules before it"
+      },
+      "run": {
+        "description": "Run one audit now, or every due audit",
+        "cannotRun": "Audit {{id}} cannot run now (unknown, running or already done, or the flag is off)",
+        "ranOne": "Audit {{id}}: {{verdict}}",
+        "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
+      }
     }
   },
   "ui": {

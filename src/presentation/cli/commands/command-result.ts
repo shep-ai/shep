@@ -39,3 +39,14 @@ export function report<T extends object>(
 ): void {
   if (!refused(result)) onOk(result);
 }
+
+/** A command's help epilogue listing example invocations. */
+export function examples(...lines: string[]): string {
+  return `\nExamples:\n${lines.map((line) => `  $ ${line}`).join('\n')}`;
+}
+
+/** Print `text` as an error and set exit code 1. */
+export function fail(text: string): void {
+  messages.error(text);
+  process.exitCode = 1;
+}
