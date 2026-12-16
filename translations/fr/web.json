@@ -309,6 +309,8 @@
       "agentCoordinationDescription": "Quand deux fonctionnalités actives modifient les mêmes fichiers, un agent décide si l’une doit attendre l’autre",
       "selfLearning": "Harnais auto-apprenant",
       "selfLearningDescription": "Shep apprend de chaque exécution d’une fonctionnalité et propose de meilleures instructions, compétences et scripts pour ses agents. Vous approuvez chaque changement",
+      "approvalAudit": "Audit des approbations",
+      "approvalAuditDescription": "Faire revérifier par un auditeur indépendant un échantillon des approbations faites sans personne, et bloquer la fusion en cas de désaccord",
       "groupPlatform": "Plateforme",
       "groupSoftwareFactory": "Usine logicielle",
       "groupExperimental": "Expérimental",

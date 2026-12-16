@@ -309,6 +309,8 @@
       "agentCoordinationDescription": "כששני פיצ׳רים פעילים משנים את אותם קבצים, סוכן מחליט אם אחד מהם צריך לחכות לשני",
       "selfLearning": "רתמה לומדת",
       "selfLearningDescription": "Shep לומד מכל הרצה של פיצ׳ר ומציע הוראות, כישורים וסקריפטים טובים יותר לסוכנים שלו. אתה מאשר כל שינוי",
+      "approvalAudit": "ביקורת אישורים",
+      "approvalAuditDescription": "בדיקה חוזרת של מדגם אישורים שניתנו ללא אדם על ידי מבקר בלתי תלוי, ועצירת המיזוג כשהוא לא מסכים",
       "groupPlatform": "פלטפורמה",
       "groupSoftwareFactory": "מפעל תוכנה",
       "groupExperimental": "ניסיוני",

@@ -81,6 +81,7 @@ const defaultFlags = {
   sdlcBoard: false,
   agentCoordination: false,
   selfLearning: false,
+  approvalAudit: false,
 };
 
 function renderWithSidebar(ui: React.ReactElement) {

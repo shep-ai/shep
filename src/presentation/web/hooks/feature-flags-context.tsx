@@ -32,6 +32,7 @@ const defaultFlags: FeatureFlagsState = {
   sdlcBoard: false,
   agentCoordination: false,
   selfLearning: false,
+  approvalAudit: false,
 };
 
 const FeatureFlagsContext = createContext<FeatureFlagsState>(defaultFlags);

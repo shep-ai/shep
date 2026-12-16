@@ -97,6 +97,7 @@ describe('updateSettings', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       },
     };
     updateSettings(updated);

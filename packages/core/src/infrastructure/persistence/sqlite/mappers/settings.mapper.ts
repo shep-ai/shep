@@ -63,8 +63,16 @@ import {
   learningToRow,
   type SettingsLearningRow,
 } from './settings-learning.mapper.js';
+import {
+  approvalAuditFromRow,
+  approvalAuditToRow,
+  type SettingsApprovalAuditRow,
+} from './settings-approval-audit.mapper.js';
 
-export interface SettingsRow extends SettingsTelemetryRow, SettingsLearningRow {
+export interface SettingsRow
+  extends SettingsTelemetryRow,
+    SettingsLearningRow,
+    SettingsApprovalAuditRow {
   // Base entity
   id: string;
   created_at: string;
@@ -218,6 +226,8 @@ export interface SettingsRow extends SettingsTelemetryRow, SettingsLearningRow {
   feature_flag_agent_coordination: number;
   // Self-learning harness flag (spec 150, migration 174)
   feature_flag_self_learning?: number;
+  // Independent approval audit flag (spec 154, migration 179)
+  feature_flag_approval_audit?: number;
   // Interactive agent config (added in migration 046)
   interactive_agent_enabled: number;
   interactive_agent_auto_timeout_minutes: number;
@@ -467,6 +477,7 @@ export function toDatabase(settings: Settings): SettingsRow {
     feature_flag_sdlc_board: settings.featureFlags?.sdlcBoard ? 1 : 0,
     feature_flag_agent_coordination: settings.featureFlags?.agentCoordination ? 1 : 0,
     feature_flag_self_learning: settings.featureFlags?.selfLearning ? 1 : 0,
+    feature_flag_approval_audit: settings.featureFlags?.approvalAudit ? 1 : 0,
 
     // InteractiveAgentConfig (boolean → 0/1, integer fields; defaults applied here)
     interactive_agent_enabled: (settings.interactiveAgent?.enabled ?? true) ? 1 : 0,
@@ -528,6 +539,9 @@ export function toDatabase(settings: Settings): SettingsRow {
 
     // LearningConfig (migration 174) — stored as JSON, resolved on read
     ...learningToRow(settings.learning),
+
+    // ApprovalAuditConfig (migration 179) — stored as JSON, resolved on read
+    ...approvalAuditToRow(settings.approvalAudit),
   };
 }
 
@@ -880,6 +894,7 @@ export function fromDatabase(row: SettingsRow): Settings {
   const worktree = worktreeFromRow(row);
   const harness = harnessFromRow(row);
   const learning = learningFromRow(row);
+  const approvalAudit = approvalAuditFromRow(row);
   const adaptive = adaptiveModelsFromRow(row);
   const effort = parseAgentEffort(row.model_effort);
 
@@ -1023,6 +1038,7 @@ export function fromDatabase(row: SettingsRow): Settings {
       sdlcBoard: row.feature_flag_sdlc_board === 1,
       agentCoordination: row.feature_flag_agent_coordination === 1,
       selfLearning: row.feature_flag_self_learning === 1,
+      approvalAudit: row.feature_flag_approval_audit === 1,
     },
 
     // InteractiveAgentConfig (INTEGER 0/1 → boolean, integer → number)
@@ -1073,6 +1089,9 @@ export function fromDatabase(row: SettingsRow): Settings {
 
     // LearningConfig (migration 174) — undefined when never configured
     ...(learning !== undefined && { learning }),
+
+    // ApprovalAuditConfig (migration 179) — undefined when never configured
+    ...(approvalAudit !== undefined && { approvalAudit }),
 
     // Onboarding (INTEGER → boolean)
     onboardingComplete: row.onboarding_complete === 1,

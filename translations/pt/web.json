@@ -309,6 +309,8 @@
       "agentCoordinationDescription": "Quando duas funcionalidades ativas alteram os mesmos arquivos, um agente decide se uma deve esperar pela outra",
       "selfLearning": "Harness autodidata",
       "selfLearningDescription": "O Shep aprende com cada execução de funcionalidade e propõe instruções, habilidades e scripts melhores para seus agentes. Você aprova cada mudança",
+      "approvalAudit": "Auditoria de aprovações",
+      "approvalAuditDescription": "Revise com um auditor independente uma amostra das aprovações feitas sem uma pessoa e segure o merge quando ele discordar",
       "groupPlatform": "Plataforma",
       "groupSoftwareFactory": "Fábrica de software",
       "groupExperimental": "Experimental",

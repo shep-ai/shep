@@ -41,6 +41,7 @@ export interface FeatureFlagsState {
   sdlcBoard: boolean;
   agentCoordination: boolean;
   selfLearning: boolean;
+  approvalAudit: boolean;
 }
 
 export function getFeatureFlags(): FeatureFlagsState {
@@ -77,6 +78,7 @@ export function getFeatureFlags(): FeatureFlagsState {
           sdlcBoard: flags.sdlcBoard ?? false,
           agentCoordination: flags.agentCoordination ?? false,
           selfLearning: flags.selfLearning ?? false,
+          approvalAudit: flags.approvalAudit ?? false,
         };
       }
     }
@@ -128,6 +130,7 @@ export function getFeatureFlags(): FeatureFlagsState {
     // Agent coordination of overlapping features is opt-in (spec 141).
     agentCoordination: false,
     selfLearning: false,
+    approvalAudit: false,
   };
 }
 

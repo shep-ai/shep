@@ -22,6 +22,7 @@ import {
   HarnessAdoptionPolicy,
   HarnessRecursion,
   LearningMode,
+  GuardrailTighteningPolicy,
 } from '@/domain/generated/output.js';
 import { createDefaultSettings } from '@/domain/factories/settings-defaults.factory.js';
 import {
@@ -1624,6 +1625,39 @@ describe('Settings Mapper', () => {
       expect(partial.learning?.mode).toBe(LearningMode.Reflect);
       expect(partial.learning?.adoptionPolicy).toBe(HarnessAdoptionPolicy.Manual);
       expect(fromDatabase({ ...row, learning_config: 'not json' }).learning).toBeUndefined();
+    });
+  });
+
+  describe('independent approval audit (spec 154)', () => {
+    it('maps approvalAudit to feature_flag_approval_audit both ways', () => {
+      const base = createDefaultSettings().featureFlags!;
+      for (const value of [true, false]) {
+        const row = toDatabase(
+          createTestSettings({ featureFlags: { ...base, approvalAudit: value } })
+        );
+        expect(row.feature_flag_approval_audit).toBe(value ? 1 : 0);
+        expect(fromDatabase(row).featureFlags?.approvalAudit).toBe(value);
+      }
+    });
+
+    it('stores the audit settings as JSON and reads them back resolved', () => {
+      const approvalAudit = {
+        sampleRate: 0.5,
+        maxAuditsPerDay: 7,
+        auditorAgentType: AgentType.Cursor,
+        auditorModel: 'model-x',
+        holdMergeOnDisagreement: false,
+        tighteningPolicy: GuardrailTighteningPolicy.ApplyTightening,
+      };
+      const row = toDatabase(createTestSettings({ approvalAudit }));
+      expect(JSON.parse(row.approval_audit_config!)).toEqual(approvalAudit);
+      expect(fromDatabase(row).approvalAudit).toEqual(approvalAudit);
+    });
+
+    it('leaves the audit settings undefined when never configured', () => {
+      const row = toDatabase(createTestSettings({ approvalAudit: undefined }));
+      expect(row.approval_audit_config).toBeNull();
+      expect(fromDatabase(row).approvalAudit).toBeUndefined();
     });
   });
 

@@ -113,6 +113,10 @@ export const FEATURE_FLAG_CATALOG: Readonly<
     group: FeatureFlagGroup.Experimental,
     description: 'Self-learning harness: learn from runs, /learning, `shep learn`',
   },
+  approvalAudit: {
+    group: FeatureFlagGroup.Experimental,
+    description: 'Approval audit: re-check approvals made without a person, /audits',
+  },
   agentCoordination: {
     group: FeatureFlagGroup.Experimental,
     description: 'Agent coordination: an agent decides whether overlapping features wait',

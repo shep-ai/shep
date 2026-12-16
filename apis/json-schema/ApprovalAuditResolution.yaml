@@ -1,0 +1,10 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: ApprovalAuditResolution.yaml
+type: string
+enum:
+  - open
+  - acknowledged
+  - applied
+  - dismissed
+  - reverted
+description: How an audit's outcome was settled

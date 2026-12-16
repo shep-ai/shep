@@ -119,6 +119,7 @@ function WithGitOpsTemplate({ data }: { data: RepositoryNodeData }) {
     sdlcBoard: false,
     agentCoordination: false,
     selfLearning: false,
+    approvalAudit: false,
   };
 
   return (

@@ -64,6 +64,9 @@ enum TelemetryEvent {
 
   @doc("The fleet circuit breaker recorded a trip (trigger, evaluation source, whether the queue was paused)")
   FleetBreakerTripped: "fleet.breaker.tripped",
+
+  @doc("An independent audit of an automatic approval finished (mechanism, gate, verdict, independence, duration bucket)")
+  ApprovalAuditCompleted: "approval.audit.completed",
 }
 
 /**

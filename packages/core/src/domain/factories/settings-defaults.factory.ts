@@ -265,6 +265,7 @@ export function createDefaultSettings(): Settings {
     // Agent coordination of overlapping features is opt-in (spec 141).
     agentCoordination: false,
     selfLearning: false,
+    approvalAudit: false,
   };
 
   const whatsapp: WhatsAppConfig = {

@@ -36,6 +36,7 @@ const defaultFeatureFlags = {
   sdlcBoard: false,
   agentCoordination: false,
   selfLearning: false,
+  approvalAudit: false,
 };
 
 const meta: Meta<typeof AppSidebar> = {

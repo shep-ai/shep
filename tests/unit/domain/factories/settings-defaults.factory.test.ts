@@ -354,6 +354,8 @@ describe('createDefaultSettings', () => {
         // Agent coordination of overlapping features is opt-in (spec 141).
         agentCoordination: false,
         selfLearning: false,
+        // Independent approval audit is opt-in (spec 154).
+        approvalAudit: false,
       });
     });
 

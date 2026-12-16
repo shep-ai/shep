@@ -114,6 +114,10 @@ properties:
     type: boolean
     default: false
     description: Self-learning harness — reflect on runs and propose harness changes; off by default (spec 150)
+  approvalAudit:
+    type: boolean
+    default: false
+    description: Independent audit of approvals made without a person; off by default (spec 154)
 required:
   - envDeploy
   - debug
@@ -143,4 +147,5 @@ required:
   - sdlcBoard
   - agentCoordination
   - selfLearning
+  - approvalAudit
 description: Feature flag toggles for runtime feature control

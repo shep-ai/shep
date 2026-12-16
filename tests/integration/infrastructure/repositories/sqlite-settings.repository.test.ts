@@ -25,6 +25,7 @@ import {
   HarnessAdoptionPolicy,
   HarnessRecursion,
   LearningMode,
+  GuardrailTighteningPolicy,
 } from '@/domain/generated/output.js';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -627,6 +628,31 @@ describe('SQLiteSettingsRepository', () => {
       expect(reloaded?.learning).toEqual(learning);
     });
 
+    it('round-trips the approval-audit flag and settings, off by default (spec 154)', async () => {
+      const settings = createTestSettings();
+      settings.featureFlags = createDefaultSettings().featureFlags!;
+
+      await repository.initialize(settings);
+      const loaded = await repository.load();
+      expect(loaded?.featureFlags?.approvalAudit).toBe(false);
+      expect(loaded?.approvalAudit).toBeUndefined();
+
+      const approvalAudit = {
+        sampleRate: 0.4,
+        maxAuditsPerDay: 6,
+        holdMergeOnDisagreement: true,
+        tighteningPolicy: GuardrailTighteningPolicy.Propose,
+      };
+      await repository.update({
+        ...loaded!,
+        featureFlags: { ...loaded!.featureFlags!, approvalAudit: true },
+        approvalAudit,
+      });
+      const reloaded = await repository.load();
+      expect(reloaded?.featureFlags?.approvalAudit).toBe(true);
+      expect(reloaded?.approvalAudit).toEqual(approvalAudit);
+    });
+
     it('keeps an ASPM flag a user already turned on now that the default is off', async () => {
       const settings = createTestSettings();
       settings.featureFlags = { ...createDefaultSettings().featureFlags!, aspm: true };
@@ -669,6 +695,7 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       };
 
       await repository.initialize(settings);
@@ -703,6 +730,7 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       });
     });
 
@@ -743,6 +771,7 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       });
     });
 
@@ -779,6 +808,7 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       };
       settings.updatedAt = new Date('2025-01-02T00:00:00Z');
       await repository.update(settings);
@@ -813,6 +843,7 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       });
     });
 
@@ -847,6 +878,7 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       };
 
       await repository.initialize(settings);
@@ -1231,6 +1263,7 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       };
       await repository.initialize(settings);
 

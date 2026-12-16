@@ -1,0 +1,34 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: ApprovalAuditConfig.yaml
+type: object
+properties:
+  sampleRate:
+    type: number
+    default: 0.2
+    description: Share of approvals outside the always-audit categories that are audited, 0..1
+  maxAuditsPerDay:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    default: 20
+    description: Most audits run in any rolling 24 hours; the rest are recorded as skipped
+  auditorAgentType:
+    $ref: AgentType.yaml
+    description: Agent type that audits; unset uses the implementer's agent type
+  auditorModel:
+    type: string
+    description: Model that audits; unset picks a different catalogued model when one exists
+  holdMergeOnDisagreement:
+    type: boolean
+    default: true
+    description: An open disagreement makes the merge gate wait for a person
+  tighteningPolicy:
+    $ref: GuardrailTighteningPolicy.yaml
+    default: propose
+    description: Whether proposed tightenings only reach the inbox or High-severity ones apply at once
+required:
+  - sampleRate
+  - maxAuditsPerDay
+  - holdMergeOnDisagreement
+  - tighteningPolicy
+description: Independent approval audit settings (spec 154)

@@ -42,6 +42,7 @@ import "../../common/enums/security.tsp";
 import "../../common/enums/terminal.tsp";
 import "../../common/enums/whatsapp.tsp";
 import "../../common/enums/messaging.tsp";
+import "../../agents/approval-audit.tsp";
 import "./harness/harness-config.tsp";
 import "../../common/enums/learned-harness.tsp";
 import "../../agents/supervisor-policy.tsp";
@@ -825,6 +826,34 @@ model FeatureFlags {
 
   @doc("Self-learning harness — reflect on runs and propose harness changes; off by default (spec 150)")
   selfLearning: boolean = false;
+
+  @doc("Independent audit of approvals made without a person; off by default (spec 154)")
+  approvalAudit: boolean = false;
+}
+
+/**
+ * How approvals made without a person are audited (spec 154). Runtime
+ * defaults apply when absent; the feature flag `approvalAudit` turns it on.
+ */
+@doc("Independent approval audit settings (spec 154)")
+model ApprovalAuditConfig {
+  @doc("Share of approvals outside the always-audit categories that are audited, 0..1")
+  sampleRate: float64 = 0.2;
+
+  @doc("Most audits run in any rolling 24 hours; the rest are recorded as skipped")
+  maxAuditsPerDay: int32 = 20;
+
+  @doc("Agent type that audits; unset uses the implementer's agent type")
+  auditorAgentType?: AgentType;
+
+  @doc("Model that audits; unset picks a different catalogued model when one exists")
+  auditorModel?: string;
+
+  @doc("An open disagreement makes the merge gate wait for a person")
+  holdMergeOnDisagreement: boolean = true;
+
+  @doc("Whether proposed tightenings only reach the inbox or High-severity ones apply at once")
+  tighteningPolicy: GuardrailTighteningPolicy = GuardrailTighteningPolicy.Propose;
 }
 
 /**
@@ -1446,4 +1475,11 @@ model Settings extends BaseEntity {
    */
   @doc("Self-learning harness settings (optional, defaults applied at runtime)")
   learning?: LearningConfig;
+
+  /**
+   * Independent approval audit settings (spec 154).
+   * Optional for backward compatibility — defaults applied at runtime.
+   */
+  @doc("Independent approval audit settings (optional, defaults applied at runtime)")
+  approvalAudit?: ApprovalAuditConfig;
 }

@@ -62,6 +62,7 @@ export const AllSections: Story = {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       },
     },
     shepHome: '/opt/shep',

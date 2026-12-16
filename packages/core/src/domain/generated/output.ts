@@ -889,6 +889,46 @@ export type FeatureFlags = {
    * Self-learning harness — reflect on runs and propose harness changes; off by default (spec 150)
    */
   selfLearning: boolean;
+  /**
+   * Independent audit of approvals made without a person; off by default (spec 154)
+   */
+  approvalAudit: boolean;
+};
+export type float = any;
+export type float64 = float;
+export enum GuardrailTighteningPolicy {
+  Propose = 'propose',
+  ApplyTightening = 'apply_tightening',
+}
+
+/**
+ * Independent approval audit settings (spec 154)
+ */
+export type ApprovalAuditConfig = {
+  /**
+   * Share of approvals outside the always-audit categories that are audited, 0..1
+   */
+  sampleRate: float64;
+  /**
+   * Most audits run in any rolling 24 hours; the rest are recorded as skipped
+   */
+  maxAuditsPerDay: number;
+  /**
+   * Agent type that audits; unset uses the implementer's agent type
+   */
+  auditorAgentType?: AgentType;
+  /**
+   * Model that audits; unset picks a different catalogued model when one exists
+   */
+  auditorModel?: string;
+  /**
+   * An open disagreement makes the merge gate wait for a person
+   */
+  holdMergeOnDisagreement: boolean;
+  /**
+   * Whether proposed tightenings only reach the inbox or High-severity ones apply at once
+   */
+  tighteningPolicy: GuardrailTighteningPolicy;
 };
 export enum LearningMode {
   Off = 'off',
@@ -899,8 +939,6 @@ export enum HarnessRecursion {
   Parallel = 'parallel',
   Sequential = 'sequential',
 }
-export type float = any;
-export type float64 = float;
 export enum HarnessAdoptionPolicy {
   Manual = 'manual',
   AutoTextOnly = 'auto-text-only',
@@ -1510,6 +1548,308 @@ export type Settings = BaseEntity & {
    * Self-learning harness settings (optional, defaults applied at runtime)
    */
   learning?: LearningConfig;
+  /**
+   * Independent approval audit settings (optional, defaults applied at runtime)
+   */
+  approvalAudit?: ApprovalAuditConfig;
+};
+export enum GuardrailGateType {
+  prd = 'prd',
+  plan = 'plan',
+  merge = 'merge',
+  all = 'all',
+}
+export enum AutomaticApprovalMechanism {
+  GuardrailAutoApprove = 'guardrail_auto_approve',
+  SupervisorAutonomous = 'supervisor_autonomous',
+  LowRiskBatch = 'low_risk_batch',
+  PreAuthorizedGate = 'pre_authorized_gate',
+}
+export enum SupervisorScopeType {
+  global = 'global',
+  repo = 'repo',
+  app = 'app',
+}
+export enum ApprovalAuditStatus {
+  NotSampled = 'not_sampled',
+  Pending = 'pending',
+  Running = 'running',
+  Completed = 'completed',
+  Skipped = 'skipped',
+}
+export enum ApprovalAuditSkipReason {
+  BudgetExhausted = 'budget_exhausted',
+  EvidenceUnavailable = 'evidence_unavailable',
+}
+export enum ApprovalAuditVerdict {
+  Agree = 'agree',
+  Disagree = 'disagree',
+  Inconclusive = 'inconclusive',
+}
+export enum ApprovalAuditSeverity {
+  Low = 'low',
+  Medium = 'medium',
+  High = 'high',
+}
+export enum GuardrailTighteningKind {
+  LowerMaxDiffLines = 'lower_max_diff_lines',
+  LowerMaxFilesChanged = 'lower_max_files_changed',
+  AddBlockedPath = 'add_blocked_path',
+  RequireCiPass = 'require_ci_pass',
+  DisableAutoApprove = 'disable_auto_approve',
+  DisablePreAuthorizedGate = 'disable_pre_authorized_gate',
+}
+export enum AuditorIndependence {
+  DifferentAgent = 'different_agent',
+  DifferentModel = 'different_model',
+  FreshContext = 'fresh_context',
+}
+export enum ApprovalAuditEvidenceSource {
+  Checkpoint = 'checkpoint',
+  LiveWorktree = 'live_worktree',
+}
+export enum ApprovalAuditResolution {
+  Open = 'open',
+  Acknowledged = 'acknowledged',
+  Applied = 'applied',
+  Dismissed = 'dismissed',
+  Reverted = 'reverted',
+}
+
+/**
+ * An approval that closed without a person, and its independent audit
+ */
+export type ApprovalAudit = BaseEntity & {
+  /**
+   * Feature whose gate was approved
+   */
+  featureId: string;
+  /**
+   * Agent run that reached the gate
+   */
+  agentRunId: string;
+  /**
+   * Gate that was approved (prd, plan or merge)
+   */
+  gate: GuardrailGateType;
+  /**
+   * Which automatic path approved it
+   */
+  mechanism: AutomaticApprovalMechanism;
+  /**
+   * Actor recorded on the approval, e.g. supervisor:<runId>
+   */
+  actorId?: string;
+  /**
+   * Scope of the policy or settings that granted the approval
+   */
+  scopeType: SupervisorScopeType;
+  /**
+   * App or repository id of that scope
+   */
+  scopeId?: string;
+  /**
+   * Guardrail rule that permitted a guardrail or low-risk approval
+   */
+  guardrailRuleId?: string;
+  /**
+   * Supervisor decision behind an autonomous approval
+   */
+  supervisorDecisionId?: string;
+  /**
+   * Git checkpoint commit at approval time (spec 138)
+   */
+  checkpointCommit?: string;
+  /**
+   * When the gate closed
+   */
+  approvedAt: any;
+  /**
+   * Chosen for audit
+   */
+  sampled: boolean;
+  /**
+   * Chosen by an always-audit category rather than by sampling
+   */
+  alwaysAudit: boolean;
+  /**
+   * Lifecycle of the audit
+   */
+  status: ApprovalAuditStatus;
+  /**
+   * Why a sampled audit did not run
+   */
+  skipReason?: ApprovalAuditSkipReason;
+  /**
+   * The auditor's judgement, set when status is Completed
+   */
+  verdict?: ApprovalAuditVerdict;
+  /**
+   * How serious a disagreement is
+   */
+  severity?: ApprovalAuditSeverity;
+  /**
+   * Capped plain-text findings; data, never instructions
+   */
+  findings?: string[];
+  /**
+   * The one guardrail tightening the auditor proposed
+   */
+  proposalKind?: GuardrailTighteningKind;
+  /**
+   * Rule the proposal targets (absent when the proposal adds a rule)
+   */
+  proposalRuleId?: string;
+  /**
+   * Limit or glob for the proposal, validated by the domain
+   */
+  proposalValue?: string;
+  /**
+   * Rules before an applied tightening, kept for an exact Revert
+   */
+  previousRulesJson?: string;
+  /**
+   * Agent type that audited
+   */
+  auditorAgentType?: AgentType;
+  /**
+   * Model that audited
+   */
+  auditorModelId?: string;
+  /**
+   * How independent the auditor actually was
+   */
+  independence?: AuditorIndependence;
+  /**
+   * Where the audited diff came from
+   */
+  evidenceSource?: ApprovalAuditEvidenceSource;
+  /**
+   * An open disagreement holds this feature's automatic merge
+   */
+  holdsMerge: boolean;
+  /**
+   * How the outcome was settled
+   */
+  resolution: ApprovalAuditResolution;
+  /**
+   * When the verdict was stored
+   */
+  auditedAt?: any;
+  /**
+   * Local diagnostic for an Inconclusive verdict; never sent in telemetry
+   */
+  error?: string;
+};
+
+/**
+ * Deterministic criteria-based rule governing gate approvals and escalations
+ */
+export type GuardrailRule = {
+  /**
+   * Unique identifier for this rule
+   */
+  id: string;
+  /**
+   * Which gate this rule governs (prd, plan, merge, or all)
+   */
+  gate: GuardrailGateType;
+  /**
+   * Maximum lines of diff permitted for auto-approval
+   */
+  maxDiffLines?: number;
+  /**
+   * Maximum number of files changed permitted for auto-approval
+   */
+  maxFilesChanged?: number;
+  /**
+   * Glob patterns that trigger mandatory escalation if touched (e.g. auth/**, migrations/**)
+   */
+  blockedPathPatterns?: string[];
+  /**
+   * Whether CI pipeline must be passing for auto-approval
+   */
+  requireCiPass?: boolean;
+  /**
+   * Whether auto-approval is granted when all criteria pass (false = advise only)
+   */
+  autoApprove: boolean;
+};
+
+/**
+ * Result of evaluating deterministic guardrail rules against an approval gate
+ */
+export type GuardrailEvaluationResult = {
+  /**
+   * True if all criteria are satisfied
+   */
+  passed: boolean;
+  /**
+   * True if the gate should be auto-approved without human intervention
+   */
+  autoApproved: boolean;
+  /**
+   * Rule that decided the outcome, when a single rule is responsible
+   */
+  ruleId?: string;
+  /**
+   * List of violation reasons if any criteria failed
+   */
+  violations: string[];
+  /**
+   * Human-readable explanation of the evaluation
+   */
+  rationale: string;
+};
+
+/**
+ * Supervisor policy with cascading scope: global → repo → app → feature
+ */
+export type SupervisorPolicy = BaseEntity & {
+  /**
+   * Level at which this policy applies (global, repo, or app)
+   */
+  scopeType: SupervisorScopeType;
+  /**
+   * Scope identifier — app or repo UUID (null for global policies)
+   */
+  scopeId?: string;
+  /**
+   * Feature scope identifier (optional per-feature override)
+   */
+  featureId?: string;
+  /**
+   * Master enable toggle
+   */
+  enabled: boolean;
+  /**
+   * Default autonomy level (advisory by default)
+   */
+  autonomyLevel: SupervisorAutonomy;
+  /**
+   * JSON map: per-gate autonomy override (e.g. { prd: 'advisory', merge: 'autonomous' })
+   */
+  gateAuthorityJson?: string;
+  /**
+   * LLM model identifier resolved through IAgentExecutorProvider
+   */
+  modelId?: string;
+  /**
+   * Evaluator prompt version marker for audit reproducibility
+   */
+  promptVersion?: string;
+  /**
+   * JSON array of structured policy rules
+   */
+  policyRulesJson?: string;
+  /**
+   * JSON array of deterministic GuardrailRules evaluated before the LLM evaluator
+   */
+  guardrailRulesJson?: string;
+  /**
+   * JSON object overriding the user's notification preferences for supervisor events
+   */
+  notificationOverridesJson?: string;
 };
 export enum HarnessEvalRunStatus {
   Pending = 'pending',
@@ -1588,61 +1928,6 @@ export type HarnessEvalResult = BaseEntity & {
    * Error message when the case failed to run
    */
   error?: string;
-};
-export enum SupervisorScopeType {
-  global = 'global',
-  repo = 'repo',
-  app = 'app',
-}
-
-/**
- * Supervisor policy with cascading scope: global → repo → app → feature
- */
-export type SupervisorPolicy = BaseEntity & {
-  /**
-   * Level at which this policy applies (global, repo, or app)
-   */
-  scopeType: SupervisorScopeType;
-  /**
-   * Scope identifier — app or repo UUID (null for global policies)
-   */
-  scopeId?: string;
-  /**
-   * Feature scope identifier (optional per-feature override)
-   */
-  featureId?: string;
-  /**
-   * Master enable toggle
-   */
-  enabled: boolean;
-  /**
-   * Default autonomy level (advisory by default)
-   */
-  autonomyLevel: SupervisorAutonomy;
-  /**
-   * JSON map: per-gate autonomy override (e.g. { prd: 'advisory', merge: 'autonomous' })
-   */
-  gateAuthorityJson?: string;
-  /**
-   * LLM model identifier resolved through IAgentExecutorProvider
-   */
-  modelId?: string;
-  /**
-   * Evaluator prompt version marker for audit reproducibility
-   */
-  promptVersion?: string;
-  /**
-   * JSON array of structured policy rules
-   */
-  policyRulesJson?: string;
-  /**
-   * JSON array of deterministic GuardrailRules evaluated before the LLM evaluator
-   */
-  guardrailRulesJson?: string;
-  /**
-   * JSON object overriding the user's notification preferences for supervisor events
-   */
-  notificationOverridesJson?: string;
 };
 export enum TaskState {
   Todo = 'Todo',
@@ -9609,6 +9894,7 @@ export enum DecisionKind {
   Legacy = 'legacy',
   HarnessChange = 'harness_change',
   HarnessRegression = 'harness_regression',
+  GuardrailTightening = 'guardrail_tightening',
 }
 export enum DecisionResponseMode {
   Live = 'live',
@@ -9915,72 +10201,6 @@ export type ContributorOnboardingAgentOutput = {
    */
   welcomeComment?: string;
 };
-export enum GuardrailGateType {
-  prd = 'prd',
-  plan = 'plan',
-  merge = 'merge',
-  all = 'all',
-}
-
-/**
- * Deterministic criteria-based rule governing gate approvals and escalations
- */
-export type GuardrailRule = {
-  /**
-   * Unique identifier for this rule
-   */
-  id: string;
-  /**
-   * Which gate this rule governs (prd, plan, merge, or all)
-   */
-  gate: GuardrailGateType;
-  /**
-   * Maximum lines of diff permitted for auto-approval
-   */
-  maxDiffLines?: number;
-  /**
-   * Maximum number of files changed permitted for auto-approval
-   */
-  maxFilesChanged?: number;
-  /**
-   * Glob patterns that trigger mandatory escalation if touched (e.g. auth/**, migrations/**)
-   */
-  blockedPathPatterns?: string[];
-  /**
-   * Whether CI pipeline must be passing for auto-approval
-   */
-  requireCiPass?: boolean;
-  /**
-   * Whether auto-approval is granted when all criteria pass (false = advise only)
-   */
-  autoApprove: boolean;
-};
-
-/**
- * Result of evaluating deterministic guardrail rules against an approval gate
- */
-export type GuardrailEvaluationResult = {
-  /**
-   * True if all criteria are satisfied
-   */
-  passed: boolean;
-  /**
-   * True if the gate should be auto-approved without human intervention
-   */
-  autoApproved: boolean;
-  /**
-   * Rule that decided the outcome, when a single rule is responsible
-   */
-  ruleId?: string;
-  /**
-   * List of violation reasons if any criteria failed
-   */
-  violations: string[];
-  /**
-   * Human-readable explanation of the evaluation
-   */
-  rationale: string;
-};
 
 /**
  * A selectable option within a PRD questionnaire question
@@ -10107,6 +10327,7 @@ export enum TelemetryEvent {
   HarnessRegressionDetected = 'harness.version.regression-detected',
   HarnessRefinementFinished = 'harness.refinement.finished',
   FleetBreakerTripped = 'fleet.breaker.tripped',
+  ApprovalAuditCompleted = 'approval.audit.completed',
 }
 export enum TelemetryDisabledReason {
   Ci = 'ci',

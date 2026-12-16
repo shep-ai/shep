@@ -9,12 +9,17 @@
 
 import type {
   AgentRunStatus,
+  ApprovalAuditSeverity,
+  ApprovalAuditVerdict,
+  AuditorIndependence,
+  AutomaticApprovalMechanism,
   AgentType,
   BreakerEvaluationSource,
   BuildMode,
   DecisionKind,
   DecisionSurface,
   FleetBreakerTrigger,
+  GuardrailGateType,
   HarnessComponentKind,
   HarnessOrigin,
   HarnessRefinementStatus,
@@ -131,5 +136,13 @@ export interface TelemetryEventPropertyMap {
     source: BreakerEvaluationSource;
     /** The trip also parked the admission queue. */
     autoPaused: boolean;
+  };
+  [TelemetryEvent.ApprovalAuditCompleted]: {
+    mechanism: AutomaticApprovalMechanism;
+    gate: GuardrailGateType;
+    verdict: ApprovalAuditVerdict;
+    severity?: ApprovalAuditSeverity;
+    independence: AuditorIndependence;
+    duration: DurationBucket;
   };
 }

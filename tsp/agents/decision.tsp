@@ -63,6 +63,9 @@ enum DecisionKind {
 
   @doc("The adopted learned harness regressed against its parent: roll back or keep (spec 153)")
   HarnessRegression: "harness_regression",
+
+  @doc("An auditor disagreed with an automatic approval and proposed tightening a guardrail (spec 154)")
+  GuardrailTightening: "guardrail_tightening",
 }
 
 @doc("A selectable option within a decision question")

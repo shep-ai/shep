@@ -36,6 +36,7 @@ const OFF = {
   sdlcBoard: false,
   agentCoordination: false,
   selfLearning: false,
+  approvalAudit: false,
 } satisfies FeatureFlagsState;
 
 describe('sidebar links', () => {

@@ -77,6 +77,7 @@ vi.mock('@/hooks/feature-flags-context', () => ({
     sdlcBoard: false,
     agentCoordination: false,
     selfLearning: false,
+    approvalAudit: false,
   })),
 }));
 
@@ -119,6 +120,7 @@ describe('AddRepositoryButton', () => {
       sdlcBoard: false,
       agentCoordination: false,
       selfLearning: false,
+      approvalAudit: false,
     });
   });
 
@@ -236,6 +238,7 @@ describe('AddRepositoryButton', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       });
     });
 
@@ -386,6 +389,7 @@ describe('AddRepositoryButton', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       });
     });
 
@@ -478,6 +482,7 @@ describe('AddRepositoryButton', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
       });
       const user = userEvent.setup();
       render(<AddRepositoryButton />);

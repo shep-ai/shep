@@ -309,6 +309,8 @@
       "agentCoordinationDescription": "عندما تغيّر ميزتان نشطتان الملفات نفسها، دع وكيلًا يقرر ما إذا كان على إحداهما انتظار الأخرى",
       "selfLearning": "إطار التعلّم الذاتي",
       "selfLearningDescription": "دع Shep يتعلّم من كل تشغيل لميزة ويقترح تعليمات ومهارات وسكربتات أفضل لوكلائه. أنت توافق على كل تغيير",
+      "approvalAudit": "تدقيق الموافقات",
+      "approvalAuditDescription": "أعد فحص عينة من الموافقات التي تمت دون شخص بواسطة مدقق مستقل، وأوقف الدمج عند اعتراضه",
       "groupPlatform": "المنصة",
       "groupSoftwareFactory": "مصنع البرمجيات",
       "groupExperimental": "تجريبي",

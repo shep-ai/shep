@@ -1,0 +1,11 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: GuardrailTighteningKind.yaml
+type: string
+enum:
+  - lower_max_diff_lines
+  - lower_max_files_changed
+  - add_blocked_path
+  - require_ci_pass
+  - disable_auto_approve
+  - disable_pre_authorized_gate
+description: The one way an auditor may propose to tighten automatic approval
