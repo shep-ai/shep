@@ -1,5 +1,13 @@
 # Lessons Learned
 
+## A deep-merged settings patch cannot clear an optional field by leaving it out
+
+`updateSettingsAction` deep-merges the patch into the stored settings and skips `undefined`, so
+a settings section that "unsets" an optional field (the approval auditor agent, spec 154) by
+omitting it silently keeps the old value. Send the cleared key as `null` and make the config
+resolver read `null` as "not set" (`resolveApprovalAuditConfig` drops it); test the clear path,
+not only the set path.
+
 ## A new port on a use case must be registered by the module that registers the use case
 
 Spec 153 gave `GetOpportunityBoardUseCase` and `ManageOpportunitiesUseCase` the
