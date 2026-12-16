@@ -1,5 +1,21 @@
 # Lessons Learned
 
+## A retry loop around an exclusive resource is not a queue
+
+Two e2e files start `shep ui` from source, and Next.js allows one `next dev` per directory. A
+2-second busy-retry (spec 152) let `ui.test.ts`, which restarts its server back to back, win
+every gap; `feat-activity.test.ts` spent its whole 240 s budget losing and failed with "Server
+failed to start within 3170ms". Waiters for a shared exclusive resource need a fair queue
+(`tests/helpers/cli/dev-server-queue.ts`: oldest ticket runs, dead owners are dropped), not
+polling.
+
+## A TypeSpec change can leave new `apis/json-schema/` files out of the commit
+
+The pre-commit hook runs `pnpm generate` and `git add apis/json-schema/`, but files it creates
+for a NEW model or enum stayed untracked after the commit (spec 155, three times). After any
+`.tsp` change, run `git status` once the commit lands and fold untracked
+`apis/json-schema/*.yaml` into it.
+
 ## A deep-merged settings patch cannot clear an optional field by leaving it out
 
 `updateSettingsAction` deep-merges the patch into the stored settings and skips `undefined`, so
