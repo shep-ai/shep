@@ -5,7 +5,6 @@ import { OpportunityRow } from '@/components/features/opportunities/opportunity-
 import { CapacityBar } from '@/components/features/opportunities/capacity-bar';
 import { OutcomesPanel } from '@/components/features/opportunities/outcomes-panel';
 import { OpportunityWeightsForm } from '@/components/features/opportunities/opportunity-weights-form';
-import { formatCalibrated } from '@/components/features/opportunities/format-calibrated';
 import {
   BOARD,
   CALIBRATED,
@@ -13,7 +12,7 @@ import {
   CHECKOUT_CALIBRATED,
 } from '@/components/features/opportunities/opportunities-fixtures';
 import { CALIBRATION } from '@/components/features/opportunities/outcomes-fixtures';
-import { NO_CALIBRATION } from '@shepai/core/domain/shared/estimate-calibration';
+import { NO_CALIBRATION, formatCalibrated } from '@shepai/core/domain/shared/estimate-calibration';
 
 const actions = vi.hoisted(() => ({ setOpportunityWeights: vi.fn() }));
 vi.mock('@/app/actions/manage-opportunities', () => ({

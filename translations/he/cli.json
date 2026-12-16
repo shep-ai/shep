@@ -1655,7 +1655,12 @@
         "urgencyOption": "ערך כל אות דחוף",
         "strategicOption": "תוספת להימור אסטרטגי",
         "capacityOption": "שעות סקירה אנושית בשבוע",
-        "current": "תפוצה {{reach}} · הכנסה {{revenue}} · דחיפות {{urgency}} · אסטרטגי {{strategic}} · קיבולת {{capacity}} שעות בשבוע"
+        "current": "תפוצה {{reach}} · הכנסה {{revenue}} · דחיפות {{urgency}} · אסטרטגי {{strategic}} · קיבולת {{capacity}} שעות בשבוע",
+        "calibrateOption": "כיול הערכות מתוך תוצאות (ברירת המחדל)",
+        "noCalibrateOption": "ניקוד לפי הערכות שמורות בלבד",
+        "calibration": "כיול מתוך תוצאות: {{state}}",
+        "calibrationOn": "פעיל",
+        "calibrationOff": "כבוי"
       },
       "evidenceParts": {
         "signals_one": "{{count}} אות",
@@ -1853,7 +1858,10 @@
         "hours": "שעות הסקירה בפועל הן פי {{ratio}} מההערכות ({{timed}} נרשמו)",
         "noHours": "עוד לא נרשמו שעות סקירה בפועל",
         "solved": "{{solved}} מתוך {{judged}} תוצאות שנשפטו נפתרו",
-        "noVerdicts": "עוד לא נשפטו תוצאות"
+        "noVerdicts": "עוד לא נשפטו תוצאות",
+        "applied": "ההערכות מכוילות: שעות סקירה ×{{hoursFactor}}",
+        "needs": "הכיול צריך תוצאות עם שעות סקירה: {{timed}} מתוך {{min}}",
+        "neutral": "ההערכות תואמות את התוצאות"
       }
     },
     "autopilot": {

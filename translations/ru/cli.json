@@ -1655,7 +1655,12 @@
         "urgencyOption": "Ценность каждого срочного сигнала",
         "strategicOption": "Добавка для стратегической ставки",
         "capacityOption": "Часы человеческого ревью в неделю",
-        "current": "охват {{reach}} · выручка {{revenue}} · срочность {{urgency}} · стратегия {{strategic}} · ёмкость {{capacity}} ч/нед."
+        "current": "охват {{reach}} · выручка {{revenue}} · срочность {{urgency}} · стратегия {{strategic}} · ёмкость {{capacity}} ч/нед.",
+        "calibrateOption": "Калибровать оценки по результатам (по умолчанию)",
+        "noCalibrateOption": "Оценивать только по сохранённым оценкам",
+        "calibration": "Калибровка по результатам: {{state}}",
+        "calibrationOn": "вкл",
+        "calibrationOff": "выкл"
       },
       "evidenceParts": {
         "signals_one": "{{count}} сигнал",
@@ -1853,7 +1858,10 @@
         "hours": "Фактические часы ревью — {{ratio}}× от оценок (записано: {{timed}})",
         "noHours": "Фактические часы ревью ещё не записаны",
         "solved": "Решено итогов: {{solved}} из {{judged}}",
-        "noVerdicts": "Итоги ещё не оценены"
+        "noVerdicts": "Итоги ещё не оценены",
+        "applied": "оценки калибруются: часы ревью ×{{hoursFactor}}",
+        "needs": "для калибровки нужны результаты с часами ревью: {{timed}} из {{min}}",
+        "neutral": "оценки совпадают с результатами"
       }
     },
     "autopilot": {

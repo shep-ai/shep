@@ -1655,7 +1655,12 @@
         "urgencyOption": "Value of each urgent signal",
         "strategicOption": "Value added for a strategic bet",
         "capacityOption": "Hours of human review each week",
-        "current": "reach {{reach}} · revenue {{revenue}} · urgency {{urgency}} · strategic {{strategic}} · capacity {{capacity}} h/week"
+        "current": "reach {{reach}} · revenue {{revenue}} · urgency {{urgency}} · strategic {{strategic}} · capacity {{capacity}} h/week",
+        "calibrateOption": "Calibrate estimates from outcomes (the default)",
+        "noCalibrateOption": "Score with stored estimates only",
+        "calibration": "Calibration from outcomes: {{state}}",
+        "calibrationOn": "on",
+        "calibrationOff": "off"
       },
       "evidenceParts": {
         "signals_one": "{{count}} signal",
@@ -1853,7 +1858,10 @@
         "hours": "Actual review hours are {{ratio}}× the estimates ({{timed}} recorded)",
         "noHours": "No actual review hours recorded yet",
         "solved": "{{solved}} of {{judged}} judged outcomes solved",
-        "noVerdicts": "No outcomes judged yet"
+        "noVerdicts": "No outcomes judged yet",
+        "applied": "estimates calibrate to review hours ×{{hoursFactor}}",
+        "needs": "calibration needs outcomes with review hours: {{timed}} of {{min}}",
+        "neutral": "estimates match outcomes"
       }
     },
     "autopilot": {

@@ -8,7 +8,7 @@
  */
 
 import { useTranslation } from 'react-i18next';
-import { formatCalibrated } from './format-calibrated';
+import { formatCalibrated } from '@shepai/core/domain/shared/estimate-calibration';
 
 const FULL = 100;
 

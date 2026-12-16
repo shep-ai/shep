@@ -1655,7 +1655,12 @@
         "urgencyOption": "Wert je dringendem Signal",
         "strategicOption": "Zusatzwert für eine strategische Wette",
         "capacityOption": "Stunden menschlichen Reviews pro Woche",
-        "current": "Reichweite {{reach}} · Umsatz {{revenue}} · Dringlichkeit {{urgency}} · strategisch {{strategic}} · Kapazität {{capacity}} Std./Woche"
+        "current": "Reichweite {{reach}} · Umsatz {{revenue}} · Dringlichkeit {{urgency}} · strategisch {{strategic}} · Kapazität {{capacity}} Std./Woche",
+        "calibrateOption": "Schätzungen aus Ergebnissen kalibrieren (Standard)",
+        "noCalibrateOption": "Nur mit gespeicherten Schätzungen bewerten",
+        "calibration": "Kalibrierung aus Ergebnissen: {{state}}",
+        "calibrationOn": "an",
+        "calibrationOff": "aus"
       },
       "evidenceParts": {
         "signals_one": "{{count}} Signal",
@@ -1853,7 +1858,10 @@
         "hours": "Tatsächliche Review-Stunden sind {{ratio}}× die Schätzungen ({{timed}} erfasst)",
         "noHours": "Noch keine tatsächlichen Review-Stunden erfasst",
         "solved": "{{solved}} von {{judged}} beurteilten Ergebnissen gelöst",
-        "noVerdicts": "Noch keine Ergebnisse beurteilt"
+        "noVerdicts": "Noch keine Ergebnisse beurteilt",
+        "applied": "Schätzungen werden kalibriert: Review-Stunden ×{{hoursFactor}}",
+        "needs": "Kalibrierung braucht Ergebnisse mit Review-Stunden: {{timed}} von {{min}}",
+        "neutral": "Schätzungen passen zu den Ergebnissen"
       }
     },
     "autopilot": {

@@ -1655,7 +1655,12 @@
         "urgencyOption": "Valeur de chaque signal urgent",
         "strategicOption": "Valeur ajoutée pour un pari stratégique",
         "capacityOption": "Heures de revue humaine par semaine",
-        "current": "portée {{reach}} · revenu {{revenue}} · urgence {{urgency}} · stratégique {{strategic}} · capacité {{capacity}} h/semaine"
+        "current": "portée {{reach}} · revenu {{revenue}} · urgence {{urgency}} · stratégique {{strategic}} · capacité {{capacity}} h/semaine",
+        "calibrateOption": "Calibrer les estimations à partir des résultats (par défaut)",
+        "noCalibrateOption": "Noter uniquement avec les estimations enregistrées",
+        "calibration": "Calibrage à partir des résultats : {{state}}",
+        "calibrationOn": "activé",
+        "calibrationOff": "désactivé"
       },
       "evidenceParts": {
         "signals_one": "{{count}} signal",
@@ -1853,7 +1858,10 @@
         "hours": "Les heures de revue réelles valent {{ratio}}× les estimations ({{timed}} enregistrées)",
         "noHours": "Aucune heure de revue réelle enregistrée",
         "solved": "{{solved}} résultats résolus sur {{judged}} jugés",
-        "noVerdicts": "Aucun résultat jugé pour l’instant"
+        "noVerdicts": "Aucun résultat jugé pour l’instant",
+        "applied": "les estimations sont calibrées : heures de revue ×{{hoursFactor}}",
+        "needs": "le calibrage a besoin de résultats avec heures de revue : {{timed}} sur {{min}}",
+        "neutral": "les estimations correspondent aux résultats"
       }
     },
     "autopilot": {

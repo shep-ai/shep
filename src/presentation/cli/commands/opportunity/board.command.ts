@@ -14,6 +14,7 @@ import { report, runCommand } from '../command-result.js';
 import { parseNumberOption } from '../number-option.js';
 import { FAILED } from './decide.command.js';
 import { formatEvidence, formatScore } from './format-score.js';
+import { formatCalibrated } from '@/domain/shared/estimate-calibration.js';
 
 export function createLsCommand(): Command {
   const t = getCliI18n().t;
@@ -28,7 +29,7 @@ export function createLsCommand(): Command {
           renderListView({
             title: t('cli:commands.opportunity.ls.title', {
               space: board.space.name,
-              used: board.line.usedHours,
+              used: formatCalibrated(board.line.rawUsedHours, board.line.usedHours),
               capacity: board.line.capacityHours,
             }),
             columns: [
@@ -46,7 +47,7 @@ export function createLsCommand(): Command {
               scored.opportunity.title,
               scored.opportunity.status,
               formatScore(scored),
-              String(scored.opportunity.reviewHours),
+              formatCalibrated(scored.estimate.reviewHours, scored.estimate.calibratedReviewHours),
               formatEvidence(scored.evidence),
             ]),
             emptyMessage: t('cli:commands.opportunity.ls.empty'),
@@ -77,8 +78,14 @@ export function createShowCommand(): Command {
             t('cli:commands.opportunity.show.score', {
               score: formatScore(detail),
               value: detail.value,
-              hours: opportunity.reviewHours,
-              confidence: opportunity.confidence,
+              hours: formatCalibrated(
+                detail.estimate.reviewHours,
+                detail.estimate.calibratedReviewHours
+              ),
+              confidence: formatCalibrated(
+                detail.estimate.confidence,
+                detail.estimate.calibratedConfidence
+              ),
             })
           );
           messages.info(formatEvidence(detail.evidence));
@@ -102,9 +109,14 @@ interface WeightsOptions {
   urgency?: string;
   strategic?: string;
   capacity?: string;
+  /** `--calibrate` / `--no-calibrate` (spec 153); undefined when neither is given. */
+  calibrate?: boolean;
 }
 
-const WEIGHT_OPTIONS: [keyof WeightsOptions, keyof WeightsChange][] = [
+const WEIGHT_OPTIONS: [
+  Exclude<keyof WeightsOptions, 'space' | 'calibrate'>,
+  Exclude<keyof WeightsChange, 'calibrateEstimates'>,
+][] = [
   ['reach', 'reach'],
   ['revenue', 'revenue'],
   ['urgency', 'urgency'],
@@ -122,6 +134,8 @@ export function createWeightsCommand(): Command {
     .option('--urgency <n>', t('cli:commands.opportunity.weights.urgencyOption'))
     .option('--strategic <n>', t('cli:commands.opportunity.weights.strategicOption'))
     .option('--capacity <hours>', t('cli:commands.opportunity.weights.capacityOption'))
+    .option('--calibrate', t('cli:commands.opportunity.weights.calibrateOption'))
+    .option('--no-calibrate', t('cli:commands.opportunity.weights.noCalibrateOption'))
     .action((options: WeightsOptions) =>
       runCommand(FAILED, async () => {
         const change: WeightsChange = {};
@@ -130,12 +144,13 @@ export function createWeightsCommand(): Command {
           if (!parsed.ok) return;
           if (parsed.value !== undefined) change[field] = parsed.value;
         }
+        if (options.calibrate !== undefined) change.calibrateEstimates = options.calibrate;
         const useCase = container.resolve(ManageOpportunityWeightsUseCase);
         const result =
           Object.keys(change).length === 0
             ? await useCase.get(options.space)
             : await useCase.set(options.space, change);
-        report(result, ({ weights }) =>
+        report(result, ({ weights }) => {
           messages.info(
             t('cli:commands.opportunity.weights.current', {
               reach: weights.reach,
@@ -144,8 +159,17 @@ export function createWeightsCommand(): Command {
               strategic: weights.strategic,
               capacity: weights.weeklyReviewHours,
             })
-          )
-        );
+          );
+          messages.info(
+            t('cli:commands.opportunity.weights.calibration', {
+              state: t(
+                weights.calibrateEstimates === false
+                  ? 'cli:commands.opportunity.weights.calibrationOff'
+                  : 'cli:commands.opportunity.weights.calibrationOn'
+              ),
+            })
+          );
+        });
       })
     );
 }

@@ -9,13 +9,15 @@
 
 import { formatEvidence } from './format-evidence';
 import { useTranslation } from 'react-i18next';
+import {
+  formatCalibrated,
+  type EstimateCalibration,
+} from '@shepai/core/domain/shared/estimate-calibration';
 import type { ScoredOpportunity } from '@shepai/core/domain/shared/opportunity-score';
-import type { EstimateCalibration } from '@shepai/core/domain/shared/estimate-calibration';
 import { OpportunitySource } from '@shepai/core/domain/generated/output';
 import { Badge } from '@/components/ui/badge';
 import type { RunAction } from '@/hooks/use-run-action';
 import { OpportunityActions } from './opportunity-actions';
-import { formatCalibrated } from './format-calibrated';
 
 const SCORE_DIGITS = 2;
 const PERCENT = 100;

@@ -26,7 +26,7 @@ Examples:
     .action((options: { space?: string }) =>
       runCommand(FAILED, async () => {
         const result = await container.resolve(ManageOutcomesUseCase).list(options.space);
-        report(result, ({ space, outcomes, calibration }) => {
+        report(result, ({ space, outcomes, calibration, estimate }) => {
           renderListView({
             title: t('cli:commands.outcome.ls.title', { space: space.name }),
             columns: [
@@ -45,7 +45,7 @@ Examples:
             ]),
             emptyMessage: t('cli:commands.outcome.ls.empty'),
           });
-          messages.info(formatCalibration(calibration));
+          messages.info(formatCalibration(calibration, estimate));
         });
       })
     );

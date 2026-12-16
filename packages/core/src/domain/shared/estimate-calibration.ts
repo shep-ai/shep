@@ -105,3 +105,19 @@ export function estimateCalibration(calibration: OutcomeCalibration): EstimateCa
     needed: Math.max(0, MIN_CALIBRATION_SAMPLE - calibration.timed),
   };
 }
+
+const DISPLAY_DECIMALS = 10;
+
+function roundForDisplay(value: number): number {
+  return Math.round(value * DISPLAY_DECIMALS) / DISPLAY_DECIMALS;
+}
+
+/**
+ * "stored → calibrated", or just the stored value when calibration left it
+ * alone — how every surface shows a calibrated estimate, to one decimal.
+ */
+export function formatCalibrated(stored: number, calibrated: number): string {
+  const before = roundForDisplay(stored);
+  const after = roundForDisplay(calibrated);
+  return before === after ? String(before) : `${before} → ${after}`;
+}

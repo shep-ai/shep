@@ -1655,7 +1655,12 @@
         "urgencyOption": "قيمة كل إشارة عاجلة",
         "strategicOption": "قيمة مضافة للرهان الاستراتيجي",
         "capacityOption": "ساعات المراجعة البشرية أسبوعيًا",
-        "current": "الانتشار {{reach}} · الإيراد {{revenue}} · الإلحاح {{urgency}} · استراتيجي {{strategic}} · السعة {{capacity}} ساعة/أسبوع"
+        "current": "الانتشار {{reach}} · الإيراد {{revenue}} · الإلحاح {{urgency}} · استراتيجي {{strategic}} · السعة {{capacity}} ساعة/أسبوع",
+        "calibrateOption": "معايرة التقديرات من النتائج (الافتراضي)",
+        "noCalibrateOption": "التقييم بالتقديرات المحفوظة فقط",
+        "calibration": "المعايرة من النتائج: {{state}}",
+        "calibrationOn": "مفعّلة",
+        "calibrationOff": "متوقفة"
       },
       "evidenceParts": {
         "signals_one": "{{count}} إشارة",
@@ -1853,7 +1858,10 @@
         "hours": "ساعات المراجعة الفعلية تساوي {{ratio}}× التقديرات (سُجّل {{timed}})",
         "noHours": "لم تُسجَّل ساعات مراجعة فعلية بعد",
         "solved": "حُلّت {{solved}} من {{judged}} نتيجة محكوم عليها",
-        "noVerdicts": "لم يُحكم على أي نتيجة بعد"
+        "noVerdicts": "لم يُحكم على أي نتيجة بعد",
+        "applied": "تُعايَر التقديرات: ساعات المراجعة ×{{hoursFactor}}",
+        "needs": "تحتاج المعايرة إلى نتائج بساعات مراجعة: {{timed}} من {{min}}",
+        "neutral": "التقديرات تطابق النتائج"
       }
     },
     "autopilot": {
