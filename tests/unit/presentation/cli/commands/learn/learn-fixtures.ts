@@ -89,6 +89,7 @@ type LearnUseCaseName =
   | 'ImportHarnessVersionUseCase'
   | 'RejectHarnessVersionUseCase'
   | 'RollbackHarnessVersionUseCase'
+  | 'KeepHarnessVersionUseCase'
   | 'ReflectOnFeatureUseCase';
 
 export type FakeUseCases = Record<LearnUseCaseName, { execute: Mock }>;
@@ -103,6 +104,7 @@ export function createFakeUseCases(): FakeUseCases {
     ImportHarnessVersionUseCase: { execute: vi.fn() },
     RejectHarnessVersionUseCase: { execute: vi.fn() },
     RollbackHarnessVersionUseCase: { execute: vi.fn() },
+    KeepHarnessVersionUseCase: { execute: vi.fn() },
     ReflectOnFeatureUseCase: { execute: vi.fn() },
   };
 }

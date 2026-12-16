@@ -2046,14 +2046,18 @@
         "parent": "Parent",
         "sourceFeature": "Learned from feature",
         "notes": "Notes",
-        "reason": "Reason"
+        "reason": "Reason",
+        "adoptedBy": "Adopted by",
+        "kept": "Kept",
+        "keptValue": "by {{by}} on {{date}}, despite a regression"
       },
       "status": {
         "description": "Show the learned harness this repository runs on",
         "title": "Learned harness",
         "none": "Nothing is adopted — this repository runs on the base harness.",
         "candidates": "Candidates waiting for review: {{count}} — see `shep learn history`",
-        "noCandidates": "No candidates are waiting for review."
+        "noCandidates": "No candidates are waiting for review.",
+        "regressed": "The current version regressed against the version before it — roll it back with `shep learn rollback`, or keep it with `shep learn keep`"
       },
       "history": {
         "description": "List learned-harness versions with their outcome metrics, newest first",
@@ -2072,7 +2076,8 @@
           "merged": "MERGED",
           "ciFixes": "CI FIXES",
           "trend": "TREND"
-        }
+        },
+        "kept": "{{trend}} (kept)"
       },
       "show": {
         "description": "Show a version: its components, edit verdicts and diff against its parent",
@@ -2175,6 +2180,11 @@
           "overBudget": "Over budget",
           "failed": "Failed"
         }
+      },
+      "keep": {
+        "description": "Keep the adopted harness of this repository although it regressed",
+        "kept": "Kept {{id}} despite its regression",
+        "refused": "Nothing was kept: {{reason}}"
       }
     }
   },

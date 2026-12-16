@@ -366,7 +366,10 @@
       "adopted": "Adopted the harness change",
       "rejected": "Rejected the harness change",
       "alreadySettled": "This harness change was already answered elsewhere",
-      "collaborationOff": "Harness changes are answered through the inbox; turn it on with: shep settings flags enable collaboration"
+      "collaborationOff": "Harness changes are answered through the inbox; turn it on with: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ choose · a roll back · r keep · esc back to the features",
+      "rolledBack": "Rolled back the learned harness",
+      "kept": "Kept the learned harness"
     },
     "create": {
       "title": "New feature in {{repository}}",

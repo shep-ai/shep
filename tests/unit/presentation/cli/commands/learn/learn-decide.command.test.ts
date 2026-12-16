@@ -185,6 +185,7 @@ describe('shep learn (decision commands)', () => {
       expect(uc.RollbackHarnessVersionUseCase.execute).toHaveBeenCalledWith({
         repositoryPath: REPO,
         reason: 'More CI fixes',
+        actor: ACTOR,
       });
       expect(out).toContain('aaaaaaaa');
     });
@@ -196,6 +197,7 @@ describe('shep learn (decision commands)', () => {
 
       expect(uc.RollbackHarnessVersionUseCase.execute).toHaveBeenCalledWith({
         repositoryPath: REPO,
+        actor: ACTOR,
       });
       expect(out).toContain('base harness');
     });
@@ -207,6 +209,33 @@ describe('shep learn (decision commands)', () => {
       });
 
       const out = await run('rollback', '--repo', REPO);
+
+      expect(out).toContain('nothing is adopted for this repository');
+      expect(process.exitCode).toBe(1);
+    });
+  });
+
+  describe('keep (spec 153)', () => {
+    it('keeps the current version despite its regression', async () => {
+      uc.KeepHarnessVersionUseCase.execute.mockResolvedValue({ kept: true, versionId: ADOPTED_ID });
+
+      const out = await run('keep', '--repo', REPO);
+
+      expect(uc.KeepHarnessVersionUseCase.execute).toHaveBeenCalledWith({
+        repositoryPath: REPO,
+        actor: ACTOR,
+      });
+      expect(out).toContain('Kept aaaaaaaa');
+      expect(process.exitCode).toBeUndefined();
+    });
+
+    it('prints why nothing was kept and exits 1', async () => {
+      uc.KeepHarnessVersionUseCase.execute.mockResolvedValue({
+        kept: false,
+        reason: 'nothing is adopted for this repository',
+      });
+
+      const out = await run('keep', '--repo', REPO);
 
       expect(out).toContain('nothing is adopted for this repository');
       expect(process.exitCode).toBe(1);

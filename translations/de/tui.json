@@ -366,7 +366,10 @@
       "adopted": "Harness-Änderung übernommen",
       "rejected": "Harness-Änderung abgelehnt",
       "alreadySettled": "Diese Harness-Änderung wurde bereits anderswo beantwortet",
-      "collaborationOff": "Harness-Änderungen werden über den Posteingang beantwortet; aktiviere ihn mit: shep settings flags enable collaboration"
+      "collaborationOff": "Harness-Änderungen werden über den Posteingang beantwortet; aktiviere ihn mit: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ wählen · a zurücksetzen · r behalten · esc zurück zu den Features",
+      "rolledBack": "Gelernte Harness zurückgesetzt",
+      "kept": "Gelernte Harness behalten"
     },
     "create": {
       "title": "Neues Feature in {{repository}}",

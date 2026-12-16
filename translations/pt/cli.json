@@ -2046,14 +2046,18 @@
         "parent": "Versão pai",
         "sourceFeature": "Aprendida da feature",
         "notes": "Notas",
-        "reason": "Motivo"
+        "reason": "Motivo",
+        "adoptedBy": "Adotado por",
+        "kept": "Mantido",
+        "keptValue": "por {{by}} em {{date}}, apesar de uma regressão"
       },
       "status": {
         "description": "Mostrar o harness aprendido com que este repositório é executado",
         "title": "Harness aprendido",
         "none": "Nada está adotado — este repositório é executado com o harness base.",
         "candidates": "Candidatas aguardando revisão: {{count}} — veja `shep learn history`",
-        "noCandidates": "Nenhuma candidata está aguardando revisão."
+        "noCandidates": "Nenhuma candidata está aguardando revisão.",
+        "regressed": "A versão atual regrediu face à anterior — reverta com `shep learn rollback` ou mantenha com `shep learn keep`"
       },
       "history": {
         "description": "Listar as versões do harness aprendido com suas métricas de resultado, da mais recente para a mais antiga",
@@ -2072,7 +2076,8 @@
           "merged": "MESCLADAS",
           "ciFixes": "CORREÇÕES CI",
           "trend": "TENDÊNCIA"
-        }
+        },
+        "kept": "{{trend}} (mantido)"
       },
       "show": {
         "description": "Mostrar uma versão: seus componentes, os veredictos das alterações e o diff com a versão pai",
@@ -2175,6 +2180,11 @@
           "overBudget": "Orçamento excedido",
           "failed": "Falhou"
         }
+      },
+      "keep": {
+        "description": "Manter o harness adotado deste repositório apesar da regressão",
+        "kept": "{{id}} mantido apesar da regressão",
+        "refused": "Nada foi mantido: {{reason}}"
       }
     }
   },

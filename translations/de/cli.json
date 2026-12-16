@@ -2046,14 +2046,18 @@
         "parent": "Vorgänger",
         "sourceFeature": "Gelernt aus Feature",
         "notes": "Notizen",
-        "reason": "Grund"
+        "reason": "Grund",
+        "adoptedBy": "Übernommen von",
+        "kept": "Behalten",
+        "keptValue": "von {{by}} am {{date}}, trotz Verschlechterung"
       },
       "status": {
         "description": "Den gelernten Harness anzeigen, mit dem dieses Repository läuft",
         "title": "Gelernter Harness",
         "none": "Nichts ist übernommen — dieses Repository läuft mit dem Basis-Harness.",
         "candidates": "Kandidaten, die auf Prüfung warten: {{count}} — siehe `shep learn history`",
-        "noCandidates": "Keine Kandidaten warten auf Prüfung."
+        "noCandidates": "Keine Kandidaten warten auf Prüfung.",
+        "regressed": "Die aktuelle Version hat sich gegenüber der vorherigen verschlechtert — mit `shep learn rollback` zurücksetzen oder mit `shep learn keep` behalten"
       },
       "history": {
         "description": "Gelernte Harness-Versionen mit ihren Ergebnismetriken auflisten, neueste zuerst",
@@ -2072,7 +2076,8 @@
           "merged": "GEMERGT",
           "ciFixes": "CI-FIXES",
           "trend": "TREND"
-        }
+        },
+        "kept": "{{trend}} (behalten)"
       },
       "show": {
         "description": "Eine Version anzeigen: Komponenten, Bewertungen der Änderungen und Diff zum Vorgänger",
@@ -2175,6 +2180,11 @@
           "overBudget": "Budget überschritten",
           "failed": "Fehlgeschlagen"
         }
+      },
+      "keep": {
+        "description": "Die übernommene Harness dieses Repositorys trotz Verschlechterung behalten",
+        "kept": "{{id}} trotz Verschlechterung behalten",
+        "refused": "Nichts behalten: {{reason}}"
       }
     }
   },

@@ -2046,14 +2046,18 @@
         "parent": "Version parente",
         "sourceFeature": "Apprise de la feature",
         "notes": "Notes",
-        "reason": "Raison"
+        "reason": "Raison",
+        "adoptedBy": "Adopté par",
+        "kept": "Conservé",
+        "keptValue": "par {{by}} le {{date}}, malgré une régression"
       },
       "status": {
         "description": "Afficher le harness appris avec lequel ce dépôt s'exécute",
         "title": "Harness appris",
         "none": "Rien n'est adopté : ce dépôt s'exécute avec le harness de base.",
         "candidates": "Candidates en attente de revue : {{count}} — voir `shep learn history`",
-        "noCandidates": "Aucune candidate n'attend de revue."
+        "noCandidates": "Aucune candidate n'attend de revue.",
+        "regressed": "La version actuelle a régressé par rapport à la précédente — annulez-la avec `shep learn rollback` ou conservez-la avec `shep learn keep`"
       },
       "history": {
         "description": "Lister les versions du harness appris avec leurs métriques de résultats, de la plus récente à la plus ancienne",
@@ -2072,7 +2076,8 @@
           "merged": "FUSIONNÉES",
           "ciFixes": "CORRECTIFS CI",
           "trend": "TENDANCE"
-        }
+        },
+        "kept": "{{trend}} (conservé)"
       },
       "show": {
         "description": "Afficher une version : ses composants, les verdicts de ses modifications et le diff avec sa version parente",
@@ -2175,6 +2180,11 @@
           "overBudget": "Budget dépassé",
           "failed": "Échec"
         }
+      },
+      "keep": {
+        "description": "Conserver le harnais adopté de ce dépôt malgré sa régression",
+        "kept": "{{id}} conservé malgré sa régression",
+        "refused": "Rien n’a été conservé : {{reason}}"
       }
     }
   },

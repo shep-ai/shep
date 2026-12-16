@@ -48,8 +48,9 @@ export function createOverlays(deps: FeatureConsoleViewDeps, host: OverlayHost):
       quit,
     }),
     harness: new HarnessDecisionsView(t, {
-      adopt: (item) => answer(item, { adopt: true }),
-      reject: (item, feedback) => answer(item, { adopt: false, ...(feedback ? { feedback } : {}) }),
+      adopt: (item) => answer(item, { accept: true }),
+      reject: (item, feedback) =>
+        answer(item, { accept: false, ...(feedback ? { feedback } : {}) }),
       close: () => host.closed(),
       quit,
     }),

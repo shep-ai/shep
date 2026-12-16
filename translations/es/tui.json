@@ -366,7 +366,10 @@
       "adopted": "Cambio del harness adoptado",
       "rejected": "Cambio del harness rechazado",
       "alreadySettled": "Este cambio del harness ya se respondió en otro lugar",
-      "collaborationOff": "Los cambios del harness se responden desde la bandeja de entrada; actívala con: shep settings flags enable collaboration"
+      "collaborationOff": "Los cambios del harness se responden desde la bandeja de entrada; actívala con: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ elegir · a revertir · r conservar · esc volver a las funcionalidades",
+      "rolledBack": "Se revirtió el arnés aprendido",
+      "kept": "Se conservó el arnés aprendido"
     },
     "create": {
       "title": "Nueva función en {{repository}}",

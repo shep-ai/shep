@@ -19,7 +19,12 @@ import {
   harnessDecisionItems,
   type HarnessDecisionUseCases,
 } from '@/presentation/tui/feature-console/harness-decisions.js';
-import { AgentQuestionStatus, DecisionSurface } from '@/domain/generated/output.js';
+import { AgentQuestionStatus, DecisionKind, DecisionSurface } from '@/domain/generated/output.js';
+import {
+  HARNESS_KEEP_OPTION_ID,
+  HARNESS_REGRESSION_PREFIX,
+  HARNESS_ROLLBACK_OPTION_ID,
+} from '@/domain/harness-learning/regression-decision.js';
 import {
   HARNESS_ADOPT_OPTION_ID,
   HARNESS_QUESTION_PREFIX,
@@ -28,7 +33,9 @@ import {
 import {
   HARNESS_PREVIEW,
   HARNESS_SUMMARY,
+  REGRESSION_SUMMARY,
   harnessQuestion,
+  harnessRegressionQuestion,
   otherDecisionQuestion,
 } from '@tests/helpers/tui/harness-decision-fixtures.js';
 
@@ -45,9 +52,26 @@ describe('harnessDecisionItems', () => {
         questionId: 'q-v1',
         appId: '/work/acme-web',
         decisionQuestionId: `${HARNESS_QUESTION_PREFIX}v1`,
+        kind: DecisionKind.HarnessChange,
         featureId: 'feat-1',
         summary: SUMMARY,
         preview: PREVIEW,
+      },
+    ]);
+  });
+
+  it('keeps pending HarnessRegression decisions too (spec 153)', () => {
+    const items = harnessDecisionItems([harnessRegressionQuestion('v2')]);
+
+    expect(items).toEqual([
+      {
+        questionId: 'qr-v2',
+        appId: '/work/acme-web',
+        decisionQuestionId: `${HARNESS_REGRESSION_PREFIX}v2`,
+        kind: DecisionKind.HarnessRegression,
+        featureId: 'feat-1',
+        summary: REGRESSION_SUMMARY,
+        preview: '',
       },
     ]);
   });
@@ -89,7 +113,7 @@ describe('harnessDecisionDeps', () => {
     const deps = harnessDecisionDeps(cases, t);
     const [item] = await deps.loadHarnessDecisions();
 
-    const result = await deps.answerHarnessDecision(item, { adopt: true });
+    const result = await deps.answerHarnessDecision(item, { accept: true });
 
     expect(cases.answer.execute).toHaveBeenCalledWith({
       appId: '/work/acme-web',
@@ -109,7 +133,7 @@ describe('harnessDecisionDeps', () => {
     const [item] = await deps.loadHarnessDecisions();
 
     const result = await deps.answerHarnessDecision(item, {
-      adopt: false,
+      accept: false,
       feedback: 'Too broad',
     });
 
@@ -139,10 +163,51 @@ describe('harnessDecisionDeps', () => {
     );
     const [item] = harnessDecisionItems([harnessQuestion('v1')]);
 
-    expect((await off.answerHarnessDecision(item, { adopt: true })).ok).toBe(false);
-    expect(await settled.answerHarnessDecision(item, { adopt: true })).toEqual({
+    expect((await off.answerHarnessDecision(item, { accept: true })).ok).toBe(false);
+    expect(await settled.answerHarnessDecision(item, { accept: true })).toEqual({
       ok: false,
       message: 'This harness change was already answered elsewhere',
     });
+  });
+});
+
+describe('harness regression answers (spec 153)', () => {
+  let t: TFunction;
+
+  beforeAll(async () => {
+    t = (await initI18n('en')).t;
+  });
+
+  it('answers Roll back and Keep with the regression options', async () => {
+    const answer = vi.fn(async () => ({ enabled: true, forwardedToGate: false }));
+    const deps = harnessDecisionDeps(
+      { inbox: { execute: vi.fn() }, answer: { execute: answer } },
+      t
+    );
+    const [item] = harnessDecisionItems([harnessRegressionQuestion('v2')]);
+
+    expect(await deps.answerHarnessDecision(item, { accept: true })).toEqual({
+      ok: true,
+      message: 'Rolled back the learned harness',
+    });
+    expect(answer).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        responses: [
+          { questionId: `${HARNESS_REGRESSION_PREFIX}v2`, optionIds: [HARNESS_ROLLBACK_OPTION_ID] },
+        ],
+      })
+    );
+
+    expect(await deps.answerHarnessDecision(item, { accept: false, feedback: 'ignored' })).toEqual({
+      ok: true,
+      message: 'Kept the learned harness',
+    });
+    expect(answer).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        responses: [
+          { questionId: `${HARNESS_REGRESSION_PREFIX}v2`, optionIds: [HARNESS_KEEP_OPTION_ID] },
+        ],
+      })
+    );
   });
 });

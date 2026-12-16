@@ -31,6 +31,7 @@ import {
   type RepoOption,
 } from './learn-output.js';
 import { versionFields } from './version-view.js';
+import { awaitsRegressionDecision } from '@/domain/harness-learning/regression-policy.js';
 
 const isCandidate = (entry: HarnessVersionEntry): boolean =>
   entry.version.status === LearnedHarnessStatus.Candidate;
@@ -51,6 +52,9 @@ export function createStatusCommand(): Command {
           container.resolve(ListHarnessHistoryUseCase).execute({ repositoryPath }),
         ]);
         const candidates = history.versions.filter(isCandidate).length;
+        const currentEntry = history.versions.find(
+          (entry) => entry.version.id === history.currentVersionId
+        );
         if (options.json) {
           printJson({ repositoryPath: history.repositoryPath, current, candidates });
           return;
@@ -62,6 +66,9 @@ export function createStatusCommand(): Command {
           });
         } else {
           messages.info(t(`${LEARN}.status.none`));
+        }
+        if (currentEntry && awaitsRegressionDecision(currentEntry.trend, currentEntry.version)) {
+          messages.warning(t(`${LEARN}.status.regressed`));
         }
         messages.info(
           candidates > 0
@@ -87,7 +94,9 @@ function historyRow(entry: HarnessVersionEntry, currentVersionId?: string): stri
     String(metrics.count),
     percent(metrics.mergeRate),
     metrics.meanCiFixAttempts.toFixed(1),
-    labels.trend(entry.trend),
+    version.regressionKeptAt
+      ? t(`${LEARN}.history.kept`, { trend: labels.trend(entry.trend) })
+      : labels.trend(entry.trend),
   ];
 }
 

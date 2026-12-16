@@ -366,7 +366,10 @@
       "adopted": "Изменение harness принято",
       "rejected": "Изменение harness отклонено",
       "alreadySettled": "На это изменение harness уже ответили в другом месте",
-      "collaborationOff": "На изменения harness отвечают через входящие; включите их: shep settings flags enable collaboration"
+      "collaborationOff": "На изменения harness отвечают через входящие; включите их: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ выбрать · a откатить · r оставить · esc назад к фичам",
+      "rolledBack": "Изученный харнесс откачен",
+      "kept": "Изученный харнесс оставлен"
     },
     "create": {
       "title": "Новая функция в {{repository}}",

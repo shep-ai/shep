@@ -2046,14 +2046,18 @@
         "parent": "גרסת אב",
         "sourceFeature": "נלמדה מהפיצ'ר",
         "notes": "הערות",
-        "reason": "סיבה"
+        "reason": "סיבה",
+        "adoptedBy": "אומצה על ידי",
+        "kept": "נשארה",
+        "keptValue": "על ידי {{by}} ב-{{date}}, למרות נסיגה"
       },
       "status": {
         "description": "הצגת ה-harness הנלמד שהמאגר הזה רץ איתו",
         "title": "harness נלמד",
         "none": "שום דבר לא אומץ — המאגר הזה רץ עם ה-harness הבסיסי.",
         "candidates": "מועמדות שממתינות לסקירה: {{count}} — ראו `shep learn history`",
-        "noCandidates": "אין מועמדות שממתינות לסקירה."
+        "noCandidates": "אין מועמדות שממתינות לסקירה.",
+        "regressed": "הגרסה הנוכחית נסוגה לעומת הקודמת — החזירו אחורה עם `shep learn rollback` או השאירו עם `shep learn keep`"
       },
       "history": {
         "description": "הצגת גרסאות ה-harness הנלמד עם מדדי התוצאות שלהן, מהחדשה לישנה",
@@ -2072,7 +2076,8 @@
           "merged": "מוזגו",
           "ciFixes": "תיקוני CI",
           "trend": "מגמה"
-        }
+        },
+        "kept": "{{trend}} (נשארה)"
       },
       "show": {
         "description": "הצגת גרסה: הרכיבים שלה, פסקי הדין על השינויים וה-diff מול גרסת האב",
@@ -2175,6 +2180,11 @@
           "overBudget": "חריגה מהתקציב",
           "failed": "נכשלה"
         }
+      },
+      "keep": {
+        "description": "להשאיר את הרתמה המאומצת של המאגר למרות הנסיגה",
+        "kept": "{{id}} נשארה למרות הנסיגה",
+        "refused": "שום דבר לא נשאר: {{reason}}"
       }
     }
   },

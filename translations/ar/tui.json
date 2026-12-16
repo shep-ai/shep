@@ -366,7 +366,10 @@
       "adopted": "تم اعتماد تغيير الـ harness",
       "rejected": "تم رفض تغيير الـ harness",
       "alreadySettled": "تمت الإجابة عن تغيير الـ harness هذا في مكان آخر",
-      "collaborationOff": "يُرد على تغييرات الـ harness عبر صندوق الوارد؛ فعّله بالأمر: shep settings flags enable collaboration"
+      "collaborationOff": "يُرد على تغييرات الـ harness عبر صندوق الوارد؛ فعّله بالأمر: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ اختر · a تراجع · r أبقِ · esc عودة إلى الميزات",
+      "rolledBack": "تم التراجع عن الحزمة المتعلَّمة",
+      "kept": "تم إبقاء الحزمة المتعلَّمة"
     },
     "create": {
       "title": "ميزة جديدة في {{repository}}",

@@ -366,7 +366,10 @@
       "adopted": "Зміну harness прийнято",
       "rejected": "Зміну harness відхилено",
       "alreadySettled": "На цю зміну harness уже відповіли в іншому місці",
-      "collaborationOff": "На зміни harness відповідають через вхідні; увімкніть їх: shep settings flags enable collaboration"
+      "collaborationOff": "На зміни harness відповідають через вхідні; увімкніть їх: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ вибрати · a відкотити · r залишити · esc назад до фіч",
+      "rolledBack": "Вивчений харнес відкочено",
+      "kept": "Вивчений харнес залишено"
     },
     "create": {
       "title": "Нова функція в {{repository}}",

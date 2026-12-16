@@ -366,7 +366,10 @@
       "adopted": "שינוי ה-harness אומץ",
       "rejected": "שינוי ה-harness נדחה",
       "alreadySettled": "כבר ענו על שינוי ה-harness הזה במקום אחר",
-      "collaborationOff": "עונים על שינויי harness דרך תיבת הדואר הנכנס; הפעילו אותה עם: shep settings flags enable collaboration"
+      "collaborationOff": "עונים על שינויי harness דרך תיבת הדואר הנכנס; הפעילו אותה עם: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ בחירה · a החזרה אחורה · r השארה · esc חזרה לפיצ׳רים",
+      "rolledBack": "הרתמה הנלמדת הוחזרה אחורה",
+      "kept": "הרתמה הנלמדת נשארה"
     },
     "create": {
       "title": "פיצ'ר חדש ב-{{repository}}",
