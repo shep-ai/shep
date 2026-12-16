@@ -2201,47 +2201,47 @@
       "summaryNone": "Auditorías: nada auditado en {{days}} días",
       "summaryLabel": "Auditorías de aprobaciones",
       "fields": {
-        "feature": "Feature",
-        "gate": "Gate",
-        "mechanism": "Approved by",
-        "approved": "Approved at",
-        "status": "Status",
-        "verdict": "Verdict",
-        "severity": "Severity",
-        "independence": "Independence",
-        "evidence": "Diff from",
-        "proposal": "Proposal",
-        "resolution": "Resolution",
-        "holdsMerge": "Holds the merge",
-        "findings": "Findings"
+        "feature": "Funcionalidad",
+        "gate": "Puerta",
+        "mechanism": "Aprobada por",
+        "approved": "Aprobada el",
+        "status": "Estado",
+        "verdict": "Veredicto",
+        "severity": "Gravedad",
+        "independence": "Independencia",
+        "evidence": "Diff tomado de",
+        "proposal": "Propuesta",
+        "resolution": "Resolución",
+        "holdsMerge": "Retiene la fusión",
+        "findings": "Hallazgos"
       },
       "list": {
-        "description": "List approval audits, newest first",
-        "disagreementsOption": "Only disagreements",
-        "featureOption": "Only this feature",
-        "mechanismOption": "Only this approval path",
-        "badMechanism": "--mechanism must be one of: {{values}}"
+        "description": "Lista las auditorías de aprobaciones, las más recientes primero",
+        "disagreementsOption": "Solo desacuerdos",
+        "featureOption": "Solo esta funcionalidad",
+        "mechanismOption": "Solo esta vía de aprobación",
+        "badMechanism": "--mechanism debe ser uno de: {{values}}"
       },
       "show": {
-        "description": "Show one approval audit with its findings"
+        "description": "Muestra una auditoría con sus hallazgos"
       },
       "ack": {
-        "description": "Acknowledge an audit and release its merge hold"
+        "description": "Da por vista una auditoría y libera la retención de su fusión"
       },
       "dismiss": {
-        "description": "Dismiss an audit's disagreement and release its merge hold"
+        "description": "Descarta el desacuerdo de una auditoría y libera la retención de su fusión"
       },
       "apply": {
-        "description": "Apply an audit's proposed guardrail tightening"
+        "description": "Aplica el endurecimiento de guardrail que propone una auditoría"
       },
       "revert": {
-        "description": "Revert a tightening an audit applied, to the exact rules before it"
+        "description": "Revierte un endurecimiento aplicado a las reglas exactas de antes"
       },
       "run": {
-        "description": "Run one audit now, or every due audit",
-        "cannotRun": "Audit {{id}} cannot run now (unknown, running or already done, or the flag is off)",
-        "ranOne": "Audit {{id}}: {{verdict}}",
-        "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
+        "description": "Ejecuta una auditoría ahora, o todas las pendientes",
+        "cannotRun": "La auditoría {{id}} no puede ejecutarse ahora (desconocida, en curso o ya hecha, o el flag está desactivado)",
+        "ranOne": "Auditoría {{id}}: {{verdict}}",
+        "ranDue": "Se ejecutaron {{audited}} auditorías; {{skipped}} omitidas por el presupuesto diario"
       }
     }
   },

@@ -2276,77 +2276,77 @@
   "audits": {
     "title": "Аудит схвалень",
     "description": "Незалежний аудитор перевіряє схвалення без участі людини. Незгода затримує злиття, доки ви не подивитеся.",
-    "loading": "Loading…",
-    "empty": "No approvals have been audited yet.",
+    "loading": "Завантаження…",
+    "empty": "Жодне схвалення ще не перевірено.",
     "summary": {
-      "title": "Last {{days}} days",
-      "empty": "Nothing has been approved without a person yet.",
+      "title": "Останні {{days}} дн.",
+      "empty": "Поки нічого не схвалено без людини.",
       "rate": "Частка незгод",
-      "audited": "Audited",
-      "coverage": "Coverage",
-      "skipped": "Skipped",
-      "holds": "Merges held",
-      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+      "audited": "Перевірено",
+      "coverage": "Охоплення",
+      "skipped": "Пропущено",
+      "holds": "Затримано злиттів",
+      "independence": "Аудитори: {{agent}} інший агент, {{model}} інша модель, {{fresh}} лише новий контекст"
     },
     "filters": {
-      "label": "Filter audits",
-      "all": "All",
-      "disagreements": "Disagreements"
+      "label": "Фільтр аудитів",
+      "all": "Усі",
+      "disagreements": "Незгоди"
     },
     "fields": {
-      "gate": "Gate",
-      "mechanism": "Approved by",
-      "approved": "Approved at",
-      "status": "Status",
-      "verdict": "Verdict",
-      "severity": "Severity",
-      "independence": "Independence",
-      "evidence": "Diff from",
-      "resolution": "Resolution",
-      "findings": "Findings",
-      "proposal": "Proposed tightening"
+      "gate": "Шлюз",
+      "mechanism": "Ким схвалено",
+      "approved": "Коли схвалено",
+      "status": "Статус",
+      "verdict": "Вердикт",
+      "severity": "Серйозність",
+      "independence": "Незалежність",
+      "evidence": "Джерело diff",
+      "resolution": "Рішення",
+      "findings": "Зауваження",
+      "proposal": "Запропоноване посилення"
     },
     "detail": {
-      "title": "Audit {{id}}",
-      "holds": "This disagreement holds the feature's automatic merge.",
-      "noFindings": "No findings."
+      "title": "Аудит {{id}}",
+      "holds": "Ця незгода затримує автоматичне злиття фічі.",
+      "noFindings": "Зауважень немає."
     },
     "actions": {
-      "acknowledge": "Acknowledge",
-      "dismiss": "Dismiss",
-      "apply": "Apply tightening",
-      "revert": "Revert",
-      "run": "Run audit now"
+      "acknowledge": "Взяти до відома",
+      "dismiss": "Відхилити",
+      "apply": "Застосувати посилення",
+      "revert": "Відкотити",
+      "run": "Перевірити зараз"
     },
     "done": {
-      "acknowledge": "Audit acknowledged",
-      "dismiss": "Disagreement dismissed",
-      "apply": "Tightening applied",
-      "revert": "Rules reverted",
-      "run": "Audit finished"
+      "acknowledge": "Аудит взято до відома",
+      "dismiss": "Незгоду відхилено",
+      "apply": "Посилення застосовано",
+      "revert": "Правила відкочено",
+      "run": "Аудит завершено"
     },
     "factoryCard": "Незгоди аудиту",
     "settings": {
       "title": "Аудит схвалень",
-      "description": "How approvals made without a person are re-checked",
-      "sampleRate": "Sample rate",
-      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
-      "maxAuditsPerDay": "Audits per day",
-      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
-      "auditorAgentType": "Auditor agent",
-      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
-      "sameAgent": "Same as the implementer",
-      "auditorModel": "Auditor model",
-      "auditorModelDescription": "Leave empty to pick a different catalogued model",
-      "hold": "Hold the merge on disagreement",
-      "holdDescription": "An open disagreement opens the merge gate for a person",
-      "policy": "Tightening policy",
-      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "description": "Як перевіряються схвалення без участі людини",
+      "sampleRate": "Частка вибірки",
+      "sampleRateDescription": "Частка схвалень поза шлюзами злиття та автономними схваленнями супервізора, яка перевіряється (від 0 до 1)",
+      "maxAuditsPerDay": "Аудитів на день",
+      "maxAuditsPerDayDescription": "Не більше стількох аудитів за 24 години; решта записується як пропущені",
+      "auditorAgentType": "Агент-аудитор",
+      "auditorAgentTypeDescription": "Агент, який перевіряє; якщо не задано — агент-виконавець",
+      "sameAgent": "Той самий, що у виконавця",
+      "auditorModel": "Модель аудитора",
+      "auditorModelDescription": "Залиште порожнім, щоб вибрати іншу модель з каталогу",
+      "hold": "Затримувати злиття за незгоди",
+      "holdDescription": "Відкрита незгода відкриває шлюз злиття для людини",
+      "policy": "Політика посилення",
+      "policyDescription": "Що відбувається з суворішим правилом, яке пропонує аудитор",
       "policies": {
-        "propose": "Ask me",
-        "apply_tightening": "Apply high-severity ones, then ask"
+        "propose": "Питати мене",
+        "apply_tightening": "Застосовувати серйозні, потім питати"
       },
-      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+      "hint": "Аудити виконуються в демоні й ніколи не блокують схвалений запуск. Увімкніть у Feature flags."
     }
   }
 }

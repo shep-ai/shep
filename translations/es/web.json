@@ -2276,77 +2276,77 @@
   "audits": {
     "title": "Auditorías de aprobaciones",
     "description": "Un auditor independiente revisa las aprobaciones cerradas sin una persona. Un desacuerdo retiene la fusión hasta que la revises.",
-    "loading": "Loading…",
-    "empty": "No approvals have been audited yet.",
+    "loading": "Cargando…",
+    "empty": "Todavía no se ha auditado ninguna aprobación.",
     "summary": {
-      "title": "Last {{days}} days",
-      "empty": "Nothing has been approved without a person yet.",
+      "title": "Últimos {{days}} días",
+      "empty": "Todavía no se ha aprobado nada sin una persona.",
       "rate": "Tasa de desacuerdo",
-      "audited": "Audited",
-      "coverage": "Coverage",
-      "skipped": "Skipped",
-      "holds": "Merges held",
-      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+      "audited": "Auditadas",
+      "coverage": "Cobertura",
+      "skipped": "Omitidas",
+      "holds": "Fusiones retenidas",
+      "independence": "Auditores: {{agent}} con otro agente, {{model}} con otro modelo, {{fresh}} solo con contexto nuevo"
     },
     "filters": {
-      "label": "Filter audits",
-      "all": "All",
-      "disagreements": "Disagreements"
+      "label": "Filtrar auditorías",
+      "all": "Todas",
+      "disagreements": "Desacuerdos"
     },
     "fields": {
-      "gate": "Gate",
-      "mechanism": "Approved by",
-      "approved": "Approved at",
-      "status": "Status",
-      "verdict": "Verdict",
-      "severity": "Severity",
-      "independence": "Independence",
-      "evidence": "Diff from",
-      "resolution": "Resolution",
-      "findings": "Findings",
-      "proposal": "Proposed tightening"
+      "gate": "Puerta",
+      "mechanism": "Aprobada por",
+      "approved": "Aprobada el",
+      "status": "Estado",
+      "verdict": "Veredicto",
+      "severity": "Gravedad",
+      "independence": "Independencia",
+      "evidence": "Diff tomado de",
+      "resolution": "Resolución",
+      "findings": "Hallazgos",
+      "proposal": "Endurecimiento propuesto"
     },
     "detail": {
-      "title": "Audit {{id}}",
-      "holds": "This disagreement holds the feature's automatic merge.",
-      "noFindings": "No findings."
+      "title": "Auditoría {{id}}",
+      "holds": "Este desacuerdo retiene la fusión automática de la funcionalidad.",
+      "noFindings": "Sin hallazgos."
     },
     "actions": {
-      "acknowledge": "Acknowledge",
-      "dismiss": "Dismiss",
-      "apply": "Apply tightening",
-      "revert": "Revert",
-      "run": "Run audit now"
+      "acknowledge": "Dar por vista",
+      "dismiss": "Descartar",
+      "apply": "Aplicar endurecimiento",
+      "revert": "Revertir",
+      "run": "Auditar ahora"
     },
     "done": {
-      "acknowledge": "Audit acknowledged",
-      "dismiss": "Disagreement dismissed",
-      "apply": "Tightening applied",
-      "revert": "Rules reverted",
-      "run": "Audit finished"
+      "acknowledge": "Auditoría dada por vista",
+      "dismiss": "Desacuerdo descartado",
+      "apply": "Endurecimiento aplicado",
+      "revert": "Reglas revertidas",
+      "run": "Auditoría terminada"
     },
     "factoryCard": "Desacuerdos de auditoría",
     "settings": {
       "title": "Auditoría de aprobaciones",
-      "description": "How approvals made without a person are re-checked",
-      "sampleRate": "Sample rate",
-      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
-      "maxAuditsPerDay": "Audits per day",
-      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
-      "auditorAgentType": "Auditor agent",
-      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
-      "sameAgent": "Same as the implementer",
-      "auditorModel": "Auditor model",
-      "auditorModelDescription": "Leave empty to pick a different catalogued model",
-      "hold": "Hold the merge on disagreement",
-      "holdDescription": "An open disagreement opens the merge gate for a person",
-      "policy": "Tightening policy",
-      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "description": "Cómo se revisan las aprobaciones hechas sin una persona",
+      "sampleRate": "Tasa de muestreo",
+      "sampleRateDescription": "Proporción de aprobaciones, fuera de las puertas de fusión y de las aprobaciones autónomas del supervisor, que se auditan (de 0 a 1)",
+      "maxAuditsPerDay": "Auditorías por día",
+      "maxAuditsPerDayDescription": "Máximo de auditorías en 24 horas; el resto se registra como omitido",
+      "auditorAgentType": "Agente auditor",
+      "auditorAgentTypeDescription": "Agente que audita; si no se indica, el agente que implementó",
+      "sameAgent": "El mismo que implementó",
+      "auditorModel": "Modelo auditor",
+      "auditorModelDescription": "Déjalo vacío para elegir otro modelo del catálogo",
+      "hold": "Retener la fusión ante un desacuerdo",
+      "holdDescription": "Un desacuerdo abierto abre la puerta de fusión para una persona",
+      "policy": "Política de endurecimiento",
+      "policyDescription": "Qué pasa con una regla más estricta que propone un auditor",
       "policies": {
-        "propose": "Ask me",
-        "apply_tightening": "Apply high-severity ones, then ask"
+        "propose": "Preguntarme",
+        "apply_tightening": "Aplicar las de gravedad alta y luego preguntar"
       },
-      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+      "hint": "Las auditorías se ejecutan en el daemon y nunca bloquean la ejecución aprobada. Actívalo en Feature flags."
     }
   }
 }

@@ -2276,77 +2276,77 @@
   "audits": {
     "title": "Аудит одобрений",
     "description": "Независимый аудитор перепроверяет одобрения без участия человека. Несогласие задерживает слияние, пока вы не посмотрите.",
-    "loading": "Loading…",
-    "empty": "No approvals have been audited yet.",
+    "loading": "Загрузка…",
+    "empty": "Ни одно одобрение ещё не проверено.",
     "summary": {
-      "title": "Last {{days}} days",
-      "empty": "Nothing has been approved without a person yet.",
+      "title": "Последние {{days}} дн.",
+      "empty": "Пока ничего не одобрено без человека.",
       "rate": "Доля несогласий",
-      "audited": "Audited",
-      "coverage": "Coverage",
-      "skipped": "Skipped",
-      "holds": "Merges held",
-      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+      "audited": "Проверено",
+      "coverage": "Охват",
+      "skipped": "Пропущено",
+      "holds": "Задержано слияний",
+      "independence": "Аудиторы: {{agent}} другой агент, {{model}} другая модель, {{fresh}} только новый контекст"
     },
     "filters": {
-      "label": "Filter audits",
-      "all": "All",
-      "disagreements": "Disagreements"
+      "label": "Фильтр аудитов",
+      "all": "Все",
+      "disagreements": "Несогласия"
     },
     "fields": {
-      "gate": "Gate",
-      "mechanism": "Approved by",
-      "approved": "Approved at",
-      "status": "Status",
-      "verdict": "Verdict",
-      "severity": "Severity",
-      "independence": "Independence",
-      "evidence": "Diff from",
-      "resolution": "Resolution",
-      "findings": "Findings",
-      "proposal": "Proposed tightening"
+      "gate": "Шлюз",
+      "mechanism": "Кем одобрено",
+      "approved": "Когда одобрено",
+      "status": "Статус",
+      "verdict": "Вердикт",
+      "severity": "Серьёзность",
+      "independence": "Независимость",
+      "evidence": "Источник diff",
+      "resolution": "Решение",
+      "findings": "Замечания",
+      "proposal": "Предложенное ужесточение"
     },
     "detail": {
-      "title": "Audit {{id}}",
-      "holds": "This disagreement holds the feature's automatic merge.",
-      "noFindings": "No findings."
+      "title": "Аудит {{id}}",
+      "holds": "Это несогласие задерживает автоматическое слияние фичи.",
+      "noFindings": "Замечаний нет."
     },
     "actions": {
-      "acknowledge": "Acknowledge",
-      "dismiss": "Dismiss",
-      "apply": "Apply tightening",
-      "revert": "Revert",
-      "run": "Run audit now"
+      "acknowledge": "Принять к сведению",
+      "dismiss": "Отклонить",
+      "apply": "Применить ужесточение",
+      "revert": "Откатить",
+      "run": "Проверить сейчас"
     },
     "done": {
-      "acknowledge": "Audit acknowledged",
-      "dismiss": "Disagreement dismissed",
-      "apply": "Tightening applied",
-      "revert": "Rules reverted",
-      "run": "Audit finished"
+      "acknowledge": "Аудит принят к сведению",
+      "dismiss": "Несогласие отклонено",
+      "apply": "Ужесточение применено",
+      "revert": "Правила откачены",
+      "run": "Аудит завершён"
     },
     "factoryCard": "Несогласия аудита",
     "settings": {
       "title": "Аудит одобрений",
-      "description": "How approvals made without a person are re-checked",
-      "sampleRate": "Sample rate",
-      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
-      "maxAuditsPerDay": "Audits per day",
-      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
-      "auditorAgentType": "Auditor agent",
-      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
-      "sameAgent": "Same as the implementer",
-      "auditorModel": "Auditor model",
-      "auditorModelDescription": "Leave empty to pick a different catalogued model",
-      "hold": "Hold the merge on disagreement",
-      "holdDescription": "An open disagreement opens the merge gate for a person",
-      "policy": "Tightening policy",
-      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "description": "Как перепроверяются одобрения без участия человека",
+      "sampleRate": "Доля выборки",
+      "sampleRateDescription": "Доля одобрений вне шлюзов слияния и автономных одобрений супервизора, которая проверяется (от 0 до 1)",
+      "maxAuditsPerDay": "Аудитов в день",
+      "maxAuditsPerDayDescription": "Не больше стольких аудитов за 24 часа; остальные записываются как пропущенные",
+      "auditorAgentType": "Агент-аудитор",
+      "auditorAgentTypeDescription": "Агент, который проверяет; если не задан — агент-исполнитель",
+      "sameAgent": "Тот же, что у исполнителя",
+      "auditorModel": "Модель аудитора",
+      "auditorModelDescription": "Оставьте пустым, чтобы выбрать другую модель из каталога",
+      "hold": "Задерживать слияние при несогласии",
+      "holdDescription": "Открытое несогласие открывает шлюз слияния для человека",
+      "policy": "Политика ужесточения",
+      "policyDescription": "Что происходит с более строгим правилом, предложенным аудитором",
       "policies": {
-        "propose": "Ask me",
-        "apply_tightening": "Apply high-severity ones, then ask"
+        "propose": "Спрашивать меня",
+        "apply_tightening": "Применять серьёзные, затем спрашивать"
       },
-      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+      "hint": "Аудиты выполняются в демоне и никогда не блокируют одобренный запуск. Включите в Feature flags."
     }
   }
 }

@@ -2276,77 +2276,77 @@
   "audits": {
     "title": "ביקורת אישורים",
     "description": "מבקר בלתי תלוי בודק מחדש אישורים שניתנו ללא אדם. אי-הסכמה עוצרת את המיזוג עד שתבדוק.",
-    "loading": "Loading…",
-    "empty": "No approvals have been audited yet.",
+    "loading": "טוען…",
+    "empty": "עדיין לא נבדקו אישורים.",
     "summary": {
-      "title": "Last {{days}} days",
-      "empty": "Nothing has been approved without a person yet.",
+      "title": "{{days}} הימים האחרונים",
+      "empty": "עדיין לא אושר דבר ללא אדם.",
       "rate": "שיעור אי-הסכמה",
-      "audited": "Audited",
-      "coverage": "Coverage",
-      "skipped": "Skipped",
-      "holds": "Merges held",
-      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+      "audited": "נבדקו",
+      "coverage": "כיסוי",
+      "skipped": "דולגו",
+      "holds": "מיזוגים שנעצרו",
+      "independence": "מבקרים: {{agent}} סוכן אחר, {{model}} מודל אחר, {{fresh}} הקשר חדש בלבד"
     },
     "filters": {
-      "label": "Filter audits",
-      "all": "All",
-      "disagreements": "Disagreements"
+      "label": "סינון ביקורות",
+      "all": "הכול",
+      "disagreements": "אי-הסכמות"
     },
     "fields": {
-      "gate": "Gate",
-      "mechanism": "Approved by",
-      "approved": "Approved at",
-      "status": "Status",
-      "verdict": "Verdict",
-      "severity": "Severity",
-      "independence": "Independence",
-      "evidence": "Diff from",
-      "resolution": "Resolution",
-      "findings": "Findings",
-      "proposal": "Proposed tightening"
+      "gate": "שער",
+      "mechanism": "אושר על ידי",
+      "approved": "אושר בתאריך",
+      "status": "מצב",
+      "verdict": "פסק דין",
+      "severity": "חומרה",
+      "independence": "עצמאות",
+      "evidence": "מקור ה-diff",
+      "resolution": "הכרעה",
+      "findings": "ממצאים",
+      "proposal": "הקשחה מוצעת"
     },
     "detail": {
-      "title": "Audit {{id}}",
-      "holds": "This disagreement holds the feature's automatic merge.",
-      "noFindings": "No findings."
+      "title": "ביקורת {{id}}",
+      "holds": "אי-הסכמה זו עוצרת את המיזוג האוטומטי של הפיצ'ר.",
+      "noFindings": "אין ממצאים."
     },
     "actions": {
-      "acknowledge": "Acknowledge",
-      "dismiss": "Dismiss",
-      "apply": "Apply tightening",
-      "revert": "Revert",
-      "run": "Run audit now"
+      "acknowledge": "אישור קריאה",
+      "dismiss": "דחייה",
+      "apply": "החלת הקשחה",
+      "revert": "ביטול",
+      "run": "הרצת ביקורת עכשיו"
     },
     "done": {
-      "acknowledge": "Audit acknowledged",
-      "dismiss": "Disagreement dismissed",
-      "apply": "Tightening applied",
-      "revert": "Rules reverted",
-      "run": "Audit finished"
+      "acknowledge": "הביקורת סומנה כנקראה",
+      "dismiss": "אי-ההסכמה נדחתה",
+      "apply": "ההקשחה הוחלה",
+      "revert": "הכללים שוחזרו",
+      "run": "הביקורת הסתיימה"
     },
     "factoryCard": "אי-הסכמות בביקורת",
     "settings": {
       "title": "ביקורת אישורים",
-      "description": "How approvals made without a person are re-checked",
-      "sampleRate": "Sample rate",
-      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
-      "maxAuditsPerDay": "Audits per day",
-      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
-      "auditorAgentType": "Auditor agent",
-      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
-      "sameAgent": "Same as the implementer",
-      "auditorModel": "Auditor model",
-      "auditorModelDescription": "Leave empty to pick a different catalogued model",
-      "hold": "Hold the merge on disagreement",
-      "holdDescription": "An open disagreement opens the merge gate for a person",
-      "policy": "Tightening policy",
-      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "description": "איך נבדקים מחדש אישורים שניתנו ללא אדם",
+      "sampleRate": "שיעור דגימה",
+      "sampleRateDescription": "החלק מהאישורים, מחוץ לשערי מיזוג ולאישורים אוטונומיים של המפקח, שנבדק (0 עד 1)",
+      "maxAuditsPerDay": "ביקורות ביום",
+      "maxAuditsPerDayDescription": "לכל היותר מספר זה של ביקורות ב-24 שעות; השאר נרשמות כמדולגות",
+      "auditorAgentType": "סוכן מבקר",
+      "auditorAgentTypeDescription": "הסוכן שמבקר; אם לא נקבע, הסוכן שביצע",
+      "sameAgent": "כמו הסוכן שביצע",
+      "auditorModel": "מודל מבקר",
+      "auditorModelDescription": "השאירו ריק כדי לבחור מודל אחר מהקטלוג",
+      "hold": "עצירת מיזוג באי-הסכמה",
+      "holdDescription": "אי-הסכמה פתוחה פותחת את שער המיזוג לאדם",
+      "policy": "מדיניות הקשחה",
+      "policyDescription": "מה קורה לכלל מחמיר יותר שמבקר מציע",
       "policies": {
-        "propose": "Ask me",
-        "apply_tightening": "Apply high-severity ones, then ask"
+        "propose": "לשאול אותי",
+        "apply_tightening": "להחיל חמורות ואז לשאול"
       },
-      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+      "hint": "ביקורות רצות ב-daemon ולעולם אינן חוסמות את ההרצה שאושרה. מפעילים ב-Feature flags."
     }
   }
 }

@@ -2201,47 +2201,47 @@
       "summaryNone": "Аудиты: за {{days}} дн. ничего не проверено",
       "summaryLabel": "Аудиты одобрений",
       "fields": {
-        "feature": "Feature",
-        "gate": "Gate",
-        "mechanism": "Approved by",
-        "approved": "Approved at",
-        "status": "Status",
-        "verdict": "Verdict",
-        "severity": "Severity",
-        "independence": "Independence",
-        "evidence": "Diff from",
-        "proposal": "Proposal",
-        "resolution": "Resolution",
-        "holdsMerge": "Holds the merge",
-        "findings": "Findings"
+        "feature": "Фича",
+        "gate": "Шлюз",
+        "mechanism": "Кем одобрено",
+        "approved": "Когда одобрено",
+        "status": "Статус",
+        "verdict": "Вердикт",
+        "severity": "Серьёзность",
+        "independence": "Независимость",
+        "evidence": "Источник diff",
+        "proposal": "Предложение",
+        "resolution": "Решение",
+        "holdsMerge": "Задерживает слияние",
+        "findings": "Замечания"
       },
       "list": {
-        "description": "List approval audits, newest first",
-        "disagreementsOption": "Only disagreements",
-        "featureOption": "Only this feature",
-        "mechanismOption": "Only this approval path",
-        "badMechanism": "--mechanism must be one of: {{values}}"
+        "description": "Список аудитов одобрений, новые сверху",
+        "disagreementsOption": "Только несогласия",
+        "featureOption": "Только эта фича",
+        "mechanismOption": "Только этот путь одобрения",
+        "badMechanism": "--mechanism должен быть одним из: {{values}}"
       },
       "show": {
-        "description": "Show one approval audit with its findings"
+        "description": "Показать аудит и его замечания"
       },
       "ack": {
-        "description": "Acknowledge an audit and release its merge hold"
+        "description": "Принять аудит к сведению и снять задержку слияния"
       },
       "dismiss": {
-        "description": "Dismiss an audit's disagreement and release its merge hold"
+        "description": "Отклонить несогласие аудита и снять задержку слияния"
       },
       "apply": {
-        "description": "Apply an audit's proposed guardrail tightening"
+        "description": "Применить предложенное аудитом ужесточение guardrail"
       },
       "revert": {
-        "description": "Revert a tightening an audit applied, to the exact rules before it"
+        "description": "Откатить применённое ужесточение к точным прежним правилам"
       },
       "run": {
-        "description": "Run one audit now, or every due audit",
-        "cannotRun": "Audit {{id}} cannot run now (unknown, running or already done, or the flag is off)",
-        "ranOne": "Audit {{id}}: {{verdict}}",
-        "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
+        "description": "Выполнить один аудит сейчас или все назревшие",
+        "cannotRun": "Аудит {{id}} нельзя выполнить сейчас (неизвестен, выполняется или уже готов, либо флаг выключен)",
+        "ranOne": "Аудит {{id}}: {{verdict}}",
+        "ranDue": "Выполнено аудитов: {{audited}}; пропущено сверх дневного бюджета: {{skipped}}"
       }
     }
   },

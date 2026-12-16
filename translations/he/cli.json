@@ -2201,47 +2201,47 @@
       "summaryNone": "ביקורות: לא נבדק דבר ב-{{days}} ימים",
       "summaryLabel": "ביקורות אישורים",
       "fields": {
-        "feature": "Feature",
-        "gate": "Gate",
-        "mechanism": "Approved by",
-        "approved": "Approved at",
-        "status": "Status",
-        "verdict": "Verdict",
-        "severity": "Severity",
-        "independence": "Independence",
-        "evidence": "Diff from",
-        "proposal": "Proposal",
-        "resolution": "Resolution",
-        "holdsMerge": "Holds the merge",
-        "findings": "Findings"
+        "feature": "פיצ'ר",
+        "gate": "שער",
+        "mechanism": "אושר על ידי",
+        "approved": "אושר בתאריך",
+        "status": "מצב",
+        "verdict": "פסק דין",
+        "severity": "חומרה",
+        "independence": "עצמאות",
+        "evidence": "מקור ה-diff",
+        "proposal": "הצעה",
+        "resolution": "הכרעה",
+        "holdsMerge": "עוצר את המיזוג",
+        "findings": "ממצאים"
       },
       "list": {
-        "description": "List approval audits, newest first",
-        "disagreementsOption": "Only disagreements",
-        "featureOption": "Only this feature",
-        "mechanismOption": "Only this approval path",
-        "badMechanism": "--mechanism must be one of: {{values}}"
+        "description": "רשימת ביקורות אישורים, החדשות קודם",
+        "disagreementsOption": "רק אי-הסכמות",
+        "featureOption": "רק הפיצ'ר הזה",
+        "mechanismOption": "רק נתיב האישור הזה",
+        "badMechanism": "‏--mechanism חייב להיות אחד מ: {{values}}"
       },
       "show": {
-        "description": "Show one approval audit with its findings"
+        "description": "הצגת ביקורת אחת עם הממצאים שלה"
       },
       "ack": {
-        "description": "Acknowledge an audit and release its merge hold"
+        "description": "אישור קריאה של ביקורת ושחרור עצירת המיזוג שלה"
       },
       "dismiss": {
-        "description": "Dismiss an audit's disagreement and release its merge hold"
+        "description": "דחיית אי-ההסכמה של ביקורת ושחרור עצירת המיזוג שלה"
       },
       "apply": {
-        "description": "Apply an audit's proposed guardrail tightening"
+        "description": "החלת הקשחת ה-guardrail שביקורת הציעה"
       },
       "revert": {
-        "description": "Revert a tightening an audit applied, to the exact rules before it"
+        "description": "ביטול הקשחה שהוחלה, בחזרה לכללים המדויקים שלפניה"
       },
       "run": {
-        "description": "Run one audit now, or every due audit",
-        "cannotRun": "Audit {{id}} cannot run now (unknown, running or already done, or the flag is off)",
-        "ranOne": "Audit {{id}}: {{verdict}}",
-        "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
+        "description": "הרצת ביקורת אחת עכשיו, או כל הביקורות הממתינות",
+        "cannotRun": "אי אפשר להריץ את ביקורת {{id}} עכשיו (לא ידועה, רצה או הסתיימה, או שהדגל כבוי)",
+        "ranOne": "ביקורת {{id}}: {{verdict}}",
+        "ranDue": "הורצו {{audited}} ביקורות; {{skipped}} דולגו מעבר לתקציב היומי"
       }
     }
   },

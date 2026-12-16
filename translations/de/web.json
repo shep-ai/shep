@@ -2276,77 +2276,77 @@
   "audits": {
     "title": "Freigabe-Audits",
     "description": "Ein unabhängiger Prüfer prüft Freigaben nach, die ohne Person erfolgten. Ein Widerspruch hält den Merge an, bis Sie nachsehen.",
-    "loading": "Loading…",
-    "empty": "No approvals have been audited yet.",
+    "loading": "Wird geladen…",
+    "empty": "Noch keine Freigaben geprüft.",
     "summary": {
-      "title": "Last {{days}} days",
-      "empty": "Nothing has been approved without a person yet.",
+      "title": "Letzte {{days}} Tage",
+      "empty": "Noch nichts wurde ohne Person freigegeben.",
       "rate": "Widerspruchsrate",
-      "audited": "Audited",
-      "coverage": "Coverage",
-      "skipped": "Skipped",
-      "holds": "Merges held",
-      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+      "audited": "Geprüft",
+      "coverage": "Abdeckung",
+      "skipped": "Übersprungen",
+      "holds": "Angehaltene Merges",
+      "independence": "Prüfer: {{agent}} anderer Agent, {{model}} anderes Modell, {{fresh}} nur frischer Kontext"
     },
     "filters": {
-      "label": "Filter audits",
-      "all": "All",
-      "disagreements": "Disagreements"
+      "label": "Prüfungen filtern",
+      "all": "Alle",
+      "disagreements": "Widersprüche"
     },
     "fields": {
       "gate": "Gate",
-      "mechanism": "Approved by",
-      "approved": "Approved at",
+      "mechanism": "Freigegeben durch",
+      "approved": "Freigegeben am",
       "status": "Status",
-      "verdict": "Verdict",
-      "severity": "Severity",
-      "independence": "Independence",
-      "evidence": "Diff from",
-      "resolution": "Resolution",
-      "findings": "Findings",
-      "proposal": "Proposed tightening"
+      "verdict": "Urteil",
+      "severity": "Schweregrad",
+      "independence": "Unabhängigkeit",
+      "evidence": "Diff aus",
+      "resolution": "Erledigung",
+      "findings": "Befunde",
+      "proposal": "Vorgeschlagene Verschärfung"
     },
     "detail": {
-      "title": "Audit {{id}}",
-      "holds": "This disagreement holds the feature's automatic merge.",
-      "noFindings": "No findings."
+      "title": "Prüfung {{id}}",
+      "holds": "Dieser Widerspruch hält den automatischen Merge des Features an.",
+      "noFindings": "Keine Befunde."
     },
     "actions": {
-      "acknowledge": "Acknowledge",
-      "dismiss": "Dismiss",
-      "apply": "Apply tightening",
-      "revert": "Revert",
-      "run": "Run audit now"
+      "acknowledge": "Zur Kenntnis nehmen",
+      "dismiss": "Verwerfen",
+      "apply": "Verschärfung anwenden",
+      "revert": "Zurücksetzen",
+      "run": "Prüfung jetzt ausführen"
     },
     "done": {
-      "acknowledge": "Audit acknowledged",
-      "dismiss": "Disagreement dismissed",
-      "apply": "Tightening applied",
-      "revert": "Rules reverted",
-      "run": "Audit finished"
+      "acknowledge": "Prüfung zur Kenntnis genommen",
+      "dismiss": "Widerspruch verworfen",
+      "apply": "Verschärfung angewendet",
+      "revert": "Regeln zurückgesetzt",
+      "run": "Prüfung abgeschlossen"
     },
     "factoryCard": "Audit-Widersprüche",
     "settings": {
       "title": "Freigabe-Audit",
-      "description": "How approvals made without a person are re-checked",
-      "sampleRate": "Sample rate",
-      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
-      "maxAuditsPerDay": "Audits per day",
-      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
-      "auditorAgentType": "Auditor agent",
-      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
-      "sameAgent": "Same as the implementer",
-      "auditorModel": "Auditor model",
-      "auditorModelDescription": "Leave empty to pick a different catalogued model",
-      "hold": "Hold the merge on disagreement",
-      "holdDescription": "An open disagreement opens the merge gate for a person",
-      "policy": "Tightening policy",
-      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "description": "Wie Freigaben ohne Person nachgeprüft werden",
+      "sampleRate": "Stichprobenrate",
+      "sampleRateDescription": "Anteil der Freigaben außerhalb von Merge-Gates und autonomen Supervisor-Freigaben, der geprüft wird (0 bis 1)",
+      "maxAuditsPerDay": "Prüfungen pro Tag",
+      "maxAuditsPerDayDescription": "Höchstens so viele Prüfungen in 24 Stunden; der Rest wird als übersprungen erfasst",
+      "auditorAgentType": "Prüfer-Agent",
+      "auditorAgentTypeDescription": "Agent, der prüft; ohne Angabe der Agent der Umsetzung",
+      "sameAgent": "Wie bei der Umsetzung",
+      "auditorModel": "Prüfer-Modell",
+      "auditorModelDescription": "Leer lassen, um ein anderes Modell aus dem Katalog zu wählen",
+      "hold": "Merge bei Widerspruch anhalten",
+      "holdDescription": "Ein offener Widerspruch öffnet das Merge-Gate für eine Person",
+      "policy": "Verschärfungsrichtlinie",
+      "policyDescription": "Was mit einer strengeren Regel passiert, die ein Prüfer vorschlägt",
       "policies": {
-        "propose": "Ask me",
-        "apply_tightening": "Apply high-severity ones, then ask"
+        "propose": "Mich fragen",
+        "apply_tightening": "Schwerwiegende anwenden, dann fragen"
       },
-      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+      "hint": "Prüfungen laufen im Daemon und blockieren den freigegebenen Lauf nie. Unter Feature-Flags einschalten."
     }
   }
 }

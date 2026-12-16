@@ -2276,77 +2276,77 @@
   "audits": {
     "title": "تدقيق الموافقات",
     "description": "يعيد مدقق مستقل فحص الموافقات التي تمت دون شخص. يوقف الاعتراض الدمج حتى تراجعه.",
-    "loading": "Loading…",
-    "empty": "No approvals have been audited yet.",
+    "loading": "جارٍ التحميل…",
+    "empty": "لم يُدقَّق أي موافقة بعد.",
     "summary": {
-      "title": "Last {{days}} days",
-      "empty": "Nothing has been approved without a person yet.",
+      "title": "آخر {{days}} يومًا",
+      "empty": "لم تتم أي موافقة دون شخص بعد.",
       "rate": "نسبة الاعتراض",
-      "audited": "Audited",
-      "coverage": "Coverage",
-      "skipped": "Skipped",
-      "holds": "Merges held",
-      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+      "audited": "مدقَّقة",
+      "coverage": "التغطية",
+      "skipped": "متخطاة",
+      "holds": "عمليات دمج موقوفة",
+      "independence": "المدققون: {{agent}} بوكيل آخر، {{model}} بنموذج آخر، {{fresh}} بسياق جديد فقط"
     },
     "filters": {
-      "label": "Filter audits",
-      "all": "All",
-      "disagreements": "Disagreements"
+      "label": "تصفية عمليات التدقيق",
+      "all": "الكل",
+      "disagreements": "الاعتراضات"
     },
     "fields": {
-      "gate": "Gate",
-      "mechanism": "Approved by",
-      "approved": "Approved at",
-      "status": "Status",
-      "verdict": "Verdict",
-      "severity": "Severity",
-      "independence": "Independence",
-      "evidence": "Diff from",
-      "resolution": "Resolution",
-      "findings": "Findings",
-      "proposal": "Proposed tightening"
+      "gate": "البوابة",
+      "mechanism": "وافق عليها",
+      "approved": "تاريخ الموافقة",
+      "status": "الحالة",
+      "verdict": "الحكم",
+      "severity": "الخطورة",
+      "independence": "الاستقلالية",
+      "evidence": "مصدر الفروق",
+      "resolution": "القرار",
+      "findings": "الملاحظات",
+      "proposal": "التشديد المقترح"
     },
     "detail": {
-      "title": "Audit {{id}}",
-      "holds": "This disagreement holds the feature's automatic merge.",
-      "noFindings": "No findings."
+      "title": "التدقيق {{id}}",
+      "holds": "يوقف هذا الاعتراض الدمج التلقائي للميزة.",
+      "noFindings": "لا توجد ملاحظات."
     },
     "actions": {
-      "acknowledge": "Acknowledge",
-      "dismiss": "Dismiss",
-      "apply": "Apply tightening",
-      "revert": "Revert",
-      "run": "Run audit now"
+      "acknowledge": "اطّلعت",
+      "dismiss": "رفض",
+      "apply": "تطبيق التشديد",
+      "revert": "تراجع",
+      "run": "دقّق الآن"
     },
     "done": {
-      "acknowledge": "Audit acknowledged",
-      "dismiss": "Disagreement dismissed",
-      "apply": "Tightening applied",
-      "revert": "Rules reverted",
-      "run": "Audit finished"
+      "acknowledge": "تم الاطلاع على التدقيق",
+      "dismiss": "تم رفض الاعتراض",
+      "apply": "تم تطبيق التشديد",
+      "revert": "تمت استعادة القواعد",
+      "run": "انتهى التدقيق"
     },
     "factoryCard": "اعتراضات التدقيق",
     "settings": {
       "title": "تدقيق الموافقات",
-      "description": "How approvals made without a person are re-checked",
-      "sampleRate": "Sample rate",
-      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
-      "maxAuditsPerDay": "Audits per day",
-      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
-      "auditorAgentType": "Auditor agent",
-      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
-      "sameAgent": "Same as the implementer",
-      "auditorModel": "Auditor model",
-      "auditorModelDescription": "Leave empty to pick a different catalogued model",
-      "hold": "Hold the merge on disagreement",
-      "holdDescription": "An open disagreement opens the merge gate for a person",
-      "policy": "Tightening policy",
-      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "description": "كيف يُعاد فحص الموافقات التي تمت دون شخص",
+      "sampleRate": "نسبة العينة",
+      "sampleRateDescription": "نسبة الموافقات التي تُدقَّق، خارج بوابات الدمج وموافقات المشرف المستقلة (من 0 إلى 1)",
+      "maxAuditsPerDay": "عمليات التدقيق يوميًا",
+      "maxAuditsPerDayDescription": "الحد الأقصى لعمليات التدقيق خلال 24 ساعة؛ تُسجَّل البقية كمتخطاة",
+      "auditorAgentType": "الوكيل المدقق",
+      "auditorAgentTypeDescription": "الوكيل الذي يدقق؛ إن لم يُحدَّد فهو الوكيل المنفِّذ",
+      "sameAgent": "نفس الوكيل المنفِّذ",
+      "auditorModel": "النموذج المدقق",
+      "auditorModelDescription": "اتركه فارغًا لاختيار نموذج آخر من الفهرس",
+      "hold": "إيقاف الدمج عند الاعتراض",
+      "holdDescription": "يفتح الاعتراض المفتوح بوابة الدمج لشخص",
+      "policy": "سياسة التشديد",
+      "policyDescription": "ما يحدث لقاعدة أكثر صرامة يقترحها المدقق",
       "policies": {
-        "propose": "Ask me",
-        "apply_tightening": "Apply high-severity ones, then ask"
+        "propose": "اسألني",
+        "apply_tightening": "طبّق الخطيرة ثم اسأل"
       },
-      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+      "hint": "يعمل التدقيق في الخادم الخلفي ولا يوقف أبدًا التشغيل الذي تمت الموافقة عليه. فعّله من Feature flags."
     }
   }
 }

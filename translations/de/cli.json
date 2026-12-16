@@ -2203,45 +2203,45 @@
       "fields": {
         "feature": "Feature",
         "gate": "Gate",
-        "mechanism": "Approved by",
-        "approved": "Approved at",
+        "mechanism": "Freigegeben durch",
+        "approved": "Freigegeben am",
         "status": "Status",
-        "verdict": "Verdict",
-        "severity": "Severity",
-        "independence": "Independence",
-        "evidence": "Diff from",
-        "proposal": "Proposal",
-        "resolution": "Resolution",
-        "holdsMerge": "Holds the merge",
-        "findings": "Findings"
+        "verdict": "Urteil",
+        "severity": "Schweregrad",
+        "independence": "Unabhängigkeit",
+        "evidence": "Diff aus",
+        "proposal": "Vorschlag",
+        "resolution": "Erledigung",
+        "holdsMerge": "Hält den Merge an",
+        "findings": "Befunde"
       },
       "list": {
-        "description": "List approval audits, newest first",
-        "disagreementsOption": "Only disagreements",
-        "featureOption": "Only this feature",
-        "mechanismOption": "Only this approval path",
-        "badMechanism": "--mechanism must be one of: {{values}}"
+        "description": "Freigabeprüfungen auflisten, neueste zuerst",
+        "disagreementsOption": "Nur Widersprüche",
+        "featureOption": "Nur dieses Feature",
+        "mechanismOption": "Nur dieser Freigabeweg",
+        "badMechanism": "--mechanism muss einer dieser Werte sein: {{values}}"
       },
       "show": {
-        "description": "Show one approval audit with its findings"
+        "description": "Eine Freigabeprüfung mit ihren Befunden anzeigen"
       },
       "ack": {
-        "description": "Acknowledge an audit and release its merge hold"
+        "description": "Eine Prüfung zur Kenntnis nehmen und ihren Merge-Halt lösen"
       },
       "dismiss": {
-        "description": "Dismiss an audit's disagreement and release its merge hold"
+        "description": "Den Widerspruch einer Prüfung verwerfen und ihren Merge-Halt lösen"
       },
       "apply": {
-        "description": "Apply an audit's proposed guardrail tightening"
+        "description": "Die vorgeschlagene Guardrail-Verschärfung einer Prüfung anwenden"
       },
       "revert": {
-        "description": "Revert a tightening an audit applied, to the exact rules before it"
+        "description": "Eine angewendete Verschärfung auf die genauen vorherigen Regeln zurücksetzen"
       },
       "run": {
-        "description": "Run one audit now, or every due audit",
-        "cannotRun": "Audit {{id}} cannot run now (unknown, running or already done, or the flag is off)",
-        "ranOne": "Audit {{id}}: {{verdict}}",
-        "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
+        "description": "Eine Prüfung jetzt ausführen oder alle fälligen",
+        "cannotRun": "Prüfung {{id}} kann jetzt nicht laufen (unbekannt, läuft, bereits erledigt oder das Flag ist aus)",
+        "ranOne": "Prüfung {{id}}: {{verdict}}",
+        "ranDue": "{{audited}} Prüfungen ausgeführt; {{skipped}} über dem Tagesbudget übersprungen"
       }
     }
   },

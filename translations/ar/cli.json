@@ -2201,47 +2201,47 @@
       "summaryNone": "التدقيق: لم يُدقق شيء خلال {{days}} يومًا",
       "summaryLabel": "تدقيق الموافقات",
       "fields": {
-        "feature": "Feature",
-        "gate": "Gate",
-        "mechanism": "Approved by",
-        "approved": "Approved at",
-        "status": "Status",
-        "verdict": "Verdict",
-        "severity": "Severity",
-        "independence": "Independence",
-        "evidence": "Diff from",
-        "proposal": "Proposal",
-        "resolution": "Resolution",
-        "holdsMerge": "Holds the merge",
-        "findings": "Findings"
+        "feature": "الميزة",
+        "gate": "البوابة",
+        "mechanism": "وافق عليها",
+        "approved": "تاريخ الموافقة",
+        "status": "الحالة",
+        "verdict": "الحكم",
+        "severity": "الخطورة",
+        "independence": "الاستقلالية",
+        "evidence": "مصدر الفروق",
+        "proposal": "الاقتراح",
+        "resolution": "القرار",
+        "holdsMerge": "يوقف الدمج",
+        "findings": "الملاحظات"
       },
       "list": {
-        "description": "List approval audits, newest first",
-        "disagreementsOption": "Only disagreements",
-        "featureOption": "Only this feature",
-        "mechanismOption": "Only this approval path",
-        "badMechanism": "--mechanism must be one of: {{values}}"
+        "description": "اعرض عمليات تدقيق الموافقات، الأحدث أولًا",
+        "disagreementsOption": "الاعتراضات فقط",
+        "featureOption": "هذه الميزة فقط",
+        "mechanismOption": "مسار الموافقة هذا فقط",
+        "badMechanism": "يجب أن تكون قيمة ‎--mechanism إحدى: {{values}}"
       },
       "show": {
-        "description": "Show one approval audit with its findings"
+        "description": "اعرض تدقيقًا واحدًا مع ملاحظاته"
       },
       "ack": {
-        "description": "Acknowledge an audit and release its merge hold"
+        "description": "اطّلع على تدقيق وحرّر إيقاف دمجه"
       },
       "dismiss": {
-        "description": "Dismiss an audit's disagreement and release its merge hold"
+        "description": "ارفض اعتراض تدقيق وحرّر إيقاف دمجه"
       },
       "apply": {
-        "description": "Apply an audit's proposed guardrail tightening"
+        "description": "طبّق تشديد الحماية الذي اقترحه التدقيق"
       },
       "revert": {
-        "description": "Revert a tightening an audit applied, to the exact rules before it"
+        "description": "تراجع عن تشديد مطبَّق إلى القواعد السابقة نفسها"
       },
       "run": {
-        "description": "Run one audit now, or every due audit",
-        "cannotRun": "Audit {{id}} cannot run now (unknown, running or already done, or the flag is off)",
-        "ranOne": "Audit {{id}}: {{verdict}}",
-        "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
+        "description": "شغّل تدقيقًا واحدًا الآن، أو كل ما حان وقته",
+        "cannotRun": "لا يمكن تشغيل التدقيق {{id}} الآن (غير معروف، أو قيد التشغيل، أو منتهٍ، أو العلم مطفأ)",
+        "ranOne": "التدقيق {{id}}: {{verdict}}",
+        "ranDue": "شُغِّلت {{audited}} عمليات تدقيق؛ وتُخطِّيت {{skipped}} بعد تجاوز الميزانية اليومية"
       }
     }
   },

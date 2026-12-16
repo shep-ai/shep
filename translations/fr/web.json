@@ -2276,77 +2276,77 @@
   "audits": {
     "title": "Audits des approbations",
     "description": "Un auditeur indépendant revérifie les approbations faites sans personne. Un désaccord bloque la fusion jusqu'à votre examen.",
-    "loading": "Loading…",
-    "empty": "No approvals have been audited yet.",
+    "loading": "Chargement…",
+    "empty": "Aucune approbation n'a encore été auditée.",
     "summary": {
-      "title": "Last {{days}} days",
-      "empty": "Nothing has been approved without a person yet.",
+      "title": "{{days}} derniers jours",
+      "empty": "Rien n'a encore été approuvé sans personne.",
       "rate": "Taux de désaccord",
-      "audited": "Audited",
-      "coverage": "Coverage",
-      "skipped": "Skipped",
-      "holds": "Merges held",
-      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+      "audited": "Auditées",
+      "coverage": "Couverture",
+      "skipped": "Ignorées",
+      "holds": "Fusions bloquées",
+      "independence": "Auditeurs : {{agent}} autre agent, {{model}} autre modèle, {{fresh}} contexte neuf seulement"
     },
     "filters": {
-      "label": "Filter audits",
-      "all": "All",
-      "disagreements": "Disagreements"
+      "label": "Filtrer les audits",
+      "all": "Tous",
+      "disagreements": "Désaccords"
     },
     "fields": {
-      "gate": "Gate",
-      "mechanism": "Approved by",
-      "approved": "Approved at",
-      "status": "Status",
+      "gate": "Porte",
+      "mechanism": "Approuvé par",
+      "approved": "Approuvé le",
+      "status": "Statut",
       "verdict": "Verdict",
-      "severity": "Severity",
-      "independence": "Independence",
-      "evidence": "Diff from",
-      "resolution": "Resolution",
-      "findings": "Findings",
-      "proposal": "Proposed tightening"
+      "severity": "Gravité",
+      "independence": "Indépendance",
+      "evidence": "Diff issu de",
+      "resolution": "Résolution",
+      "findings": "Constats",
+      "proposal": "Durcissement proposé"
     },
     "detail": {
       "title": "Audit {{id}}",
-      "holds": "This disagreement holds the feature's automatic merge.",
-      "noFindings": "No findings."
+      "holds": "Ce désaccord bloque la fusion automatique de la fonctionnalité.",
+      "noFindings": "Aucun constat."
     },
     "actions": {
-      "acknowledge": "Acknowledge",
-      "dismiss": "Dismiss",
-      "apply": "Apply tightening",
-      "revert": "Revert",
-      "run": "Run audit now"
+      "acknowledge": "Prendre acte",
+      "dismiss": "Rejeter",
+      "apply": "Appliquer le durcissement",
+      "revert": "Annuler",
+      "run": "Auditer maintenant"
     },
     "done": {
-      "acknowledge": "Audit acknowledged",
-      "dismiss": "Disagreement dismissed",
-      "apply": "Tightening applied",
-      "revert": "Rules reverted",
-      "run": "Audit finished"
+      "acknowledge": "Audit pris en compte",
+      "dismiss": "Désaccord rejeté",
+      "apply": "Durcissement appliqué",
+      "revert": "Règles rétablies",
+      "run": "Audit terminé"
     },
     "factoryCard": "Désaccords d'audit",
     "settings": {
       "title": "Audit des approbations",
-      "description": "How approvals made without a person are re-checked",
-      "sampleRate": "Sample rate",
-      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
-      "maxAuditsPerDay": "Audits per day",
-      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
-      "auditorAgentType": "Auditor agent",
-      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
-      "sameAgent": "Same as the implementer",
-      "auditorModel": "Auditor model",
-      "auditorModelDescription": "Leave empty to pick a different catalogued model",
-      "hold": "Hold the merge on disagreement",
-      "holdDescription": "An open disagreement opens the merge gate for a person",
-      "policy": "Tightening policy",
-      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "description": "Comment les approbations faites sans personne sont revérifiées",
+      "sampleRate": "Taux d'échantillonnage",
+      "sampleRateDescription": "Part des approbations, hors portes de fusion et approbations autonomes du superviseur, qui sont auditées (de 0 à 1)",
+      "maxAuditsPerDay": "Audits par jour",
+      "maxAuditsPerDayDescription": "Au plus ce nombre d'audits sur 24 heures ; les autres sont notés comme ignorés",
+      "auditorAgentType": "Agent auditeur",
+      "auditorAgentTypeDescription": "Agent qui audite ; à défaut, l'agent qui a implémenté",
+      "sameAgent": "Le même que l'implémentation",
+      "auditorModel": "Modèle auditeur",
+      "auditorModelDescription": "Laisser vide pour choisir un autre modèle du catalogue",
+      "hold": "Bloquer la fusion en cas de désaccord",
+      "holdDescription": "Un désaccord ouvert ouvre la porte de fusion à une personne",
+      "policy": "Politique de durcissement",
+      "policyDescription": "Ce qu'il advient d'une règle plus stricte proposée par un auditeur",
       "policies": {
-        "propose": "Ask me",
-        "apply_tightening": "Apply high-severity ones, then ask"
+        "propose": "Me demander",
+        "apply_tightening": "Appliquer les graves, puis demander"
       },
-      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+      "hint": "Les audits tournent dans le démon et ne bloquent jamais l'exécution approuvée. Activez-les dans Feature flags."
     }
   }
 }
