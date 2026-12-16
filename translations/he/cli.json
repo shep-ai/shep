@@ -2243,6 +2243,55 @@
         "ranOne": "ביקורת {{id}}: {{verdict}}",
         "ranDue": "הורצו {{audited}} ביקורות; {{skipped}} דולגו מעבר לתקציב היומי"
       }
+    },
+    "fleetController": {
+      "description": "בקר הצי שמנוהל על ידי סוכן: סדר קבלה, עצירות והרצות חוזרות",
+      "failed": "פקודת בקר הצי נכשלה",
+      "idArg": "מזהה הצעה או עצירה, או תחילתו",
+      "title": "בקר הצי",
+      "off": "(כבוי — הפעילו את הדגל fleetController)",
+      "bounds": "מחליט לכל היותר כל {{minDecisionIntervalMinutes}} דק' · מזיז פיצ'ר לכל היותר {{maxPositionShift}} מקומות אחורה · מקבל קודם כל מה שממתין {{maxQueueWaitMinutes}} דק' · עוצר לכל היותר {{holdMaxMinutes}} דק' · מריץ מחדש {{maxRetriesPerTick}} להחלטה, {{maxAutoRetriesPerFeature}} לריצה",
+      "nextUp": "הבאים בתור",
+      "emptyQueue": "אין דבר בתור.",
+      "holds": "עצירות",
+      "proposals": "הצעות",
+      "recent": "החלטות אחרונות",
+      "none": "אין.",
+      "held": "עצור",
+      "priority": "עדיפות {{priority}}",
+      "score": "ציון {{score}}",
+      "until": "נותרו {{minutes}} דק'",
+      "applyHint": "להחלה: shep fleet controller apply {{id}}",
+      "statusLine": "בקר הצי: {{mode}} · {{holds}} עצירות · {{proposals}} הצעות · {{plan}}",
+      "planAge": "תוכנית בת {{minutes}} דק'",
+      "noPlan": "סדר הגעה",
+      "show": {
+        "description": "הצגת המצב, הסדר הבא, העצירות, ההצעות וההחלטות האחרונות של הבקר"
+      },
+      "set": {
+        "description": "קביעת המצב והגבולות של הבקר",
+        "modeOption": "advisory (מציע בלבד) או autonomous (אוכף)",
+        "boundOption": "ערך חדש עבור {{bound}}",
+        "badMode": "--mode חייב להיות אחד מ: {{values}}",
+        "saved": "בקר הצי נשמר ({{mode}})"
+      },
+      "apply": {
+        "description": "החלת הצעה של מצב Advisory",
+        "done": "ההצעה {{id}} הוחלה"
+      },
+      "lift": {
+        "description": "הסרת עצירה; ההחלטה שהציבה אותה מסומנת כמבוטלת",
+        "done": "העצירה {{id}} הוסרה"
+      },
+      "clearPlan": {
+        "description": "ניקוי תוכנית הקבלה הפעילה; חוזר סדר ההגעה",
+        "done": "תוכנית הקבלה נוקתה"
+      },
+      "decisions": {
+        "description": "רשימת ההחלטות של הבקר, מהחדשה לישנה",
+        "limitOption": "כמה להציג (ברירת מחדל 20)",
+        "badLimit": "--limit חייב להיות מספר שלם של 1 לפחות"
+      }
     }
   },
   "ui": {

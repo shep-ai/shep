@@ -86,7 +86,11 @@ import { createOutcomeCommand } from './commands/outcome/index.js';
 import { createAutopilotCommand } from './commands/autopilot/index.js';
 import { createFactoryCommand } from './commands/factory/index.js';
 import { createMcpCommand } from './commands/mcp.command.js';
-import { createFleetCommand, FLEET_AUDITS_COMMAND } from './commands/fleet/index.js';
+import {
+  createFleetCommand,
+  FLEET_AUDITS_COMMAND,
+  FLEET_CONTROLLER_COMMAND,
+} from './commands/fleet/index.js';
 import { createTuiCommand } from './commands/tui.command.js';
 import { createPsCommand } from './commands/ps/ps.command.js';
 import { createLogsCommand } from './commands/logs/index.js';
@@ -239,6 +243,8 @@ async function bootstrap() {
     const fleet = createFleetCommand();
     const audits = fleet.commands.find((c) => c.name() === FLEET_AUDITS_COMMAND);
     if (audits) gateByFeatureFlag(audits, 'approvalAudit');
+    const controller = fleet.commands.find((c) => c.name() === FLEET_CONTROLLER_COMMAND);
+    if (controller) gateByFeatureFlag(controller, 'fleetController');
     program.addCommand(fleet);
     program.addCommand(createLogsCommand());
     program.addCommand(createUsageCommand());

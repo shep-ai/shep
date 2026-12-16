@@ -10710,6 +10710,13 @@ export enum FleetControllerTickOutcome {
   Proposed = 'proposed',
   Applied = 'applied',
 }
+export enum FleetControllerAction {
+  SwitchToAdvisory = 'switch_to_advisory',
+  SwitchToAutonomous = 'switch_to_autonomous',
+  ApplyProposal = 'apply_proposal',
+  LiftHold = 'lift_hold',
+  ClearPlan = 'clear_plan',
+}
 export enum BedrockLifecycleAction {
   Init = 'init',
   Sync = 'sync',

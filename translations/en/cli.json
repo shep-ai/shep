@@ -2243,6 +2243,55 @@
         "ranOne": "Audit {{id}}: {{verdict}}",
         "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
       }
+    },
+    "fleetController": {
+      "description": "The agent-owned fleet controller: admission order, holds and retries",
+      "failed": "The fleet controller command failed",
+      "idArg": "Proposal or hold id, or the start of it",
+      "title": "Fleet controller",
+      "off": "(off — turn on the fleetController flag)",
+      "bounds": "Decides at most every {{minDecisionIntervalMinutes}} min · moves a feature at most {{maxPositionShift}} places back · admits anything waiting {{maxQueueWaitMinutes}} min first · holds at most {{holdMaxMinutes}} min · retries {{maxRetriesPerTick}} per decision, {{maxAutoRetriesPerFeature}} per run",
+      "nextUp": "Next up",
+      "emptyQueue": "Nothing is queued.",
+      "holds": "Holds",
+      "proposals": "Proposals",
+      "recent": "Recent decisions",
+      "none": "None.",
+      "held": "held",
+      "priority": "priority {{priority}}",
+      "score": "score {{score}}",
+      "until": "{{minutes}} min left",
+      "applyHint": "Apply with: shep fleet controller apply {{id}}",
+      "statusLine": "Fleet controller: {{mode}} · {{holds}} holds · {{proposals}} proposals · {{plan}}",
+      "planAge": "plan {{minutes}} min old",
+      "noPlan": "arrival order",
+      "show": {
+        "description": "Show the controller's mode, the next-up order, holds, proposals and recent decisions"
+      },
+      "set": {
+        "description": "Set the controller's mode and bounds",
+        "modeOption": "advisory (propose only) or autonomous (enforce)",
+        "boundOption": "New value for {{bound}}",
+        "badMode": "--mode must be one of: {{values}}",
+        "saved": "Fleet controller saved ({{mode}})"
+      },
+      "apply": {
+        "description": "Apply an Advisory proposal",
+        "done": "Applied proposal {{id}}"
+      },
+      "lift": {
+        "description": "Lift a hold; the decision that placed it is marked overridden",
+        "done": "Lifted hold {{id}}"
+      },
+      "clearPlan": {
+        "description": "Clear the active admission plan; arrival order returns",
+        "done": "Admission plan cleared"
+      },
+      "decisions": {
+        "description": "List the controller's decisions, newest first",
+        "limitOption": "How many to list (default 20)",
+        "badLimit": "--limit must be a whole number of at least 1"
+      }
     }
   },
   "ui": {

@@ -12,6 +12,8 @@ import type { FleetBreakerTrip } from '@/domain/generated/output.js';
 import { colors, fmt, messages, symbols } from '../../ui/index.js';
 import { formatAgo } from '../../ui/relative-time.js';
 import { formatAuditSummary } from './audits.command.js';
+import { formatControllerLine } from './controller.command.js';
+import type { ManageFleetControllerUseCase } from '@/application/use-cases/fleet/controller/manage-fleet-controller.use-case.js';
 import type { GetApprovalAuditSummaryUseCase } from '@/application/use-cases/approval-audit/get-approval-audit-summary.use-case.js';
 
 /** Renders a count, dimmed when it is zero. */
@@ -110,6 +112,14 @@ Examples:
             .execute()
         );
         if (auditLine) console.log(`  ${auditLine}`);
+
+        // Autonomous fleet controller (spec 155); absent with its flag off.
+        const controllerLine = formatControllerLine(
+          await container
+            .resolve<ManageFleetControllerUseCase>('ManageFleetControllerUseCase')
+            .get()
+        );
+        if (controllerLine) console.log(`  ${controllerLine}`);
         messages.newline();
       } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error));

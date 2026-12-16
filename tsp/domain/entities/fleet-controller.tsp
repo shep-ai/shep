@@ -101,6 +101,24 @@ enum FleetControllerTickOutcome {
   Applied: "applied",
 }
 
+@doc("An action a person can take on the fleet controller, offered alike by the CLI, web and TUI")
+enum FleetControllerAction {
+  @doc("Switch to Advisory: decisions become proposals")
+  SwitchToAdvisory: "switch_to_advisory",
+
+  @doc("Switch to Autonomous: validated decisions are enforced")
+  SwitchToAutonomous: "switch_to_autonomous",
+
+  @doc("Apply one Advisory proposal")
+  ApplyProposal: "apply_proposal",
+
+  @doc("Lift one active hold")
+  LiftHold: "lift_hold",
+
+  @doc("Clear the active admission plan; arrival order returns")
+  ClearPlan: "clear_plan",
+}
+
 @doc("The fleet controller's mode and hard bounds (one row)")
 model FleetControllerPolicy extends BaseEntity {
   @doc("How much the controller may do")

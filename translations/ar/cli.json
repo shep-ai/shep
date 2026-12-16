@@ -2243,6 +2243,55 @@
         "ranOne": "التدقيق {{id}}: {{verdict}}",
         "ranDue": "شُغِّلت {{audited}} عمليات تدقيق؛ وتُخطِّيت {{skipped}} بعد تجاوز الميزانية اليومية"
       }
+    },
+    "fleetController": {
+      "description": "وحدة التحكم في الأسطول التي يديرها وكيل: ترتيب القبول والإيقاف المؤقت وإعادة المحاولة",
+      "failed": "فشل أمر وحدة التحكم في الأسطول",
+      "idArg": "معرّف الاقتراح أو الإيقاف، أو بدايته",
+      "title": "وحدة التحكم في الأسطول",
+      "off": "(متوقفة — فعّل العلم fleetController)",
+      "bounds": "تقرر مرة كل {{minDecisionIntervalMinutes}} دقيقة على الأكثر · تؤخر الميزة {{maxPositionShift}} مواضع على الأكثر · تقبل أولًا كل ما ينتظر {{maxQueueWaitMinutes}} دقيقة · توقف {{holdMaxMinutes}} دقيقة على الأكثر · تعيد المحاولة {{maxRetriesPerTick}} لكل قرار، {{maxAutoRetriesPerFeature}} لكل تشغيل",
+      "nextUp": "التالي",
+      "emptyQueue": "لا شيء في الانتظار.",
+      "holds": "الإيقافات",
+      "proposals": "الاقتراحات",
+      "recent": "القرارات الأخيرة",
+      "none": "لا شيء.",
+      "held": "موقوفة",
+      "priority": "الأولوية {{priority}}",
+      "score": "الدرجة {{score}}",
+      "until": "متبقٍ {{minutes}} دقيقة",
+      "applyHint": "للتطبيق: shep fleet controller apply {{id}}",
+      "statusLine": "وحدة التحكم في الأسطول: {{mode}} · الإيقافات: {{holds}} · الاقتراحات: {{proposals}} · {{plan}}",
+      "planAge": "خطة عمرها {{minutes}} دقيقة",
+      "noPlan": "ترتيب الوصول",
+      "show": {
+        "description": "عرض الوضع والترتيب التالي والإيقافات والاقتراحات والقرارات الأخيرة لوحدة التحكم"
+      },
+      "set": {
+        "description": "تعيين وضع وحدة التحكم وحدودها",
+        "modeOption": "advisory (تقترح فقط) أو autonomous (تطبّق)",
+        "boundOption": "قيمة جديدة لـ {{bound}}",
+        "badMode": "يجب أن تكون --mode إحدى القيم: {{values}}",
+        "saved": "حُفظت وحدة التحكم في الأسطول ({{mode}})"
+      },
+      "apply": {
+        "description": "تطبيق اقتراح من وضع Advisory",
+        "done": "طُبّق الاقتراح {{id}}"
+      },
+      "lift": {
+        "description": "رفع إيقاف؛ يُعلَّم القرار الذي وضعه كملغى",
+        "done": "رُفع الإيقاف {{id}}"
+      },
+      "clearPlan": {
+        "description": "مسح خطة القبول النشطة؛ يعود ترتيب الوصول",
+        "done": "مُسحت خطة القبول"
+      },
+      "decisions": {
+        "description": "سرد قرارات وحدة التحكم، الأحدث أولًا",
+        "limitOption": "كم قرارًا يُعرض (افتراضيًا 20)",
+        "badLimit": "يجب أن تكون --limit عددًا صحيحًا لا يقل عن 1"
+      }
     }
   },
   "ui": {

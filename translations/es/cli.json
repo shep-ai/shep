@@ -2243,6 +2243,55 @@
         "ranOne": "Auditoría {{id}}: {{verdict}}",
         "ranDue": "Se ejecutaron {{audited}} auditorías; {{skipped}} omitidas por el presupuesto diario"
       }
+    },
+    "fleetController": {
+      "description": "El controlador de la flota gestionado por un agente: orden de admisión, retenciones y reintentos",
+      "failed": "El comando del controlador de la flota falló",
+      "idArg": "Id de la propuesta o retención, o su comienzo",
+      "title": "Controlador de la flota",
+      "off": "(apagado — activa el indicador fleetController)",
+      "bounds": "Decide como mucho cada {{minDecisionIntervalMinutes}} min · retrasa una funcionalidad como mucho {{maxPositionShift}} puestos · admite primero lo que espera {{maxQueueWaitMinutes}} min · retiene como mucho {{holdMaxMinutes}} min · reintenta {{maxRetriesPerTick}} por decisión, {{maxAutoRetriesPerFeature}} por ejecución",
+      "nextUp": "A continuación",
+      "emptyQueue": "No hay nada en cola.",
+      "holds": "Retenciones",
+      "proposals": "Propuestas",
+      "recent": "Decisiones recientes",
+      "none": "Ninguna.",
+      "held": "retenida",
+      "priority": "prioridad {{priority}}",
+      "score": "puntuación {{score}}",
+      "until": "quedan {{minutes}} min",
+      "applyHint": "Aplícala con: shep fleet controller apply {{id}}",
+      "statusLine": "Controlador de la flota: {{mode}} · {{holds}} retenciones · {{proposals}} propuestas · {{plan}}",
+      "planAge": "plan de hace {{minutes}} min",
+      "noPlan": "orden de llegada",
+      "show": {
+        "description": "Mostrar el modo, el orden siguiente, las retenciones, las propuestas y las decisiones recientes del controlador"
+      },
+      "set": {
+        "description": "Fijar el modo y los límites del controlador",
+        "modeOption": "advisory (solo propone) o autonomous (aplica)",
+        "boundOption": "Nuevo valor para {{bound}}",
+        "badMode": "--mode debe ser uno de: {{values}}",
+        "saved": "Controlador de la flota guardado ({{mode}})"
+      },
+      "apply": {
+        "description": "Aplicar una propuesta del modo Advisory",
+        "done": "Propuesta {{id}} aplicada"
+      },
+      "lift": {
+        "description": "Levantar una retención; la decisión que la puso queda anulada",
+        "done": "Retención {{id}} levantada"
+      },
+      "clearPlan": {
+        "description": "Borrar el plan de admisión activo; vuelve el orden de llegada",
+        "done": "Plan de admisión borrado"
+      },
+      "decisions": {
+        "description": "Listar las decisiones del controlador, de la más reciente a la más antigua",
+        "limitOption": "Cuántas listar (20 por defecto)",
+        "badLimit": "--limit debe ser un número entero de al menos 1"
+      }
     }
   },
   "ui": {

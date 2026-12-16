@@ -2243,6 +2243,55 @@
         "ranOne": "Prüfung {{id}}: {{verdict}}",
         "ranDue": "{{audited}} Prüfungen ausgeführt; {{skipped}} über dem Tagesbudget übersprungen"
       }
+    },
+    "fleetController": {
+      "description": "Der agentengesteuerte Flotten-Controller: Zulassungsreihenfolge, Sperren und Wiederholungen",
+      "failed": "Der Befehl für den Flotten-Controller ist fehlgeschlagen",
+      "idArg": "ID eines Vorschlags oder einer Sperre, oder ihr Anfang",
+      "title": "Flotten-Controller",
+      "off": "(aus — schalte das Flag fleetController ein)",
+      "bounds": "Entscheidet höchstens alle {{minDecisionIntervalMinutes}} Min. · verschiebt ein Feature höchstens {{maxPositionShift}} Plätze nach hinten · lässt alles, was {{maxQueueWaitMinutes}} Min. wartet, zuerst zu · sperrt höchstens {{holdMaxMinutes}} Min. · wiederholt {{maxRetriesPerTick}} pro Entscheidung, {{maxAutoRetriesPerFeature}} pro Lauf",
+      "nextUp": "Als Nächstes",
+      "emptyQueue": "Nichts in der Warteschlange.",
+      "holds": "Sperren",
+      "proposals": "Vorschläge",
+      "recent": "Letzte Entscheidungen",
+      "none": "Keine.",
+      "held": "gesperrt",
+      "priority": "Priorität {{priority}}",
+      "score": "Wert {{score}}",
+      "until": "noch {{minutes}} Min.",
+      "applyHint": "Übernehmen mit: shep fleet controller apply {{id}}",
+      "statusLine": "Flotten-Controller: {{mode}} · {{holds}} Sperren · {{proposals}} Vorschläge · {{plan}}",
+      "planAge": "Plan {{minutes}} Min. alt",
+      "noPlan": "Ankunftsreihenfolge",
+      "show": {
+        "description": "Modus, nächste Reihenfolge, Sperren, Vorschläge und letzte Entscheidungen des Controllers anzeigen"
+      },
+      "set": {
+        "description": "Modus und Grenzen des Controllers festlegen",
+        "modeOption": "advisory (nur vorschlagen) oder autonomous (durchsetzen)",
+        "boundOption": "Neuer Wert für {{bound}}",
+        "badMode": "--mode muss einer der Werte sein: {{values}}",
+        "saved": "Flotten-Controller gespeichert ({{mode}})"
+      },
+      "apply": {
+        "description": "Einen Vorschlag aus dem Modus Advisory übernehmen",
+        "done": "Vorschlag {{id}} übernommen"
+      },
+      "lift": {
+        "description": "Eine Sperre aufheben; die Entscheidung dahinter wird als überstimmt markiert",
+        "done": "Sperre {{id}} aufgehoben"
+      },
+      "clearPlan": {
+        "description": "Den aktiven Zulassungsplan verwerfen; es gilt wieder die Ankunftsreihenfolge",
+        "done": "Zulassungsplan verworfen"
+      },
+      "decisions": {
+        "description": "Die Entscheidungen des Controllers auflisten, neueste zuerst",
+        "limitOption": "Wie viele aufgelistet werden (Standard 20)",
+        "badLimit": "--limit muss eine ganze Zahl ab 1 sein"
+      }
     }
   },
   "ui": {

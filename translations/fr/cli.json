@@ -2243,6 +2243,55 @@
         "ranOne": "Audit {{id}} : {{verdict}}",
         "ranDue": "{{audited}} audits lancés ; {{skipped}} ignorés au-delà du budget quotidien"
       }
+    },
+    "fleetController": {
+      "description": "Le contrôleur de flotte piloté par un agent : ordre d'admission, suspensions et relances",
+      "failed": "La commande du contrôleur de flotte a échoué",
+      "idArg": "Identifiant d'une proposition ou d'une suspension, ou son début",
+      "title": "Contrôleur de flotte",
+      "off": "(désactivé — activez l'indicateur fleetController)",
+      "bounds": "Décide au plus toutes les {{minDecisionIntervalMinutes}} min · recule une fonctionnalité d'au plus {{maxPositionShift}} places · admet d'abord ce qui attend depuis {{maxQueueWaitMinutes}} min · suspend au plus {{holdMaxMinutes}} min · relance {{maxRetriesPerTick}} par décision, {{maxAutoRetriesPerFeature}} par exécution",
+      "nextUp": "À suivre",
+      "emptyQueue": "Rien en file d'attente.",
+      "holds": "Suspensions",
+      "proposals": "Propositions",
+      "recent": "Décisions récentes",
+      "none": "Aucune.",
+      "held": "suspendue",
+      "priority": "priorité {{priority}}",
+      "score": "score {{score}}",
+      "until": "encore {{minutes}} min",
+      "applyHint": "Appliquez-la avec : shep fleet controller apply {{id}}",
+      "statusLine": "Contrôleur de flotte : {{mode}} · {{holds}} suspensions · {{proposals}} propositions · {{plan}}",
+      "planAge": "plan vieux de {{minutes}} min",
+      "noPlan": "ordre d'arrivée",
+      "show": {
+        "description": "Afficher le mode, l'ordre à suivre, les suspensions, les propositions et les décisions récentes du contrôleur"
+      },
+      "set": {
+        "description": "Définir le mode et les limites du contrôleur",
+        "modeOption": "advisory (propose seulement) ou autonomous (applique)",
+        "boundOption": "Nouvelle valeur pour {{bound}}",
+        "badMode": "--mode doit valoir : {{values}}",
+        "saved": "Contrôleur de flotte enregistré ({{mode}})"
+      },
+      "apply": {
+        "description": "Appliquer une proposition du mode Advisory",
+        "done": "Proposition {{id}} appliquée"
+      },
+      "lift": {
+        "description": "Lever une suspension ; la décision qui l'a posée est marquée annulée",
+        "done": "Suspension {{id}} levée"
+      },
+      "clearPlan": {
+        "description": "Effacer le plan d'admission actif ; l'ordre d'arrivée revient",
+        "done": "Plan d'admission effacé"
+      },
+      "decisions": {
+        "description": "Lister les décisions du contrôleur, des plus récentes aux plus anciennes",
+        "limitOption": "Combien en lister (20 par défaut)",
+        "badLimit": "--limit doit être un nombre entier d'au moins 1"
+      }
     }
   },
   "ui": {

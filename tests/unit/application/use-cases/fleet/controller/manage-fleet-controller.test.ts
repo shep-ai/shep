@@ -4,8 +4,10 @@ import {
   AgentType,
   FleetControlDecisionKind,
   FleetControlDecisionStatus,
+  FleetControllerAction,
   FleetControllerMode,
   FleetHoldScope,
+  type Feature,
   type FleetControlDecision,
   type Settings,
 } from '@/domain/generated/output.js';
@@ -23,6 +25,9 @@ import { createMockSettingsRepository } from '../../../../../helpers/settings-re
 import { InMemoryFleetControl } from '../../../../../helpers/fleet-control-repository.fake.js';
 import type { RetryFailedFleetFeaturesUseCase } from '@/application/use-cases/fleet/retry-failed-fleet-features.use-case.js';
 import type { AdmitQueuedFeaturesUseCase } from '@/application/use-cases/features/capacity/admit-queued-features.use-case.js';
+import type { ResolveFeatureValueHintsUseCase } from '@/application/use-cases/fleet/controller/resolve-feature-value-hints.use-case.js';
+import { createMockFeatureCapacityService } from '../../../../../helpers/feature-capacity.mock.js';
+import { createMockFeatureRepository } from '../../../../../helpers/feature-repository.mock.js';
 
 const NOW = new Date('2026-12-16T12:00:00Z');
 const LATER = new Date(NOW.getTime() + 60 * 60_000);
@@ -76,7 +81,37 @@ function setup(on = true) {
   const admit = {
     execute: vi.fn(async () => ({ admittedFeatureIds: [] })),
   } as unknown as AdmitQueuedFeaturesUseCase;
-  const useCase = new ManageFleetControllerUseCase(repo, control, observe, apply, admit);
+  const capacity = createMockFeatureCapacityService({
+    snapshot: vi.fn(async () => ({
+      limit: 2,
+      unlimited: false,
+      paused: false,
+      running: 1,
+      available: 1,
+      queue: [
+        { featureId: 'b', position: 1, queuedAt: NOW },
+        { featureId: 'a', position: 2, queuedAt: NOW, held: true },
+      ],
+    })),
+  });
+  const features = createMockFeatureRepository({
+    findById: vi.fn(async (id: string) =>
+      id === 'b' ? ({ id, name: 'Feature B' } as Feature) : null
+    ),
+  });
+  const hints = {
+    execute: vi.fn(async () => new Map([['b', { opportunityScore: 3 }]])),
+  } as unknown as ResolveFeatureValueHintsUseCase;
+  const useCase = new ManageFleetControllerUseCase(
+    repo,
+    control,
+    observe,
+    apply,
+    admit,
+    capacity as never,
+    features,
+    hints
+  );
   return { control, observe, admit, useCase, repo };
 }
 
@@ -111,6 +146,27 @@ describe('ManageFleetControllerUseCase', () => {
     expect(view.activeHolds.map((h) => h.id)).toEqual(['h']);
     expect(view.proposals.map((p) => p.id)).toEqual(['prop']);
     expect(view.recentDecisions.map((d) => d.id)).toEqual(['prop', 'plan']);
+  });
+
+  it('lists the queue in admission order with names, value hints and held markers', async () => {
+    const { useCase } = setup();
+    expect((await useCase.get(NOW)).queue).toEqual([
+      {
+        featureId: 'b',
+        name: 'Feature B',
+        position: 1,
+        held: false,
+        hint: { opportunityScore: 3 },
+      },
+      { featureId: 'a', name: 'a', position: 2, held: true, hint: {} },
+    ]);
+  });
+
+  it('offers the shared action list', async () => {
+    const { useCase } = setup();
+    expect((await useCase.get(NOW)).actions).toEqual([
+      { action: FleetControllerAction.SwitchToAutonomous },
+    ]);
   });
 
   it('sets mode and bounds within range and overrides the active plan on a mode switch', async () => {
@@ -204,6 +260,38 @@ describe('ManageFleetControllerUseCase', () => {
     });
     expect(admit.execute).toHaveBeenCalled();
     expect(await useCase.liftHold('h', NOW)).toMatchObject({ ok: false });
+  });
+
+  it('accepts a unique id prefix for a proposal or a hold, as the CLI prints them', async () => {
+    const { control, useCase } = setup();
+    await control.createDecision(
+      decision({
+        id: 'abcd1234-prop',
+        status: FleetControlDecisionStatus.Proposed,
+        admissionOrder: ['a'],
+      })
+    );
+    await control.createDecision(decision({ id: 'hd', kind: FleetControlDecisionKind.Hold }));
+    await control.createHold({
+      id: 'ffee9988-hold',
+      scope: FleetHoldScope.Repository,
+      repositoryPath: '/r',
+      reason: 'r',
+      decisionId: 'hd',
+      expiresAt: LATER,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+
+    expect(await useCase.applyProposal('abcd1234', NOW)).toMatchObject({ ok: true });
+    expect(await useCase.liftHold('ffee9988', NOW)).toMatchObject({ ok: true });
+  });
+
+  it('lists recent decisions up to a limit', async () => {
+    const { control, useCase } = setup();
+    await control.createDecision(decision({ id: 'one', createdAt: NOW }));
+    await control.createDecision(decision({ id: 'two', createdAt: LATER }));
+    expect((await useCase.listDecisions(1)).map((d) => d.id)).toEqual(['two']);
   });
 
   it('clears the active plan as Overridden', async () => {

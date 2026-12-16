@@ -168,3 +168,14 @@ export async function expireDueDecisions(
     });
   }
 }
+
+/**
+ * The item with this exact id, or the one item whose id starts with it — so
+ * the short ids the CLI prints can be typed back. Null when none or ambiguous.
+ */
+export function byIdOrPrefix<T extends { id: string }>(items: readonly T[], id: string): T | null {
+  const exact = items.find((item) => item.id === id);
+  if (exact) return exact;
+  const matches = id.length > 0 ? items.filter((item) => item.id.startsWith(id)) : [];
+  return matches.length === 1 ? matches[0] : null;
+}

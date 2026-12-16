@@ -26,10 +26,18 @@ import {
   validateFleetControllerBounds,
   type FleetControllerBounds,
 } from '../../../../domain/shared/fleet-control-bounds.js';
+import type { IFeatureRepository } from '../../../ports/output/repositories/feature-repository.interface.js';
 import { AdmitQueuedFeaturesUseCase } from '../../features/capacity/admit-queued-features.use-case.js';
+import { FeatureCapacityService } from '../../features/capacity/feature-capacity.service.js';
+import { ResolveFeatureValueHintsUseCase } from './resolve-feature-value-hints.use-case.js';
+import {
+  fleetControllerActions,
+  type FleetControllerActionItem,
+} from './fleet-controller-actions.js';
+import { controllerQueue, type FleetControllerQueueEntry } from './fleet-controller-queue.js';
 import { ObserveFleetForControlUseCase } from './observe-fleet-for-control.use-case.js';
 import { ApplyFleetControlDecisionUseCase } from './apply-fleet-control-decision.use-case.js';
-import { stillValid } from './fleet-control-decisions.js';
+import { byIdOrPrefix, stillValid } from './fleet-control-decisions.js';
 
 /** Decisions the view lists. */
 export const RECENT_DECISION_LIMIT = 20;
@@ -46,7 +54,13 @@ export interface FleetControllerView {
   /** Advisory decisions waiting for a person, newest first. */
   proposals: FleetControlDecision[];
   recentDecisions: FleetControlDecision[];
+  /** The queue in the order the drain admits it, held features last. */
+  queue: FleetControllerQueueEntry[];
+  /** What a person can do now; every surface offers exactly these. */
+  actions: FleetControllerActionItem[];
 }
+
+export type { FleetControllerQueueEntry };
 
 export type FleetControllerActionResult<T extends object = object> =
   | ({ ok: true } & T)
@@ -68,7 +82,11 @@ export class ManageFleetControllerUseCase {
     @inject(ObserveFleetForControlUseCase) private readonly observe: ObserveFleetForControlUseCase,
     @inject(ApplyFleetControlDecisionUseCase)
     private readonly apply: ApplyFleetControlDecisionUseCase,
-    @inject(AdmitQueuedFeaturesUseCase) private readonly admit: AdmitQueuedFeaturesUseCase
+    @inject(AdmitQueuedFeaturesUseCase) private readonly admit: AdmitQueuedFeaturesUseCase,
+    @inject(FeatureCapacityService) private readonly capacity: FeatureCapacityService,
+    @inject('IFeatureRepository') private readonly features: IFeatureRepository,
+    @inject(ResolveFeatureValueHintsUseCase)
+    private readonly hints: ResolveFeatureValueHintsUseCase
   ) {}
 
   async get(now: Date = new Date()): Promise<FleetControllerView> {
@@ -80,14 +98,25 @@ export class ManageFleetControllerUseCase {
       this.control.listDecisions({ limit: RECENT_DECISION_LIMIT }),
     ]);
     const activePlan = await this.activePlan(now);
-    return {
+    const open = proposals.filter((p) => OPEN(p, now));
+    const view = {
       enabled,
       policy,
       ...(activePlan && { activePlan }),
       activeHolds,
-      proposals: proposals.filter((p) => OPEN(p, now)),
+      proposals: open,
       recentDecisions,
     };
+    return {
+      ...view,
+      queue: await controllerQueue(this.capacity, this.features, this.hints),
+      actions: fleetControllerActions(view),
+    };
+  }
+
+  /** Decisions, newest first. */
+  async listDecisions(limit: number = RECENT_DECISION_LIMIT): Promise<FleetControlDecision[]> {
+    return this.control.listDecisions({ limit });
   }
 
   async setPolicy(
@@ -134,12 +163,14 @@ export class ManageFleetControllerUseCase {
     now: Date = new Date()
   ): Promise<FleetControllerActionResult<{ decision: FleetControlDecision }>> {
     if (!(await this.enabled())) return { ok: false, message: FLEET_CONTROLLER_OFF_MESSAGE };
-    const decision = await this.control.findDecision(decisionId);
-    if (
-      !decision ||
-      decision.status !== FleetControlDecisionStatus.Proposed ||
-      !OPEN(decision, now)
-    ) {
+    const proposals = await this.control.listDecisions({
+      statuses: [FleetControlDecisionStatus.Proposed],
+    });
+    const decision = byIdOrPrefix(
+      proposals.filter((p) => OPEN(p, now)),
+      decisionId
+    );
+    if (!decision) {
       return { ok: false, message: `No open proposal "${decisionId}".` };
     }
     const evidence = await this.observe.execute(now);
@@ -171,8 +202,8 @@ export class ManageFleetControllerUseCase {
     now: Date = new Date()
   ): Promise<FleetControllerActionResult<{ hold: FleetAdmissionHold }>> {
     if (!(await this.enabled())) return { ok: false, message: FLEET_CONTROLLER_OFF_MESSAGE };
-    const hold = await this.control.findHold(holdId);
-    if (!hold || hold.liftedAt !== undefined || new Date(hold.expiresAt) <= now) {
+    const hold = byIdOrPrefix(await this.control.listActiveHolds(now), holdId);
+    if (!hold) {
       return { ok: false, message: `No active hold "${holdId}".` };
     }
     const lifted = { ...hold, liftedAt: now, updatedAt: now };
