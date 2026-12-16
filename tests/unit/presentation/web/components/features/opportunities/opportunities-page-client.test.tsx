@@ -8,6 +8,7 @@ import {
 } from '@shepai/core/domain/generated/output';
 import type { OpportunityBoard } from '@shepai/core/application/use-cases/opportunities/get-opportunity-board.use-case';
 import { estimateOf } from '@shepai/core/domain/shared/opportunity-score';
+import { NO_CALIBRATION } from '@shepai/core/domain/shared/estimate-calibration';
 import { OpportunitiesPageClient } from '@/components/features/opportunities/opportunities-page-client';
 
 const refresh = vi.fn();
@@ -89,6 +90,7 @@ const BOARD: OpportunityBoard = {
     },
   ],
   decided: [],
+  calibration: NO_CALIBRATION,
 };
 const OPTIONS = {
   spaces: [

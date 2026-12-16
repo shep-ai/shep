@@ -11,6 +11,7 @@ import {
 } from '@shepai/core/domain/generated/output';
 import type { OpportunityBoard } from '@shepai/core/application/use-cases/opportunities/get-opportunity-board.use-case';
 import { estimateOf, type ScoredOpportunity } from '@shepai/core/domain/shared/opportunity-score';
+import { NO_CALIBRATION } from '@shepai/core/domain/shared/estimate-calibration';
 import type { RunAction } from '@/hooks/use-run-action';
 import type { OpportunityPageOptions } from './opportunities-types';
 import type { FeedbackTheme } from '@shepai/core/domain/shared/feedback-themes';
@@ -119,6 +120,7 @@ export const BOARD: OpportunityBoard = {
   },
   unlinkedSignals: LOOSE_SIGNALS,
   decided: [],
+  calibration: NO_CALIBRATION,
 };
 
 export const OPTIONS: OpportunityPageOptions = {

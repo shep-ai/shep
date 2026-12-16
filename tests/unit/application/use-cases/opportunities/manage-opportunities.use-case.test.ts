@@ -1,7 +1,13 @@
 import 'reflect-metadata';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { ManageOpportunitiesUseCase } from '@/application/use-cases/opportunities/manage-opportunities.use-case.js';
-import { OpportunitySource, OpportunityStatus, SignalKind } from '@/domain/generated/output.js';
+import {
+  OpportunitySource,
+  OpportunityStatus,
+  OutcomeVerdict,
+  SignalKind,
+  type Settings,
+} from '@/domain/generated/output.js';
 import { ACME, PAYMENTS, opportunityWorld } from './opportunity.fixtures.js';
 
 const T = new Date('2026-10-05T10:00:00Z');
@@ -17,7 +23,9 @@ describe('ManageOpportunitiesUseCase', () => {
       world.signals,
       world.weights,
       world.spaces,
-      world.productLines
+      world.productLines,
+      world.outcomes,
+      world.settings
     );
   });
 
@@ -128,5 +136,37 @@ describe('ManageOpportunitiesUseCase', () => {
       source: OpportunitySource.Discovery,
       brief: 'Cache the session lookup.',
     });
+  });
+
+  it("shows an opportunity's calibrated estimate beside the stored one", async () => {
+    const opportunity = await create();
+    for (let i = 0; i < 5; i += 1) {
+      const shipped = {
+        ...opportunity,
+        id: `shipped-${i}`,
+        status: OpportunityStatus.Shipped,
+        reviewHours: 2,
+      };
+      await world.opportunities.create(shipped);
+      await world.outcomes.create({
+        id: `out-${i}`,
+        opportunityId: shipped.id,
+        spaceId: ACME.id,
+        shippedAt: T,
+        reviewAt: T,
+        verdict: OutcomeVerdict.Solved,
+        actualReviewHours: 3,
+        createdAt: T,
+        updatedAt: T,
+      });
+    }
+    world.settings.load.mockResolvedValue({
+      featureFlags: { outcomes: true },
+    } as unknown as Settings);
+    const shown = await useCase.show(opportunity.id);
+    if (!shown.ok) throw new Error(shown.error);
+    expect(shown.detail.estimate.reviewHours).toBe(6);
+    expect(shown.detail.estimate.calibratedReviewHours).toBe(9);
+    expect((await world.opportunities.findById(opportunity.id))?.reviewHours).toBe(6);
   });
 });
