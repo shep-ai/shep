@@ -4,7 +4,7 @@
 
 ## Status
 
-- **Phase:** Planning
+- **Phase:** Implemented
 - **Updated:** 2026-12-15
 
 ## Overview
@@ -37,7 +37,7 @@ Column: `opportunity_weights.calibrate_estimates INTEGER NULL` (migration 178).
 | regressionKeptBy | string | No | Who kept it |
 
 Columns: `learned_harness_versions.adopted_by TEXT NULL`,
-`regression_kept_at TEXT NULL`, `regression_kept_by TEXT NULL` (migration 178).
+`regression_kept_at INTEGER NULL` (epoch ms), `regression_kept_by TEXT NULL` (migration 178).
 
 ## Value Objects
 
@@ -78,3 +78,17 @@ Columns: `learned_harness_versions.adopted_by TEXT NULL`,
 | Value | Description |
 | ----- | ----------- |
 | HarnessRegressionDetected (`harness.version.regression-detected`) | Properties: `origin: HarnessOrigin`, `autoRolledBack: boolean` — content-free |
+
+### HarnessRegressionCheckOutcome (`tsp/common/enums/learned-harness.tsp`)
+
+| Value | Description |
+| ----- | ----------- |
+| Disabled | Self-learning is off |
+| NotAdopted | The version is not the adopted one |
+| NotRegressed | No regression (a pending question is settled as Recovered) |
+| Kept | A person already kept the regressed version |
+| RolledBack | The policy rolled the version back to its parent |
+| Asked | A person was asked (no question when collaboration is off) |
+| AlreadyAsked | A question is already pending |
+| Failed | The check could not finish; nothing changed |
+

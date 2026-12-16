@@ -30,7 +30,7 @@ tasks:
       INSERT column list, INSERT params and UPDATE SET of both repositories
       carry the new columns. ILearnedHarnessRepository.adopt gains an optional
       actor that is persisted as adopted_by; add setRegressionKept(id, actor, at).
-    state: Todo
+    state: Done
     dependencies: []
     acceptanceCriteria:
       - '`pnpm generate` output is committed and CI regeneration is clean'
@@ -57,7 +57,7 @@ tasks:
       = 0.5/3, CONFIDENCE_FACTOR_MIN/MAX = 0.5/1.5, estimateCalibration(calibration)
       returning { applied, hoursFactor, confidenceFactorBySource, timed, judged,
       needed } and NO_CALIBRATION (all factors 1, applied false).
-    state: Todo
+    state: Done
     dependencies:
       - task-1
     acceptanceCriteria:
@@ -82,7 +82,7 @@ tasks:
       calibratedConfidence } (calibrated hours capped at MAX_REVIEW_HOURS,
       confidence at 1). score, rankOpportunities tie-break and drawLine use the
       calibrated values; OpportunityLine gains rawUsedHours.
-    state: Todo
+    state: Done
     dependencies:
       - task-2
     acceptanceCriteria:
@@ -109,7 +109,7 @@ tasks:
       when featureFlags.outcomes is true and weights.calibrateEstimates !== false;
       the board result gains `calibration` (the EstimateCalibration used).
       ManageOpportunityWeightsUseCase.set accepts calibrateEstimates.
-    state: Todo
+    state: Done
     dependencies:
       - task-3
     acceptanceCriteria:
@@ -136,7 +136,7 @@ tasks:
       many outcomes it still needs; opportunity-weights-form gains a
       "Calibrate estimates from outcomes" switch wired to setOpportunityWeights.
       Strings in all nine web.json locales.
-    state: Todo
+    state: Done
     dependencies:
       - task-4
     acceptanceCriteria:
@@ -159,7 +159,7 @@ tasks:
       `shep opportunity weights` gains --calibrate/--no-calibrate;
       `shep outcome ls` formatCalibration prints the applied factors or how
       many outcomes are still needed. Strings in all nine cli.json locales.
-    state: Todo
+    state: Done
     dependencies:
       - task-4
     acceptanceCriteria:
@@ -184,7 +184,7 @@ tasks:
       ids, buildHarnessRegressionDecision(versionId, comparison, origin),
       regressionQuestionText (numbers and origin only),
       regressionVerdictFromResponses.
-    state: Todo
+    state: Done
     dependencies:
       - task-1
     acceptanceCriteria:
@@ -208,7 +208,7 @@ tasks:
       metrics and relativeChange exactly as ListHarnessHistoryUseCase computes
       them today; the history use case uses it. Update the version-metrics.ts
       header comment to describe the new rule.
-    state: Todo
+    state: Done
     dependencies:
       - task-1
     acceptanceCriteria:
@@ -234,7 +234,7 @@ tasks:
       HarnessRegressionDetected { origin, autoRolledBack: true }. Asked files
       one HarnessRegression decision through AskAgentQuestionUseCase and
       records the event with autoRolledBack false. Never throws.
-    state: Todo
+    state: Done
     dependencies:
       - task-7
       - task-8
@@ -262,7 +262,7 @@ tasks:
       regression question as Superseded and passes actor to repository.adopt.
       Grep `HarnessChange` and the literal `harness_change` for any other
       kind switch that needs the new member.
-    state: Todo
+    state: Done
     dependencies:
       - task-9
     acceptanceCriteria:
@@ -287,7 +287,7 @@ tasks:
       recordOutcome succeeds for input.versionId; failures are logged and
       swallowed like the existing steps. feature-agent-worker resolves
       CheckHarnessRegressionUseCase and passes it.
-    state: Todo
+    state: Done
     dependencies:
       - task-9
     acceptanceCriteria:
@@ -311,7 +311,7 @@ tasks:
       Strings in all nine web.json locales. Web e2e learning-regression.spec.ts
       seeds an adopted regressed version with outcomes and drives Keep and
       Roll back.
-    state: Todo
+    state: Done
     dependencies:
       - task-10
     acceptanceCriteria:
@@ -333,7 +333,7 @@ tasks:
       status|history|show` print kept/auto-rolled-back state. TUI
       harness-decisions.ts lists HarnessRegression items and answers them with
       rollback/keep. Strings in all nine cli.json and tui.json locales.
-    state: Todo
+    state: Done
     dependencies:
       - task-10
     acceptanceCriteria:
@@ -356,7 +356,7 @@ tasks:
       vs calibrated for users; docs/architecture/self-learning-harness.md
       replaces "rollback stays a person's decision" with the automatic-rollback
       rule, the HarnessRegression decision and `shep learn keep`.
-    state: Todo
+    state: Done
     dependencies:
       - task-6
       - task-13
@@ -371,7 +371,7 @@ tasks:
       pnpm lint, format:check, typecheck, test:unit, test:int, build,
       build:storybook and the learning/opportunities web e2e specs; fix every
       failure.
-    state: Todo
+    state: Done
     dependencies:
       - task-5
       - task-12
@@ -400,3 +400,31 @@ content: |
   - [ ] Decision settled by every path that decides it
   - [ ] Web, CLI and TUI parity for Roll back / Keep
   - [ ] Docs updated; full local verification green
+
+  ## Implementation notes (deviations from the plan)
+
+  - **Regression check outcome (task-9):** the typed outcome is a TypeSpec enum,
+    `HarnessRegressionCheckOutcome`, with one member the plan did not list: `Failed` (the check
+    caught an error and changed nothing — it never throws).
+  - **Answer routing (task-10):** `AnswerAgentQuestionUseCase` sends both harness decision kinds to
+    `ResolveHarnessDecisionUseCase`, which hands a regression answer to
+    `ResolveHarnessRegressionUseCase` — one resolver entry point instead of a second injected
+    dependency. `RollbackHarnessVersionUseCase` now injects `HarnessDecisionSettler`, takes an
+    `actor`, records it as the restored version's `adoptedBy` and settles the regression question.
+  - **Keep (task-10):** `KeepHarnessVersionUseCase` takes either a `versionId` or a
+    `repositoryPath` (the current version), so the inbox, `shep learn keep` and the web share it.
+  - **Shared helpers:** `formatCalibrated` lives in `domain/shared/estimate-calibration.ts` and is
+    used by the web rows, the capacity bar and the CLI (the plan had a web-only formatter).
+    `awaitsRegressionDecision` (`regression-policy.ts`) decides, for web, CLI and TUI alike, when
+    Roll back / Keep is offered.
+  - **Outcomes list (task-4):** `ManageOutcomesUseCase.list` also returns the `estimate` the
+    outcomes imply. The web Outcomes panel shows the board's applied calibration (with the space
+    switch), and `shep outcome ls` prints the implied factors or how many outcomes are still needed.
+  - **Automatic rollback label (task-12):** no separate "rolled back automatically" badge; the
+    detail shows the recorded reason, which for the policy reads
+    `regressed: friction +N% vs parent over A/B runs`.
+  - **TUI (task-13):** the console's answer is `{ accept, feedback? }` (was `{ adopt, ... }`): `a`
+    adopts a candidate or rolls a regression back, `r` rejects with feedback or keeps at once.
+  - **Storage:** `regression_kept_at` is an INTEGER (epoch ms), like every other timestamp column of
+    `learned_harness_versions`, not TEXT.
+

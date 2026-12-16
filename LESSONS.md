@@ -1,5 +1,14 @@
 # Lessons Learned
 
+## A new port on a use case must be registered by the module that registers the use case
+
+Spec 153 gave `GetOpportunityBoardUseCase` and `ManageOpportunitiesUseCase` the
+`IOutcomeRepository` port. Unit tests and the full container were green, but four integration
+tests that build a container from `registerOpportunities` alone (discovery, feedback, incidents,
+opportunity loop) failed: the token was registered only by `registerOutcomes`. When a use case
+gains a port owned by another module, register the port in the module that registers the use case
+(once — move it, don't copy it), then run `pnpm test:int`, not only the unit tests.
+
 ## A safety check that runs inside a read only runs when someone reads
 
 The fleet circuit breaker was judged — and the queue parked — inside `GetFleetOverviewUseCase`,
