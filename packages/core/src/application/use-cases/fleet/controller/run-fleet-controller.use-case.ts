@@ -31,6 +31,7 @@ import type { IStructuredAgentCaller } from '../../../ports/output/agents/struct
 import type { ITelemetry } from '../../../ports/output/services/telemetry.interface.js';
 import { validateFleetControlAnswer } from '../../../../domain/shared/fleet-control-answer.js';
 import { resolveFleetControllerPolicy } from '../../../../domain/shared/fleet-control-bounds.js';
+import { AdmitQueuedFeaturesUseCase } from '../../features/capacity/admit-queued-features.use-case.js';
 import { ObserveFleetForControlUseCase } from './observe-fleet-for-control.use-case.js';
 import { ApplyFleetControlDecisionUseCase } from './apply-fleet-control-decision.use-case.js';
 import {
@@ -70,7 +71,8 @@ export class RunFleetControllerUseCase {
     @inject('IStructuredAgentCaller') private readonly agent: IStructuredAgentCaller,
     @inject(ApplyFleetControlDecisionUseCase)
     private readonly apply: ApplyFleetControlDecisionUseCase,
-    @inject('ITelemetry') private readonly telemetry: ITelemetry
+    @inject('ITelemetry') private readonly telemetry: ITelemetry,
+    @inject(AdmitQueuedFeaturesUseCase) private readonly admit: AdmitQueuedFeaturesUseCase
   ) {}
 
   async execute(now: Date = new Date()): Promise<FleetControllerTickResult> {
@@ -177,6 +179,12 @@ export class RunFleetControllerUseCase {
     const outcome = applied.every((d) => d.status === FleetControlDecisionStatus.Applied)
       ? FleetControllerTickOutcome.Applied
       : FleetControllerTickOutcome.Failed;
+    // A new plan or released hold takes effect now, not at the next event.
+    try {
+      await this.admit.execute();
+    } catch {
+      // The next lifecycle event or sweep drains again.
+    }
     return this.report(outcome, evidence, applied);
   }
 

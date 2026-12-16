@@ -13,7 +13,8 @@
  * - shipped opportunities and their outcomes (spec 130)
  * - autopilot passes (spec 132)
  * - usage metrics: the daily heartbeat and sending the outbox (spec 133)
- * - the fleet circuit breaker, every minute (spec 152) — not behind a flag
+ * - the fleet circuit breaker, every minute (spec 152) — not behind a flag —
+ *   followed in the same tick by the fleet controller (spec 155, flag-gated)
  *
  * PR status sync takes a cross-process lock and the telemetry flush leases
  * its batches, so running both processes at once is safe.
@@ -28,6 +29,7 @@ import { createHourlyWatcher } from '@/infrastructure/services/scheduling/hourly
 import {
   announceTripsRecordedElsewhere,
   createFleetBreakerWatcher,
+  thenRunIsolated,
 } from '@/infrastructure/services/scheduling/fleet-breaker-watcher.js';
 import {
   getPrSyncWatcher,
@@ -37,6 +39,7 @@ import { createTelemetryFlushWatcher } from '@/infrastructure/services/telemetry
 import { setTelemetryProcessKind } from '@/infrastructure/services/telemetry/node-telemetry-runtime.js';
 import { BreakerEvaluationSource, TelemetryProcessKind } from '@/domain/generated/output.js';
 import type { EvaluateFleetBreakerUseCase } from '@/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
+import type { RunFleetControllerUseCase } from '@/application/use-cases/fleet/controller/run-fleet-controller.use-case.js';
 import { getExistingConnection } from '@/infrastructure/persistence/sqlite/connection.js';
 import { PruneRetainedDataUseCase } from '@/application/use-cases/maintenance/prune-retained-data.use-case.js';
 import type { SyncTrackerRulesUseCase } from '@/application/use-cases/trackers/sync-tracker-rules.use-case.js';
@@ -125,14 +128,24 @@ export function startBackgroundSync(label: string): BackgroundSync {
   // Not wrapped in whenOn: the breaker is a safety mechanism, not a feature area.
   // A trip a detached worker recorded is announced here, where the in-app and
   // browser notification listeners live.
+  // The fleet controller (spec 155) decides in the same tick, right after the
+  // breaker has judged the fleet; its errors are reported on their own label.
   const breaker = createFleetBreakerWatcher(
-    announceTripsRecordedElsewhere(
-      () =>
-        container
-          .resolve<EvaluateFleetBreakerUseCase>('EvaluateFleetBreakerUseCase')
-          .execute({ source: BreakerEvaluationSource.Daemon }),
-      (trip) =>
-        container.resolve<EvaluateFleetBreakerUseCase>('EvaluateFleetBreakerUseCase').announce(trip)
+    thenRunIsolated(
+      announceTripsRecordedElsewhere(
+        () =>
+          container
+            .resolve<EvaluateFleetBreakerUseCase>('EvaluateFleetBreakerUseCase')
+            .execute({ source: BreakerEvaluationSource.Daemon }),
+        (trip) =>
+          container
+            .resolve<EvaluateFleetBreakerUseCase>('EvaluateFleetBreakerUseCase')
+            .announce(trip)
+      ),
+      whenOn('fleetController', () =>
+        container.resolve<RunFleetControllerUseCase>('RunFleetControllerUseCase').execute()
+      ),
+      report('fleet controller')
     ),
     report('fleet breaker')
   );

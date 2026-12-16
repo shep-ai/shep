@@ -3,6 +3,7 @@ import {
   FLEET_BREAKER_TICK_MS,
   announceTripsRecordedElsewhere,
   createFleetBreakerWatcher,
+  thenRunIsolated,
 } from '@/infrastructure/services/scheduling/fleet-breaker-watcher.js';
 
 describe('createFleetBreakerWatcher (spec 152)', () => {
@@ -99,5 +100,40 @@ describe('announceTripsRecordedElsewhere (spec 152)', () => {
     await job();
 
     expect(announce).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('thenRunIsolated (spec 155)', () => {
+  it('runs the follow-up after the first job, in the same tick', async () => {
+    const order: string[] = [];
+    const tick = thenRunIsolated(
+      async () => void order.push('breaker'),
+      async () => void order.push('controller'),
+      vi.fn()
+    );
+    await tick();
+    expect(order).toEqual(['breaker', 'controller']);
+  });
+
+  it('reports a failing follow-up without failing the tick', async () => {
+    const onError = vi.fn();
+    const tick = thenRunIsolated(
+      vi.fn().mockResolvedValue(undefined),
+      vi.fn().mockRejectedValue(new Error('boom')),
+      onError
+    );
+    await expect(tick()).resolves.toBeUndefined();
+    expect(onError).toHaveBeenCalledWith(new Error('boom'));
+  });
+
+  it('skips the follow-up when the first job fails, and lets that error reach the tick', async () => {
+    const next = vi.fn();
+    const tick = thenRunIsolated(
+      vi.fn().mockRejectedValue(new Error('breaker down')),
+      next,
+      vi.fn()
+    );
+    await expect(tick()).rejects.toThrow('breaker down');
+    expect(next).not.toHaveBeenCalled();
   });
 });

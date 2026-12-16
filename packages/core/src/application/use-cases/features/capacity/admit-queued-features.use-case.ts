@@ -1,9 +1,10 @@
 /**
  * AdmitQueuedFeaturesUseCase
  *
- * Drains the parallel-capacity queue: while slots remain, take the
- * longest-waiting queued feature, clear its queue marker, move it into its
- * target lifecycle, and start its agent.
+ * Drains the parallel-capacity queue: while slots remain, take the next
+ * queued feature — the longest-waiting one, or the fleet controller's bounded
+ * order when spec 155's controller is on — clear its queue marker, move it
+ * into its target lifecycle, and start its agent.
  *
  * This is the capacity twin of CheckAndUnblockFeaturesUseCase, and it is
  * deliberately shaped the same way, because the two gates are independent and a
@@ -31,6 +32,11 @@ import { satisfiesDependencyGate } from '../../../../domain/lifecycle-gates.js';
 import { UNLIMITED_PARALLEL_FEATURES } from '../../../../domain/shared/parallel-feature-limit.js';
 import { SpawnFeatureAgentUseCase } from '../spawn-feature-agent.use-case.js';
 import { FeatureCapacityService } from './feature-capacity.service.js';
+import {
+  FIFO_ADMISSION,
+  FleetAdmissionPolicy,
+  type AdmissionOrdering,
+} from './fleet-admission-policy.js';
 
 export interface AdmitQueuedFeaturesResult {
   /** IDs of the features started by this drain, in admission order. */
@@ -45,7 +51,11 @@ export class AdmitQueuedFeaturesUseCase {
     @inject(FeatureCapacityService)
     private readonly capacity: FeatureCapacityService,
     @inject(SpawnFeatureAgentUseCase)
-    private readonly spawnFeatureAgent: SpawnFeatureAgentUseCase
+    private readonly spawnFeatureAgent: SpawnFeatureAgentUseCase,
+    // The fleet controller's order (spec 155). Built by hand without one, the
+    // drain keeps arrival order — exactly what it does with the controller off.
+    @inject(FleetAdmissionPolicy)
+    private readonly admission: AdmissionOrdering = FIFO_ADMISSION
   ) {}
 
   async execute(): Promise<AdmitQueuedFeaturesResult> {
@@ -74,7 +84,10 @@ export class AdmitQueuedFeaturesUseCase {
 
     const admittedFeatureIds: string[] = [];
 
-    for (const feature of queued) {
+    // Held features stay queued with their `queuedAt` place and take no slot.
+    const { order } = await this.admission.order(queued);
+
+    for (const feature of order) {
       if (!unlimited && running >= limit) {
         break;
       }

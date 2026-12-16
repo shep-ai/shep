@@ -12,6 +12,7 @@ import type Database from 'better-sqlite3';
 import type { IFleetControlRepository } from '../../../application/ports/output/repositories/fleet-control-repository.interface.js';
 import { SQLiteFleetControlRepository } from '../../repositories/sqlite-fleet-control.repository.js';
 
+import { FleetAdmissionPolicy } from '../../../application/use-cases/features/capacity/fleet-admission-policy.js';
 import { ResolveFeatureValueHintsUseCase } from '../../../application/use-cases/fleet/controller/resolve-feature-value-hints.use-case.js';
 import { ObserveFleetForControlUseCase } from '../../../application/use-cases/fleet/controller/observe-fleet-for-control.use-case.js';
 import { ApplyFleetControlDecisionUseCase } from '../../../application/use-cases/fleet/controller/apply-fleet-control-decision.use-case.js';
@@ -23,6 +24,7 @@ export function registerFleetController(container: DependencyContainer): void {
     useFactory: (c) => new SQLiteFleetControlRepository(c.resolve<Database.Database>('Database')),
   });
 
+  container.registerSingleton(FleetAdmissionPolicy);
   container.registerSingleton(ResolveFeatureValueHintsUseCase);
   container.registerSingleton(ObserveFleetForControlUseCase);
   container.registerSingleton(ApplyFleetControlDecisionUseCase);

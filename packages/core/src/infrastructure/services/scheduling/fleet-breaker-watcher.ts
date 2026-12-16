@@ -51,3 +51,25 @@ export function announceTripsRecordedElsewhere<Trip extends { trippedAt: Date | 
     if (!tick.recorded) await announce(trip);
   };
 }
+
+/**
+ * Run `next` after `first` in the same tick (spec 155: the fleet controller
+ * decides right after the breaker judged the fleet, never before it). An
+ * error in `next` is reported and stays out of the tick, so the breaker keeps
+ * its own error reporting; an error in `first` skips `next` — the controller
+ * does not act on a fleet whose breaker state is unknown.
+ */
+export function thenRunIsolated(
+  first: () => Promise<unknown>,
+  next: () => Promise<unknown>,
+  onNextError: (error: unknown) => void
+): () => Promise<void> {
+  return async () => {
+    await first();
+    try {
+      await next();
+    } catch (error) {
+      onNextError(error);
+    }
+  };
+}

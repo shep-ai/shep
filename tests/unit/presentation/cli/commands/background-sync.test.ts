@@ -78,6 +78,20 @@ vi.mock('@/infrastructure/services/scheduling/fleet-breaker-watcher.js', () => (
       const tick = await evaluate();
       if (tick.openTrip && !tick.recorded) await announce(tick.openTrip);
     },
+  thenRunIsolated:
+    (
+      first: () => Promise<unknown>,
+      next: () => Promise<unknown>,
+      onNextError: (error: unknown) => void
+    ) =>
+    async () => {
+      await first();
+      try {
+        await next();
+      } catch (error) {
+        onNextError(error);
+      }
+    },
   createFleetBreakerWatcher: vi.fn(
     (job: () => Promise<unknown>, onError: (error: unknown) => void) => {
       breaker.job = job;
@@ -255,6 +269,42 @@ describe('startBackgroundSync', () => {
     breaker.onError?.(new Error('boom'));
 
     expect(write).toHaveBeenCalledWith('[test] fleet breaker failed: Error: boom\n');
+    write.mockRestore();
+  });
+
+  it('runs the fleet controller right after the breaker in the same tick (spec 155)', async () => {
+    startBackgroundSync('test');
+    vi.mocked(container.resolve).mockClear();
+
+    await breaker.job?.();
+
+    const tokens = vi.mocked(container.resolve).mock.calls.map(([token]) => token);
+    expect(tokens.indexOf('EvaluateFleetBreakerUseCase')).toBeLessThan(
+      tokens.indexOf('RunFleetControllerUseCase')
+    );
+    expect(tokens).toContain('RunFleetControllerUseCase');
+  });
+
+  it('does not touch the controller while its flag is off (spec 155)', async () => {
+    flagState.off = new Set(['fleetController']);
+    startBackgroundSync('test');
+    vi.mocked(container.resolve).mockClear();
+
+    await breaker.job?.();
+
+    expect(container.resolve).not.toHaveBeenCalledWith('RunFleetControllerUseCase');
+  });
+
+  it('reports a failing controller with its own label and keeps the tick alive (spec 155)', async () => {
+    const write = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+    resolved.execute
+      .mockResolvedValueOnce({ recorded: false })
+      .mockRejectedValueOnce(new Error('model down'));
+    startBackgroundSync('test');
+
+    await expect(breaker.job?.()).resolves.toBeUndefined();
+
+    expect(write).toHaveBeenCalledWith('[test] fleet controller failed: Error: model down\n');
     write.mockRestore();
   });
 });

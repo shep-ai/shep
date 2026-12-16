@@ -24,6 +24,7 @@ import { createMockSettingsRepository } from '../../../../../helpers/settings-re
 import { InMemoryFleetControl } from '../../../../../helpers/fleet-control-repository.fake.js';
 import type { IStructuredAgentCaller } from '@/application/ports/output/agents/structured-agent-caller.interface.js';
 import type { RetryFailedFleetFeaturesUseCase } from '@/application/use-cases/fleet/retry-failed-fleet-features.use-case.js';
+import type { AdmitQueuedFeaturesUseCase } from '@/application/use-cases/features/capacity/admit-queued-features.use-case.js';
 
 const NOW = new Date('2026-12-16T12:00:00Z');
 
@@ -105,15 +106,19 @@ function setup(options: { flag?: boolean; mode?: FleetControllerMode; answer?: u
   } as unknown as RetryFailedFleetFeaturesUseCase;
   const apply = new ApplyFleetControlDecisionUseCase(control, retry);
   const telemetry = { record: vi.fn() };
+  const admit = {
+    execute: vi.fn(async () => ({ admittedFeatureIds: [] })),
+  } as unknown as AdmitQueuedFeaturesUseCase;
   const useCase = new RunFleetControllerUseCase(
     settings,
     control,
     observe,
     agent,
     apply,
-    telemetry
+    telemetry,
+    admit
   );
-  return { useCase, settings, control, observe, agent, retry, telemetry, seen };
+  return { useCase, settings, control, observe, agent, retry, telemetry, seen, admit };
 }
 
 describe('RunFleetControllerUseCase', () => {
@@ -240,6 +245,27 @@ describe('RunFleetControllerUseCase', () => {
     ).toEqual(['run-1']);
     expect(control.holds.size).toBe(1);
     expect(retry.execute).toHaveBeenCalledWith({ featureIds: ['f1'] });
+  });
+
+  it('drains the queue once after enforcing, so a new plan or hold takes effect now', async () => {
+    const { useCase, admit } = setup();
+    await useCase.execute(NOW);
+    expect(admit.execute).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not drain after proposals or refusals', async () => {
+    const advisory = setup({ mode: FleetControllerMode.Advisory });
+    await advisory.useCase.execute(NOW);
+    expect(advisory.admit.execute).not.toHaveBeenCalled();
+    const rejected = setup({ answer: { rationale: 'r', admissionOrder: ['zzz'] } });
+    await rejected.useCase.execute(NOW);
+    expect(rejected.admit.execute).not.toHaveBeenCalled();
+  });
+
+  it('still reports Applied when the follow-up drain fails', async () => {
+    const { useCase, admit } = setup();
+    vi.mocked(admit.execute).mockRejectedValue(new Error('spawn failed'));
+    expect((await useCase.execute(NOW)).outcome).toBe(FleetControllerTickOutcome.Applied);
   });
 
   it('records a model answer that changes nothing as NoAction', async () => {

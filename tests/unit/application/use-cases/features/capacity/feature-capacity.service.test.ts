@@ -260,4 +260,37 @@ describe('FeatureCapacityService', () => {
       expect(await service(settingsWithLimit(1)).getQueuePosition('other')).toBeUndefined();
     });
   });
+
+  describe('fleet controller order (spec 155)', () => {
+    const first = { id: 'first', queuedAt: new Date('2026-03-01T10:00:00Z') };
+    const second = { id: 'second', queuedAt: new Date('2026-03-01T11:00:00Z') };
+    const third = { id: 'third', queuedAt: new Date('2026-03-01T12:00:00Z') };
+    // The controller puts third first and holds first.
+    const ordering = {
+      order: vi.fn(async () => ({ order: [third, second], held: [first] })),
+    };
+    const ordered = () =>
+      new FeatureCapacityService(
+        featureRepo as never,
+        settingsWithLimit(1) as never,
+        ordering as never
+      );
+
+    beforeEach(() => {
+      featureRepo.listQueued.mockResolvedValue([first, second, third]);
+    });
+
+    it('numbers the queue in the order the drain will admit, held features last and marked', async () => {
+      expect((await ordered().snapshot()).queue).toEqual([
+        { featureId: 'third', position: 1, queuedAt: third.queuedAt },
+        { featureId: 'second', position: 2, queuedAt: second.queuedAt },
+        { featureId: 'first', position: 3, queuedAt: first.queuedAt, held: true },
+      ]);
+    });
+
+    it('reports the same position through getQueuePosition', async () => {
+      expect(await ordered().getQueuePosition('third')).toBe(1);
+      expect(await ordered().getQueuePosition('first')).toBe(3);
+    });
+  });
 });
