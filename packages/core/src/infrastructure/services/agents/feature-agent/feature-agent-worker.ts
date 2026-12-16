@@ -56,6 +56,7 @@ import {
 import { setPhaseTimingContext, recordLifecycleEvent } from './phase-timing-context.js';
 import { setPreAuthorizedGateRecorder } from './approval-audit-context.js';
 import { RecordAutomaticApprovalUseCase } from '@/application/use-cases/approval-audit/record-automatic-approval.use-case.js';
+import { HasOpenAuditHoldUseCase } from '@/application/use-cases/approval-audit/has-open-audit-hold.use-case.js';
 import { createRunFinishedRecorder, type RunFinishedRecorder } from './worker-telemetry.js';
 import { setTelemetryProcessKind } from '../../telemetry/node-telemetry-runtime.js';
 import type { ITelemetry } from '../../../../application/ports/output/services/telemetry.interface.js';
@@ -450,6 +451,8 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
       telemetry: container.resolve<ITelemetry>('ITelemetry'),
       checkDocsGate: (repositoryPath: string, changedFiles: readonly string[]) =>
         container.resolve(CheckDocsGateUseCase).execute(repositoryPath, changedFiles),
+      checkAuditHold: (featureId: string) =>
+        container.resolve(HasOpenAuditHoldUseCase).execute(featureId),
     },
     extractMemoryDeps: {
       recordProjectMemory: container.resolve(RecordProjectMemoryUseCase),

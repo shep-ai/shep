@@ -19,6 +19,7 @@ import { ApprovalAuditDecisionSettler } from '../../../application/use-cases/app
 import { ProposeGuardrailTighteningUseCase } from '../../../application/use-cases/approval-audit/propose-guardrail-tightening.use-case.js';
 import { ResolveApprovalAuditUseCase } from '../../../application/use-cases/approval-audit/resolve-approval-audit.use-case.js';
 import { RunApprovalAuditUseCase } from '../../../application/use-cases/approval-audit/run-approval-audit.use-case.js';
+import { HasOpenAuditHoldUseCase } from '../../../application/use-cases/approval-audit/has-open-audit-hold.use-case.js';
 
 export function registerApprovalAudit(container: DependencyContainer): void {
   container.register<IApprovalAuditRepository>('IApprovalAuditRepository', {
@@ -33,6 +34,7 @@ export function registerApprovalAudit(container: DependencyContainer): void {
   container.registerSingleton(ProposeGuardrailTighteningUseCase);
   container.registerSingleton(ResolveApprovalAuditUseCase);
   container.registerSingleton(RunApprovalAuditUseCase);
+  container.registerSingleton(HasOpenAuditHoldUseCase);
 
   container.register('ResolveApprovalAuditUseCase', {
     useFactory: (c) => c.resolve(ResolveApprovalAuditUseCase),

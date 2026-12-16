@@ -562,6 +562,37 @@ describe('createMergeNode (agent-driven)', () => {
       expect(result.messages?.join('\n') ?? '').toContain('docs/, README.md');
     });
 
+    it('opens the merge gate while an audit disagreement holds the feature (spec 154)', async () => {
+      const checkAuditHold = vi.fn().mockResolvedValue(true);
+      const node = createMergeNode({ ...deps, checkAuditHold });
+      await node(
+        baseState({
+          openPr: true,
+          prUrl: 'https://github.com/test/repo/pull/42',
+          prNumber: 42,
+          approvalGates: { allowPrd: false, allowPlan: false, allowMerge: true },
+        })
+      );
+      expect(checkAuditHold).toHaveBeenCalled();
+      expect(mockInterrupt).toHaveBeenCalledWith(expect.objectContaining({ node: 'merge' }));
+      expect(deps.gitPrService.mergePr).not.toHaveBeenCalled();
+      expect(mockRecordPreAuthorizedGate).not.toHaveBeenCalled();
+    });
+
+    it('auto-merges as before without an audit hold (spec 154)', async () => {
+      const node = createMergeNode({ ...deps, checkAuditHold: vi.fn().mockResolvedValue(false) });
+      await node(
+        baseState({
+          openPr: true,
+          prUrl: 'https://github.com/test/repo/pull/42',
+          prNumber: 42,
+          approvalGates: { allowPrd: false, allowPlan: false, allowMerge: true },
+        })
+      );
+      expect(mockInterrupt).not.toHaveBeenCalled();
+      expect(deps.gitPrService.mergePr).toHaveBeenCalledWith('/tmp/worktree', 42, 'squash');
+    });
+
     it('merges a docs-first change that touched documentation as before (spec 131)', async () => {
       deps.gitPrService.getFileDiffs = vi.fn().mockResolvedValue([{ path: 'docs/a.md' }]);
       const checkDocsGate = vi.fn().mockResolvedValue({
