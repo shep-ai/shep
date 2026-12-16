@@ -85,6 +85,7 @@ const defaultFlags = {
   agentCoordination: false,
   selfLearning: false,
   approvalAudit: false,
+  fleetController: false,
 };
 
 function renderShell() {

@@ -312,6 +312,8 @@
       "selfLearningDescription": "Shep apprend de chaque exécution d’une fonctionnalité et propose de meilleures instructions, compétences et scripts pour ses agents. Vous approuvez chaque changement",
       "approvalAudit": "Audit des approbations",
       "approvalAuditDescription": "Faire revérifier par un auditeur indépendant un échantillon des approbations faites sans personne, et bloquer la fusion en cas de désaccord",
+      "fleetController": "Contrôleur de flotte",
+      "fleetControllerDescription": "Laissez un agent ordonner les fonctionnalités en file, suspendre un moment un type d'agent ou un dépôt en échec et relancer les exécutions plantées, dans des limites strictes. Vous pouvez annuler chaque décision",
       "groupPlatform": "Plateforme",
       "groupSoftwareFactory": "Usine logicielle",
       "groupExperimental": "Expérimental",

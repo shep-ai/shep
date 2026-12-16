@@ -356,6 +356,8 @@ describe('createDefaultSettings', () => {
         selfLearning: false,
         // Independent approval audit is opt-in (spec 154).
         approvalAudit: false,
+        // The autonomous fleet controller is opt-in (spec 155).
+        fleetController: false,
       });
     });
 

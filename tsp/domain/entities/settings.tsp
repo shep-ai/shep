@@ -829,6 +829,9 @@ model FeatureFlags {
 
   @doc("Independent audit of approvals made without a person; off by default (spec 154)")
   approvalAudit: boolean = false;
+
+  @doc("Agent-owned fleet controller — orders admission, holds a failing scope, retries crashes; off by default (spec 155)")
+  fleetController: boolean = false;
 }
 
 /**

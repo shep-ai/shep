@@ -312,6 +312,8 @@
       "selfLearningDescription": "Shep lernt aus jedem Feature-Lauf und schlägt bessere Anweisungen, Skills und Skripte für seine Agenten vor. Du bestätigst jede Änderung",
       "approvalAudit": "Freigabe-Audit",
       "approvalAuditDescription": "Eine Stichprobe von Freigaben ohne Person von einem unabhängigen Prüfer nachprüfen lassen und den Merge anhalten, wenn er widerspricht",
+      "fleetController": "Flottensteuerung",
+      "fleetControllerDescription": "Ein Agent ordnet wartende Features, hält einen fehlschlagenden Agententyp oder ein Repository eine Zeit lang zurück und startet abgestürzte Läufe neu, innerhalb fester Grenzen. Du kannst jede Entscheidung aufheben",
       "groupPlatform": "Plattform",
       "groupSoftwareFactory": "Software-Fabrik",
       "groupExperimental": "Experimentell",

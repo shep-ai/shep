@@ -170,6 +170,7 @@ const flagsWithCollaboration: FeatureFlagsState = {
   agentCoordination: false,
   selfLearning: false,
   approvalAudit: false,
+  fleetController: false,
 };
 
 const repoNode = {

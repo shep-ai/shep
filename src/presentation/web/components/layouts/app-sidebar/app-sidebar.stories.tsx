@@ -37,6 +37,7 @@ const defaultFeatureFlags = {
   agentCoordination: false,
   selfLearning: false,
   approvalAudit: false,
+  fleetController: false,
 };
 
 const meta: Meta<typeof AppSidebar> = {

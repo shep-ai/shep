@@ -1,0 +1,7 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetControllerMode.yaml
+type: string
+enum:
+  - advisory
+  - autonomous
+description: How much the fleet controller may do once its flag is on

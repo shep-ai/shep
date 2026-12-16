@@ -98,6 +98,7 @@ describe('updateSettings', () => {
         agentCoordination: false,
         selfLearning: false,
         approvalAudit: false,
+        fleetController: false,
       },
     };
     updateSettings(updated);

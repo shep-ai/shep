@@ -893,6 +893,10 @@ export type FeatureFlags = {
    * Independent audit of approvals made without a person; off by default (spec 154)
    */
   approvalAudit: boolean;
+  /**
+   * Agent-owned fleet controller — orders admission, holds a failing scope, retries crashes; off by default (spec 155)
+   */
+  fleetController: boolean;
 };
 export type float = any;
 export type float64 = float;
@@ -8536,6 +8540,191 @@ export type WorkItemInvestigation = BaseEntity & {
    */
   featureId?: string;
 };
+export enum FleetControllerMode {
+  Advisory = 'advisory',
+  Autonomous = 'autonomous',
+}
+
+/**
+ * The fleet controller's mode and hard bounds (one row)
+ */
+export type FleetControllerPolicy = BaseEntity & {
+  /**
+   * How much the controller may do
+   */
+  mode: FleetControllerMode;
+  /**
+   * Minimum minutes between model decisions (1-60)
+   */
+  minDecisionIntervalMinutes: number;
+  /**
+   * Furthest a feature may be placed behind its arrival position (0-10)
+   */
+  maxPositionShift: number;
+  /**
+   * Minutes after which a queued feature is admitted first, in arrival order (10-1440)
+   */
+  maxQueueWaitMinutes: number;
+  /**
+   * Failures of one scope in the breaker window before a hold is a candidate
+   */
+  holdMinFailures: number;
+  /**
+   * Finished runs of one scope in the breaker window before its failure rate counts
+   */
+  holdMinSample: number;
+  /**
+   * Failure rate percent of one scope before a hold is a candidate
+   */
+  holdFailureRatePercent: number;
+  /**
+   * Cap on any hold's duration in minutes (5-240)
+   */
+  holdMaxMinutes: number;
+  /**
+   * Retries one decision may make (0-10)
+   */
+  maxRetriesPerTick: number;
+  /**
+   * Controller retries per failed agent run (0-3)
+   */
+  maxAutoRetriesPerFeature: number;
+};
+export enum FleetControlDecisionKind {
+  AdmissionOrder = 'admission_order',
+  Hold = 'hold',
+  Retry = 'retry',
+  NoAction = 'no_action',
+}
+export enum FleetControlDecisionStatus {
+  Proposed = 'proposed',
+  Applied = 'applied',
+  Stale = 'stale',
+  Rejected = 'rejected',
+  Failed = 'failed',
+  Overridden = 'overridden',
+  Expired = 'expired',
+}
+export enum FleetHoldScope {
+  AgentType = 'agent_type',
+  Repository = 'repository',
+}
+
+/**
+ * One decision the fleet controller made, with its rationale
+ */
+export type FleetControlDecision = BaseEntity & {
+  /**
+   * What it changes
+   */
+  kind: FleetControlDecisionKind;
+  /**
+   * Groups the decisions of one controller tick
+   */
+  batchId: string;
+  /**
+   * Lifecycle state
+   */
+  status: FleetControlDecisionStatus;
+  /**
+   * Mode in force when it was decided
+   */
+  mode: FleetControllerMode;
+  /**
+   * The model's rationale, or the deterministic reason for NoAction, Rejected, Stale or Failed
+   */
+  rationale: string;
+  /**
+   * Fingerprint of the fleet evidence the decision was made against
+   */
+  evidenceFingerprint: string;
+  /**
+   * Queued feature ids in the chosen admission order (AdmissionOrder)
+   */
+  admissionOrder?: string[];
+  /**
+   * Hold written by this decision (Hold)
+   */
+  holdId?: string;
+  /**
+   * Scope a Hold decision parks
+   */
+  holdScope?: FleetHoldScope;
+  /**
+   * Agent type a Hold decision parks, when its scope is AgentType
+   */
+  holdAgentType?: AgentType;
+  /**
+   * Repository a Hold decision parks, when its scope is Repository
+   */
+  holdRepositoryPath?: string;
+  /**
+   * Minutes a Hold decision asked for (capped by holdMaxMinutes)
+   */
+  holdMinutes?: number;
+  /**
+   * Crashed features chosen for retry (Retry)
+   */
+  retryFeatureIds?: string[];
+  /**
+   * Agent runs those retries restart, one per feature, in the same order
+   */
+  retryAgentRunIds?: string[];
+  /**
+   * JSON summary of what a retry restarted, skipped and why the batch was blocked
+   */
+  retryResult?: string;
+  /**
+   * Validator reason or error class name
+   */
+  failureReason?: string;
+  /**
+   * When it was enforced
+   */
+  appliedAt?: any;
+  /**
+   * When an AdmissionOrder plan stops applying
+   */
+  expiresAt?: any;
+  /**
+   * When a person overrode it
+   */
+  overriddenAt?: any;
+};
+
+/**
+ * A time-capped hold the fleet controller placed on one agent type or repository
+ */
+export type FleetAdmissionHold = BaseEntity & {
+  /**
+   * What the hold parks
+   */
+  scope: FleetHoldScope;
+  /**
+   * Set when scope is AgentType
+   */
+  agentType?: AgentType;
+  /**
+   * Set when scope is Repository
+   */
+  repositoryPath?: string;
+  /**
+   * Rationale shown to the user
+   */
+  reason: string;
+  /**
+   * Decision that placed it
+   */
+  decisionId: string;
+  /**
+   * Hard end, at most holdMaxMinutes after createdAt
+   */
+  expiresAt: any;
+  /**
+   * When a person lifted it
+   */
+  liftedAt?: any;
+};
 
 /**
  * Single installation suggestion for a tool
@@ -10328,6 +10517,7 @@ export enum TelemetryEvent {
   HarnessRefinementFinished = 'harness.refinement.finished',
   FleetBreakerTripped = 'fleet.breaker.tripped',
   ApprovalAuditCompleted = 'approval.audit.completed',
+  FleetControllerDecided = 'fleet.controller.decided',
 }
 export enum TelemetryDisabledReason {
   Ci = 'ci',

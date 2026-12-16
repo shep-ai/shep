@@ -1,0 +1,9 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetControlDecisionKind.yaml
+type: string
+enum:
+  - admission_order
+  - hold
+  - retry
+  - no_action
+description: What one fleet control decision changes

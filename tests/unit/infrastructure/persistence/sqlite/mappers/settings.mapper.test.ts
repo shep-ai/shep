@@ -1628,6 +1628,25 @@ describe('Settings Mapper', () => {
     });
   });
 
+  describe('autonomous fleet controller (spec 155)', () => {
+    it('maps fleetController to feature_flag_fleet_controller both ways', () => {
+      const base = createDefaultSettings().featureFlags!;
+      for (const value of [true, false]) {
+        const row = toDatabase(
+          createTestSettings({ featureFlags: { ...base, fleetController: value } })
+        );
+        expect(row.feature_flag_fleet_controller).toBe(value ? 1 : 0);
+        expect(fromDatabase(row).featureFlags?.fleetController).toBe(value);
+      }
+    });
+
+    it('reads a database row from before migration 181 as off', () => {
+      const row = toDatabase(createTestSettings());
+      delete row.feature_flag_fleet_controller;
+      expect(fromDatabase(row).featureFlags?.fleetController).toBe(false);
+    });
+  });
+
   describe('independent approval audit (spec 154)', () => {
     it('maps approvalAudit to feature_flag_approval_audit both ways', () => {
       const base = createDefaultSettings().featureFlags!;

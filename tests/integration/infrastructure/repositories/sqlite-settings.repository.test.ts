@@ -653,6 +653,27 @@ describe('SQLiteSettingsRepository', () => {
       expect(reloaded?.approvalAudit).toEqual(approvalAudit);
     });
 
+    it('round-trips the fleet controller flag, off by default (spec 155)', async () => {
+      const settings = createTestSettings();
+      settings.featureFlags = createDefaultSettings().featureFlags!;
+
+      await repository.initialize(settings);
+      const loaded = await repository.load();
+      expect(loaded?.featureFlags?.fleetController).toBe(false);
+
+      await repository.update({
+        ...loaded!,
+        featureFlags: { ...loaded!.featureFlags!, fleetController: true },
+      });
+      expect((await repository.load())?.featureFlags?.fleetController).toBe(true);
+
+      await repository.update({
+        ...loaded!,
+        featureFlags: { ...loaded!.featureFlags!, fleetController: false },
+      });
+      expect((await repository.load())?.featureFlags?.fleetController).toBe(false);
+    });
+
     it('clears the auditor agent and model through a save (spec 154)', async () => {
       await repository.initialize(createTestSettings());
       const loaded = await repository.load();
@@ -731,6 +752,7 @@ describe('SQLiteSettingsRepository', () => {
         agentCoordination: false,
         selfLearning: false,
         approvalAudit: false,
+        fleetController: false,
       };
 
       await repository.initialize(settings);
@@ -766,6 +788,7 @@ describe('SQLiteSettingsRepository', () => {
         agentCoordination: false,
         selfLearning: false,
         approvalAudit: false,
+        fleetController: false,
       });
     });
 
@@ -807,6 +830,7 @@ describe('SQLiteSettingsRepository', () => {
         agentCoordination: false,
         selfLearning: false,
         approvalAudit: false,
+        fleetController: false,
       });
     });
 
@@ -844,6 +868,7 @@ describe('SQLiteSettingsRepository', () => {
         agentCoordination: false,
         selfLearning: false,
         approvalAudit: false,
+        fleetController: false,
       };
       settings.updatedAt = new Date('2025-01-02T00:00:00Z');
       await repository.update(settings);
@@ -879,6 +904,7 @@ describe('SQLiteSettingsRepository', () => {
         agentCoordination: false,
         selfLearning: false,
         approvalAudit: false,
+        fleetController: false,
       });
     });
 
@@ -914,6 +940,7 @@ describe('SQLiteSettingsRepository', () => {
         agentCoordination: false,
         selfLearning: false,
         approvalAudit: false,
+        fleetController: false,
       };
 
       await repository.initialize(settings);
@@ -1299,6 +1326,7 @@ describe('SQLiteSettingsRepository', () => {
         agentCoordination: false,
         selfLearning: false,
         approvalAudit: false,
+        fleetController: false,
       };
       await repository.initialize(settings);
 

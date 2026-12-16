@@ -266,6 +266,8 @@ export function createDefaultSettings(): Settings {
     agentCoordination: false,
     selfLearning: false,
     approvalAudit: false,
+    // The autonomous fleet controller is opt-in (spec 155).
+    fleetController: false,
   };
 
   const whatsapp: WhatsAppConfig = {

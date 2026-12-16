@@ -118,6 +118,10 @@ properties:
     type: boolean
     default: false
     description: Independent audit of approvals made without a person; off by default (spec 154)
+  fleetController:
+    type: boolean
+    default: false
+    description: Agent-owned fleet controller — orders admission, holds a failing scope, retries crashes; off by default (spec 155)
 required:
   - envDeploy
   - debug
@@ -148,4 +152,5 @@ required:
   - agentCoordination
   - selfLearning
   - approvalAudit
+  - fleetController
 description: Feature flag toggles for runtime feature control

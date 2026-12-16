@@ -67,6 +67,9 @@ enum TelemetryEvent {
 
   @doc("An independent audit of an automatic approval finished (mechanism, gate, verdict, independence, duration bucket)")
   ApprovalAuditCompleted: "approval.audit.completed",
+
+  @doc("The fleet controller finished a tick (kind, status, mode and counts only)")
+  FleetControllerDecided: "fleet.controller.decided",
 }
 
 /**

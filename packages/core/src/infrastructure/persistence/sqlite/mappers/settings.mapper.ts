@@ -228,6 +228,8 @@ export interface SettingsRow
   feature_flag_self_learning?: number;
   // Independent approval audit flag (spec 154, migration 179)
   feature_flag_approval_audit?: number;
+  // Autonomous fleet controller flag (spec 155, migration 181)
+  feature_flag_fleet_controller?: number;
   // Interactive agent config (added in migration 046)
   interactive_agent_enabled: number;
   interactive_agent_auto_timeout_minutes: number;
@@ -478,6 +480,7 @@ export function toDatabase(settings: Settings): SettingsRow {
     feature_flag_agent_coordination: settings.featureFlags?.agentCoordination ? 1 : 0,
     feature_flag_self_learning: settings.featureFlags?.selfLearning ? 1 : 0,
     feature_flag_approval_audit: settings.featureFlags?.approvalAudit ? 1 : 0,
+    feature_flag_fleet_controller: settings.featureFlags?.fleetController ? 1 : 0,
 
     // InteractiveAgentConfig (boolean → 0/1, integer fields; defaults applied here)
     interactive_agent_enabled: (settings.interactiveAgent?.enabled ?? true) ? 1 : 0,
@@ -1039,6 +1042,7 @@ export function fromDatabase(row: SettingsRow): Settings {
       agentCoordination: row.feature_flag_agent_coordination === 1,
       selfLearning: row.feature_flag_self_learning === 1,
       approvalAudit: row.feature_flag_approval_audit === 1,
+      fleetController: row.feature_flag_fleet_controller === 1,
     },
 
     // InteractiveAgentConfig (INTEGER 0/1 → boolean, integer → number)

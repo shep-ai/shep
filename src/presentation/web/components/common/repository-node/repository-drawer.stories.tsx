@@ -120,6 +120,7 @@ function WithGitOpsTemplate({ data }: { data: RepositoryNodeData }) {
     agentCoordination: false,
     selfLearning: false,
     approvalAudit: false,
+    fleetController: false,
   };
 
   return (

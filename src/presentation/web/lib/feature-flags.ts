@@ -42,6 +42,7 @@ export interface FeatureFlagsState {
   agentCoordination: boolean;
   selfLearning: boolean;
   approvalAudit: boolean;
+  fleetController: boolean;
 }
 
 export function getFeatureFlags(): FeatureFlagsState {
@@ -79,6 +80,7 @@ export function getFeatureFlags(): FeatureFlagsState {
           agentCoordination: flags.agentCoordination ?? false,
           selfLearning: flags.selfLearning ?? false,
           approvalAudit: flags.approvalAudit ?? false,
+          fleetController: flags.fleetController ?? false,
         };
       }
     }
@@ -131,6 +133,7 @@ export function getFeatureFlags(): FeatureFlagsState {
     agentCoordination: false,
     selfLearning: false,
     approvalAudit: false,
+    fleetController: false,
   };
 }
 

@@ -312,6 +312,8 @@
       "selfLearningDescription": "Let Shep learn from each feature run and propose better instructions, skills and scripts for its agents. You approve every change",
       "approvalAudit": "Approval audit",
       "approvalAuditDescription": "Re-check a sample of approvals made without a person with an independent auditor, and hold the merge when it disagrees",
+      "fleetController": "Fleet controller",
+      "fleetControllerDescription": "Let an agent order queued features, hold a failing agent type or repository for a while, and retry crashed runs, within hard limits. You can override every decision",
       "groupPlatform": "Platform",
       "groupSoftwareFactory": "Software factory",
       "groupExperimental": "Experimental",

@@ -33,6 +33,7 @@ const defaultFlags: FeatureFlagsState = {
   agentCoordination: false,
   selfLearning: false,
   approvalAudit: false,
+  fleetController: false,
 };
 
 const FeatureFlagsContext = createContext<FeatureFlagsState>(defaultFlags);

@@ -19,6 +19,9 @@ import type {
   DecisionKind,
   DecisionSurface,
   FleetBreakerTrigger,
+  FleetControlDecisionKind,
+  FleetControlDecisionStatus,
+  FleetControllerMode,
   GuardrailGateType,
   HarnessComponentKind,
   HarnessOrigin,
@@ -144,5 +147,13 @@ export interface TelemetryEventPropertyMap {
     severity?: ApprovalAuditSeverity;
     independence: AuditorIndependence;
     duration: DurationBucket;
+  };
+  [TelemetryEvent.FleetControllerDecided]: {
+    kind: FleetControlDecisionKind;
+    status: FleetControlDecisionStatus;
+    mode: FleetControllerMode;
+    queued: number;
+    holds: number;
+    retries: number;
   };
 }
