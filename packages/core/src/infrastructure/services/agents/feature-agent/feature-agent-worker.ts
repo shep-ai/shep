@@ -86,6 +86,7 @@ import { learnFromRun } from './learn-from-run.js';
 import { createExploreDeps } from './explore/explore-deps.js';
 import { ReflectOnFeatureRunUseCase } from '@/application/use-cases/harness-learning/reflect-on-feature-run.use-case.js';
 import { RecordVersionOutcomeUseCase } from '@/application/use-cases/harness-learning/record-version-outcome.use-case.js';
+import { CheckHarnessRegressionUseCase } from '@/application/use-cases/harness-learning/check-harness-regression.use-case.js';
 
 export interface WorkerArgs {
   featureId: string;
@@ -813,6 +814,7 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
         {
           reflect: container.resolve(ReflectOnFeatureRunUseCase),
           recordOutcome: container.resolve(RecordVersionOutcomeUseCase),
+          checkRegression: container.resolve(CheckHarnessRegressionUseCase),
           log,
         },
         {
