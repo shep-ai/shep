@@ -7,6 +7,7 @@ import { OfferHarnessCandidateUseCase } from '@/application/use-cases/harness-le
 import { ResolveHarnessDecisionUseCase } from '@/application/use-cases/harness-learning/resolve-harness-decision.use-case.js';
 import {
   InMemoryLearnedHarnessRepository,
+  fakeHarnessSettler,
   fakeSettingsRepository,
 } from '../../../../helpers/harness-learning.fakes.js';
 import { createTelemetryDouble } from '../../../../helpers/telemetry.helper.js';
@@ -58,7 +59,7 @@ function setup(policy = HarnessAdoptionPolicy.Manual) {
   const recordMemory = {
     execute: vi.fn(async (i: { entries: unknown[] }) => ({ recorded: i.entries.length })),
   };
-  const settler = { settle: vi.fn(async () => undefined) };
+  const settler = fakeHarnessSettler();
   const telemetry = createTelemetryDouble();
   const adopt = new AdoptHarnessVersionUseCase(
     repo,
@@ -217,7 +218,11 @@ describe('RollbackHarnessVersionUseCase', () => {
     await repo.createVersion(
       version({ id: 'c', parentVersionId: 'p', status: LearnedHarnessStatus.Adopted })
     );
-    const result = await new RollbackHarnessVersionUseCase(repo, createTelemetryDouble()).execute({
+    const result = await new RollbackHarnessVersionUseCase(
+      repo,
+      fakeHarnessSettler() as never,
+      createTelemetryDouble()
+    ).execute({
       repositoryPath: '/repos/app',
     });
     expect(result).toEqual({ rolledBack: true, restoredVersionId: 'p' });
@@ -227,7 +232,11 @@ describe('RollbackHarnessVersionUseCase', () => {
 
   it('refuses when nothing is adopted (the base harness)', async () => {
     const { repo } = setup();
-    const result = await new RollbackHarnessVersionUseCase(repo, createTelemetryDouble()).execute({
+    const result = await new RollbackHarnessVersionUseCase(
+      repo,
+      fakeHarnessSettler() as never,
+      createTelemetryDouble()
+    ).execute({
       repositoryPath: '/repos/app',
     });
     expect(result.rolledBack).toBe(false);
@@ -238,7 +247,11 @@ describe('RollbackHarnessVersionUseCase', () => {
     const { repo } = setup();
     await repo.createVersion(version({ status: LearnedHarnessStatus.Adopted }));
     expect(
-      await new RollbackHarnessVersionUseCase(repo, createTelemetryDouble()).execute({
+      await new RollbackHarnessVersionUseCase(
+        repo,
+        fakeHarnessSettler() as never,
+        createTelemetryDouble()
+      ).execute({
         repositoryPath: '/repos/app',
       })
     ).toEqual({ rolledBack: true });
@@ -311,7 +324,11 @@ describe('self-learning telemetry (content-free)', () => {
     });
 
     const rollbackTelemetry = createTelemetryDouble();
-    await new RollbackHarnessVersionUseCase(repo, rollbackTelemetry).execute({
+    await new RollbackHarnessVersionUseCase(
+      repo,
+      fakeHarnessSettler() as never,
+      rollbackTelemetry
+    ).execute({
       repositoryPath: '/repos/app',
     });
     expect(props(rollbackTelemetry, TelemetryEvent.HarnessVersionRolledBack)).toEqual({

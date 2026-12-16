@@ -37,6 +37,7 @@ import { HarnessDecisionSettler } from '../../../application/use-cases/harness-l
 import { RefineHarnessUseCase } from '../../../application/use-cases/harness-learning/refine-harness.use-case.js';
 import { SelectProbeOutputUseCase } from '../../../application/use-cases/harness-learning/select-probe-output.use-case.js';
 import { ResolveExplorePlanUseCase } from '../../../application/use-cases/harness-learning/resolve-explore-plan.use-case.js';
+import { CheckHarnessRegressionUseCase } from '../../../application/use-cases/harness-learning/check-harness-regression.use-case.js';
 import type { IProbeWorktreeService } from '../../../application/ports/output/services/probe-worktree.interface.js';
 import { GitProbeWorktreeService } from '../../services/harness-learning/git-probe-worktree.service.js';
 
@@ -81,6 +82,7 @@ export function registerHarnessLearning(container: DependencyContainer): void {
     ResolveExplorePlanUseCase,
     ImportHarnessVersionUseCase,
     ReflectOnFeatureUseCase,
+    CheckHarnessRegressionUseCase,
   } as const;
   for (const [token, useCase] of Object.entries(useCases)) {
     registerUseCase(container, token, useCase as constructor<unknown>);

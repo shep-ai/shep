@@ -10157,6 +10157,16 @@ export enum HarnessImproverStage {
   Select = 'select',
   Experience = 'experience',
 }
+export enum HarnessRegressionCheckOutcome {
+  Disabled = 'disabled',
+  NotAdopted = 'not-adopted',
+  NotRegressed = 'not-regressed',
+  Kept = 'kept',
+  RolledBack = 'rolled-back',
+  Asked = 'asked',
+  AlreadyAsked = 'already-asked',
+  Failed = 'failed',
+}
 export enum FeatureState {
   Running = 'running',
   ActionRequired = 'action-required',

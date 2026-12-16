@@ -217,7 +217,11 @@ describe('Self-learning loop (end to end)', () => {
     expect(second.calls[0].systemPrompt).toContain('`shep-learned-migrations`');
 
     // 4. Rollback: the run after that gets neither the skill nor the section.
-    const rolledBack = await new RollbackHarnessVersionUseCase(harnesses, telemetry).execute({
+    const rolledBack = await new RollbackHarnessVersionUseCase(
+      harnesses,
+      { settleRegression: async () => undefined } as never,
+      telemetry
+    ).execute({
       repositoryPath: REPO,
     });
     expect(rolledBack.rolledBack).toBe(true);

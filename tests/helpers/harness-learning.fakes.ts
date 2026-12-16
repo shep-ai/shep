@@ -298,3 +298,12 @@ export class ScriptedImprover implements IHarnessImprover {
     return { text: out?.text ?? '<notes>KEEP_BASE</notes>', costUsd: out?.costUsd ?? 0.1 };
   }
 }
+
+/** A HarnessDecisionSettler that records calls; nothing is pending unless a test says so. */
+export function fakeHarnessSettler(options: { pendingRegression?: boolean } = {}) {
+  return {
+    settle: vi.fn(async () => undefined),
+    settleRegression: vi.fn(async () => undefined),
+    hasPendingRegression: vi.fn(async () => options.pendingRegression ?? false),
+  };
+}
