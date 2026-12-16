@@ -20,6 +20,8 @@ import { ProposeGuardrailTighteningUseCase } from '../../../application/use-case
 import { ResolveApprovalAuditUseCase } from '../../../application/use-cases/approval-audit/resolve-approval-audit.use-case.js';
 import { RunApprovalAuditUseCase } from '../../../application/use-cases/approval-audit/run-approval-audit.use-case.js';
 import { HasOpenAuditHoldUseCase } from '../../../application/use-cases/approval-audit/has-open-audit-hold.use-case.js';
+import { GetApprovalAuditSummaryUseCase } from '../../../application/use-cases/approval-audit/get-approval-audit-summary.use-case.js';
+import { ListApprovalAuditsUseCase } from '../../../application/use-cases/approval-audit/list-approval-audits.use-case.js';
 
 export function registerApprovalAudit(container: DependencyContainer): void {
   container.register<IApprovalAuditRepository>('IApprovalAuditRepository', {
@@ -35,6 +37,15 @@ export function registerApprovalAudit(container: DependencyContainer): void {
   container.registerSingleton(ResolveApprovalAuditUseCase);
   container.registerSingleton(RunApprovalAuditUseCase);
   container.registerSingleton(HasOpenAuditHoldUseCase);
+  container.registerSingleton(GetApprovalAuditSummaryUseCase);
+  container.registerSingleton(ListApprovalAuditsUseCase);
+
+  container.register('GetApprovalAuditSummaryUseCase', {
+    useFactory: (c) => c.resolve(GetApprovalAuditSummaryUseCase),
+  });
+  container.register('ListApprovalAuditsUseCase', {
+    useFactory: (c) => c.resolve(ListApprovalAuditsUseCase),
+  });
 
   container.register('ResolveApprovalAuditUseCase', {
     useFactory: (c) => c.resolve(ResolveApprovalAuditUseCase),

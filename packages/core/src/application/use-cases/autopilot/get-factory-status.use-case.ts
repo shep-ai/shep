@@ -25,6 +25,10 @@ import { ManageOutcomesUseCase } from '../outcomes/manage-outcomes.use-case.js';
 import type { OpportunityResult } from '../opportunities/opportunity-scope.js';
 import { ManageAutopilotUseCase } from './manage-autopilot.use-case.js';
 import { countSpaceFeatures, type SpaceFeatureCounts } from './space-features.js';
+import {
+  GetApprovalAuditSummaryUseCase,
+  type ApprovalAuditSummary,
+} from '../approval-audit/get-approval-audit-summary.use-case.js';
 
 export interface FactoryStatus {
   space: Pick<Space, 'id' | 'name' | 'slug'>;
@@ -38,6 +42,8 @@ export interface FactoryStatus {
   pendingOutcomes: number;
   customersToTell: number;
   autopilot: { policy: AutopilotPolicy; isDefault: boolean; lastRun?: AutopilotRun };
+  /** Independent audit of the space's automatic approvals; absent with the flag off (spec 154). */
+  approvalAudit?: ApprovalAuditSummary;
 }
 
 @injectable()
@@ -50,7 +56,9 @@ export class GetFactoryStatusUseCase {
     @inject(ManageAutopilotUseCase) private readonly autopilot: ManageAutopilotUseCase,
     @inject('IFeatureRepository') private readonly features: IFeatureRepository,
     @inject('IAgentRunRepository') private readonly agentRuns: IAgentRunRepository,
-    @inject(ResolveSpaceContextUseCase) private readonly spaceContext: ResolveSpaceContextUseCase
+    @inject(ResolveSpaceContextUseCase) private readonly spaceContext: ResolveSpaceContextUseCase,
+    @inject(GetApprovalAuditSummaryUseCase)
+    private readonly auditSummary?: GetApprovalAuditSummaryUseCase
   ) {}
 
   /** Space id or slug; the default space when omitted. */
@@ -58,11 +66,12 @@ export class GetFactoryStatusUseCase {
     const board = await this.board.execute(space);
     if (!board.ok) return board;
     const { space: found, ranked, line } = board.board;
-    const [incidents, outcomes, autopilot, features] = await Promise.all([
+    const [incidents, outcomes, autopilot, features, approvalAudit] = await Promise.all([
       this.incidents.list({ space: found.id, open: true }),
       this.outcomes.list(found.id),
       this.autopilot.get(found.id),
       countSpaceFeatures(this.features, this.agentRuns, this.spaceContext, found.id),
+      this.auditSummary?.execute({ spaceId: found.id }),
     ]);
     if (!outcomes.ok) return outcomes;
     if (!autopilot.ok) return autopilot;
@@ -99,6 +108,7 @@ export class GetFactoryStatusUseCase {
           isDefault: autopilot.isDefault,
           ...(lastRun ? { lastRun } : {}),
         },
+        ...(approvalAudit !== undefined && { approvalAudit }),
       },
     };
   }

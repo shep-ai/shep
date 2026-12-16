@@ -312,6 +312,8 @@ const CRITICAL_INFRA_TOKENS: readonly string[] = [
   'ISpecTextReader',
   'ResolveApprovalAuditUseCase',
   'RunApprovalAuditUseCase',
+  'GetApprovalAuditSummaryUseCase',
+  'ListApprovalAuditsUseCase',
   'IAutopilotPolicyRepository',
   'IAutopilotRunRepository',
   'IIncidentEventRepository',
