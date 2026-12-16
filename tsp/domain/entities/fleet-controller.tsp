@@ -74,6 +74,33 @@ enum FleetHoldScope {
   Repository: "repository",
 }
 
+@doc("How one fleet controller tick ended")
+enum FleetControllerTickOutcome {
+  @doc("The fleetController flag is off; nothing was read beyond settings")
+  Disabled: "disabled",
+
+  @doc("The last decision is younger than minDecisionIntervalMinutes")
+  Skipped: "skipped",
+
+  @doc("Nothing to decide, or the model chose to change nothing")
+  NoAction: "no_action",
+
+  @doc("The model call failed or timed out; nothing was enforced")
+  Failed: "failed",
+
+  @doc("The answer failed validation; nothing was enforced")
+  Rejected: "rejected",
+
+  @doc("The fleet changed before enforcement; nothing was enforced")
+  Stale: "stale",
+
+  @doc("Advisory mode recorded proposals for a person")
+  Proposed: "proposed",
+
+  @doc("Autonomous mode enforced the decisions")
+  Applied: "applied",
+}
+
 @doc("The fleet controller's mode and hard bounds (one row)")
 model FleetControllerPolicy extends BaseEntity {
   @doc("How much the controller may do")

@@ -1,0 +1,13 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetControllerTickOutcome.yaml
+type: string
+enum:
+  - disabled
+  - skipped
+  - no_action
+  - failed
+  - rejected
+  - stale
+  - proposed
+  - applied
+description: How one fleet controller tick ended

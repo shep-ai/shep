@@ -10700,6 +10700,16 @@ export enum IntakeRejection {
   Unauthorized = 'Unauthorized',
   Invalid = 'Invalid',
 }
+export enum FleetControllerTickOutcome {
+  Disabled = 'disabled',
+  Skipped = 'skipped',
+  NoAction = 'no_action',
+  Failed = 'failed',
+  Rejected = 'rejected',
+  Stale = 'stale',
+  Proposed = 'proposed',
+  Applied = 'applied',
+}
 export enum BedrockLifecycleAction {
   Init = 'init',
   Sync = 'sync',

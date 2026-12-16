@@ -310,13 +310,15 @@ const CRITICAL_INFRA_TOKENS: readonly string[] = [
   'IOutcomeRepository',
   // Independent approval audit (spec 154)
   'IApprovalAuditRepository',
-  // Autonomous fleet controller (spec 155)
-  'IFleetControlRepository',
   'ISpecTextReader',
   'ResolveApprovalAuditUseCase',
   'RunApprovalAuditUseCase',
   'GetApprovalAuditSummaryUseCase',
   'ListApprovalAuditsUseCase',
+  // Autonomous fleet controller (spec 155)
+  'IFleetControlRepository',
+  'ManageFleetControllerUseCase',
+  'RunFleetControllerUseCase',
   'IAutopilotPolicyRepository',
   'IAutopilotRunRepository',
   'IIncidentEventRepository',
