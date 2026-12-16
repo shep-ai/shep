@@ -28,6 +28,7 @@ export function createMockFleetRepository(
       .fn()
       .mockResolvedValue({ totalCompleted: 0, failedCount: 0, failureRatePercent: 0 }),
     getLatestFailure: vi.fn().mockResolvedValue(null),
+    getScopedFailureStats: vi.fn().mockResolvedValue([]),
     ...overrides,
   };
 }

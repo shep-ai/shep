@@ -20,6 +20,7 @@ import {
   AgentRunStatus,
   CiStatus,
   FleetTriageCategory,
+  FleetHoldScope,
   FleetTriagePriority,
   SdlcLifecycle,
 } from '@/domain/generated/output.js';
@@ -75,6 +76,7 @@ describe('SQLiteFleetRepository', () => {
   function seedRun(options: {
     id: string;
     status: AgentRunStatus;
+    agentType?: string;
     featureId?: string;
     result?: string | null;
     error?: string | null;
@@ -85,9 +87,10 @@ describe('SQLiteFleetRepository', () => {
       `INSERT INTO agent_runs (
          id, agent_type, agent_name, status, prompt, thread_id,
          feature_id, result, error, started_at, completed_at, created_at, updated_at
-       ) VALUES (?, 'claude-code', 'feature-agent', ?, 'do work', ?, ?, ?, ?, ?, ?, ?, ?)`
+       ) VALUES (?, ?, 'feature-agent', ?, 'do work', ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       options.id,
+      options.agentType ?? 'claude-code',
       options.status,
       `thread-${options.id}`,
       options.featureId ?? null,
@@ -628,6 +631,122 @@ describe('SQLiteFleetRepository', () => {
           /SCAN (r|agent_runs)\b(?! USING)/
         );
       });
+    });
+  });
+
+  describe('getScopedFailureStats (spec 155)', () => {
+    function byKey(stats: Awaited<ReturnType<SQLiteFleetRepository['getScopedFailureStats']>>) {
+      return Object.fromEntries(
+        stats.map((s) => [`${s.scope}:${s.agentType ?? s.repositoryPath}`, s])
+      );
+    }
+
+    it('groups failures and finished runs by agent type and by repository', async () => {
+      seedFeature({ id: 'fa', repositoryPath: REPO_A });
+      seedFeature({ id: 'fb', repositoryPath: REPO_B });
+      const failedAt = NOW - 2 * MINUTE;
+      seedRun({
+        id: 'r1',
+        status: AgentRunStatus.failed,
+        agentType: 'codex-cli',
+        featureId: 'fa',
+        completedAt: NOW - 4 * MINUTE,
+      });
+      seedRun({
+        id: 'r2',
+        status: AgentRunStatus.failed,
+        agentType: 'codex-cli',
+        featureId: 'fb',
+        completedAt: failedAt,
+      });
+      seedRun({
+        id: 'r3',
+        status: AgentRunStatus.completed,
+        agentType: 'codex-cli',
+        featureId: 'fa',
+        completedAt: NOW - MINUTE,
+      });
+      seedRun({
+        id: 'r4',
+        status: AgentRunStatus.completed,
+        featureId: 'fb',
+        completedAt: NOW - MINUTE,
+      });
+      seedRun({
+        id: 'old',
+        status: AgentRunStatus.failed,
+        agentType: 'codex-cli',
+        featureId: 'fa',
+        completedAt: NOW - 40 * MINUTE,
+      });
+
+      const stats = byKey(await repo.getScopedFailureStats(15));
+
+      expect(stats['agent_type:codex-cli']).toEqual({
+        scope: FleetHoldScope.AgentType,
+        agentType: 'codex-cli',
+        failures: 2,
+        completed: 3,
+        lastFailureAt: new Date(failedAt),
+      });
+      expect(stats['agent_type:claude-code']).toEqual({
+        scope: FleetHoldScope.AgentType,
+        agentType: 'claude-code',
+        failures: 0,
+        completed: 1,
+      });
+      expect(stats[`repository:${normalizeRepositoryPath(REPO_A)}`]).toMatchObject({
+        scope: FleetHoldScope.Repository,
+        failures: 1,
+        completed: 2,
+      });
+      expect(stats[`repository:${normalizeRepositoryPath(REPO_B)}`]).toMatchObject({
+        failures: 1,
+        completed: 2,
+        lastFailureAt: new Date(failedAt),
+      });
+    });
+
+    it('ignores runs that finished before the acknowledgement, like the breaker', async () => {
+      seedFeature({ id: 'fa' });
+      seedRun({
+        id: 'seen',
+        status: AgentRunStatus.failed,
+        featureId: 'fa',
+        completedAt: NOW - 6 * MINUTE,
+      });
+      seedRun({
+        id: 'new',
+        status: AgentRunStatus.completed,
+        featureId: 'fa',
+        completedAt: NOW - MINUTE,
+      });
+
+      const stats = byKey(
+        await repo.getScopedFailureStats(15, { since: new Date(NOW - 5 * MINUTE) })
+      );
+      expect(stats['agent_type:claude-code']).toMatchObject({ failures: 0, completed: 1 });
+    });
+
+    it('leaves deleted and archived features out of repository scopes', async () => {
+      seedFeature({ id: 'gone', deletedAt: NOW });
+      seedFeature({ id: 'arch', lifecycle: SdlcLifecycle.Archived, repositoryPath: REPO_B });
+      seedRun({
+        id: 'r1',
+        status: AgentRunStatus.failed,
+        featureId: 'gone',
+        completedAt: NOW - MINUTE,
+      });
+      seedRun({
+        id: 'r2',
+        status: AgentRunStatus.failed,
+        featureId: 'arch',
+        completedAt: NOW - MINUTE,
+      });
+
+      const stats = await repo.getScopedFailureStats(15);
+      expect(stats.filter((s) => s.scope === FleetHoldScope.Repository)).toEqual([]);
+      expect(byKey(stats)['agent_type:claude-code']).toMatchObject({ failures: 2, completed: 2 });
     });
   });
 });

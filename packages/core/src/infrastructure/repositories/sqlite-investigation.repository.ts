@@ -28,6 +28,15 @@ export class SQLiteInvestigationRepository implements IInvestigationRepository {
     return rows.map(investigationFromDatabase);
   }
 
+  async findByFeatureId(featureId: string): Promise<WorkItemInvestigation | null> {
+    const row = this.db
+      .prepare(
+        'SELECT * FROM work_item_investigations WHERE feature_id = ? ORDER BY created_at DESC LIMIT 1'
+      )
+      .get(featureId) as InvestigationRow | undefined;
+    return row ? investigationFromDatabase(row) : null;
+  }
+
   async create(investigation: WorkItemInvestigation): Promise<void> {
     this.db
       .prepare(

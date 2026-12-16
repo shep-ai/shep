@@ -9,6 +9,8 @@
  */
 
 import type {
+  AgentType,
+  FleetHoldScope,
   FleetOverview,
   FleetTriageItem,
   FleetTriagePriority,
@@ -86,6 +88,33 @@ export interface IFleetRepository {
     failedCount: number;
     failureRatePercent: number;
   }>;
+
+  /**
+   * Failures and finished runs in the window, grouped by agent type and by
+   * repository (spec 155), scoped by the acknowledgement exactly like the
+   * breaker metrics. Feeds the fleet controller's hold candidates.
+   *
+   * @param windowMinutes Rolling window duration in minutes (default: 15)
+   * @param window Optional lower bound; a run that finished before `since` does not count
+   */
+  getScopedFailureStats(
+    windowMinutes?: number,
+    window?: FleetMetricWindow
+  ): Promise<ScopedFailureStat[]>;
+}
+
+/** Failures of one agent type or one repository in the window (spec 155). */
+export interface ScopedFailureStat {
+  scope: FleetHoldScope;
+  /** Set when scope is AgentType. */
+  agentType?: AgentType;
+  /** Set when scope is Repository (normalized to forward slashes). */
+  repositoryPath?: string;
+  failures: number;
+  /** Finished runs, failed or not. */
+  completed: number;
+  /** When the newest failure finished; absent when none failed. */
+  lastFailureAt?: Date;
 }
 
 /** The newest failed run in the breaker window (spec 152). */
