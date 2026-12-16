@@ -1661,7 +1661,8 @@
       "waiting_one": "{{count}} angenommene Wette wartet auf Kapazität",
       "waiting_few": "{{count}} angenommene Wetten warten auf Kapazität",
       "waiting_many": "{{count}} angenommene Wetten warten auf Kapazität",
-      "waiting_other": "{{count}} angenommene Wetten warten auf Kapazität"
+      "waiting_other": "{{count}} angenommene Wetten warten auf Kapazität",
+      "raw": "{{raw}} h wie geschätzt, vor der Kalibrierung aus Ergebnissen"
     },
     "row": {
       "inLine": "In der Linie dieser Woche",
@@ -1682,7 +1683,8 @@
         "urgent_many": "{{count}} dringend",
         "urgent_other": "{{count}} dringend",
         "revenue": "{{revenue}}/Monat"
-      }
+      },
+      "calibrated": "Kalibriert aus {{timed}} ausgelieferten Ergebnissen: gespeicherte Schätzung → kalibriert"
     },
     "status": {
       "Proposed": "Vorgeschlagen",
@@ -1745,7 +1747,8 @@
       "urgency": "Dringlichkeit",
       "strategic": "Strategisch",
       "weeklyReviewHours": "Review-Std./Woche",
-      "save": "Speichern"
+      "save": "Speichern",
+      "calibrate": "Schätzungen aus Ergebnissen kalibrieren"
     },
     "themes": {
       "title": "Themen in unverknüpften Signalen",
@@ -1802,7 +1805,11 @@
         "Pending": "Ausstehend",
         "Solved": "Gelöst",
         "Persisting": "Besteht fort"
-      }
+      },
+      "estimateApplied": "Das Board kalibriert Schätzungen aus diesen Ergebnissen: Review-Stunden ×{{hoursFactor}}",
+      "estimateNeeds": "Kalibrierung braucht Ergebnisse mit Review-Stunden: {{timed}} von {{min}}",
+      "estimateNeutral": "Schätzungen passen zu den Ergebnissen; nichts zu kalibrieren",
+      "estimateOff": "Kalibrierung aus Ergebnissen ist für diesen Space aus"
     }
   },
   "incidents": {

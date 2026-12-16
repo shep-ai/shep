@@ -2,7 +2,8 @@
 
 /**
  * OpportunityWeightsForm — what the space values and how many review hours
- * it has each week (spec 126). Changing a weight re-ranks the board.
+ * it has each week (spec 126). Changing a weight re-ranks the board. The
+ * space can switch outcome calibration of its estimates off (spec 153).
  */
 
 import { useState, type FormEvent } from 'react';
@@ -10,12 +11,13 @@ import { useTranslation } from 'react-i18next';
 import type { OpportunityWeights } from '@shepai/core/domain/generated/output';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import type { RunAction } from '@/hooks/use-run-action';
 import { setOpportunityWeights } from '@/app/actions/manage-opportunities';
 
-type WeightField = Exclude<keyof OpportunityWeights, 'spaceId'>;
+const FIELDS = ['reach', 'revenue', 'urgency', 'strategic', 'weeklyReviewHours'] as const;
 
-const FIELDS: WeightField[] = ['reach', 'revenue', 'urgency', 'strategic', 'weeklyReviewHours'];
+type WeightField = (typeof FIELDS)[number];
 
 export interface OpportunityWeightsFormProps {
   weights: OpportunityWeights;
@@ -30,14 +32,15 @@ export function OpportunityWeightsForm({ weights, run }: OpportunityWeightsFormP
       string
     >
   );
+  const [calibrate, setCalibrate] = useState(weights.calibrateEstimates !== false);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     await run(() =>
-      setOpportunityWeights(
-        weights.spaceId,
-        Object.fromEntries(FIELDS.map((field) => [field, Number.parseFloat(values[field])]))
-      )
+      setOpportunityWeights(weights.spaceId, {
+        ...Object.fromEntries(FIELDS.map((field) => [field, Number.parseFloat(values[field])])),
+        calibrateEstimates: calibrate,
+      })
     );
   }
 
@@ -64,6 +67,15 @@ export function OpportunityWeightsForm({ weights, run }: OpportunityWeightsFormP
             />
           </label>
         ))}
+        <label className="flex items-center gap-2 text-xs">
+          <Switch
+            size="sm"
+            checked={calibrate}
+            onCheckedChange={setCalibrate}
+            data-testid="weights-calibrate"
+          />
+          {t('opportunities.weights.calibrate')}
+        </label>
         <Button type="submit" size="xs" variant="outline" data-testid="weights-submit">
           {t('opportunities.weights.save')}
         </Button>

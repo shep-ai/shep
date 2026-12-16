@@ -11,6 +11,10 @@ import { useTranslation } from 'react-i18next';
 import { RefreshCw, Rocket } from 'lucide-react';
 import type { OutcomeView } from '@shepai/core/application/use-cases/outcomes/manage-outcomes.use-case';
 import type { OutcomeCalibration } from '@shepai/core/domain/shared/outcomes';
+import {
+  MIN_CALIBRATION_SAMPLE,
+  type EstimateCalibration,
+} from '@shepai/core/domain/shared/estimate-calibration';
 import { Button } from '@/components/ui/button';
 import type { RunAction } from '@/hooks/use-run-action';
 import { checkOutcomes } from '@/app/actions/outcomes';
@@ -19,10 +23,38 @@ import { OutcomeRow } from './outcome-row';
 export interface OutcomesPanelProps {
   outcomes: OutcomeView[];
   calibration: OutcomeCalibration;
+  /** The calibration the board applies to estimates (spec 153). */
+  estimate?: EstimateCalibration;
+  /** The space switched calibration off. */
+  calibrationOff?: boolean;
   run: RunAction;
 }
 
-export function OutcomesPanel({ outcomes, calibration, run }: OutcomesPanelProps) {
+function estimateText(
+  t: (key: string, options?: Record<string, unknown>) => string,
+  estimate: EstimateCalibration,
+  off: boolean
+): string {
+  if (off) return t('opportunities.outcomes.estimateOff');
+  if (estimate.applied) {
+    return t('opportunities.outcomes.estimateApplied', { hoursFactor: estimate.hoursFactor });
+  }
+  if (estimate.needed > 0) {
+    return t('opportunities.outcomes.estimateNeeds', {
+      timed: estimate.timed,
+      min: MIN_CALIBRATION_SAMPLE,
+    });
+  }
+  return t('opportunities.outcomes.estimateNeutral');
+}
+
+export function OutcomesPanel({
+  outcomes,
+  calibration,
+  estimate,
+  calibrationOff = false,
+  run,
+}: OutcomesPanelProps) {
   const { t } = useTranslation('web');
   const [checking, setChecking] = useState(false);
 
@@ -59,6 +91,11 @@ export function OutcomesPanel({ outcomes, calibration, run }: OutcomesPanelProps
           <p data-testid="outcomes-calibration" className="text-muted-foreground text-xs">
             {parts.join(' · ')}
           </p>
+          {estimate ? (
+            <p data-testid="outcomes-estimate" className="text-muted-foreground text-xs">
+              {estimateText(t, estimate, calibrationOff)}
+            </p>
+          ) : null}
         </div>
         <Button
           size="xs"

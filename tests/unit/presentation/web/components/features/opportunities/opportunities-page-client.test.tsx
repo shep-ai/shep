@@ -189,6 +189,7 @@ describe('OpportunitiesPageClient', () => {
       urgency: 3,
       strategic: 5,
       weeklyReviewHours: 15,
+      calibrateEstimates: true,
     });
   });
 

@@ -1661,7 +1661,8 @@
       "waiting_one": "{{count}} aposta aceita aguarda capacidade",
       "waiting_few": "{{count}} apostas aceitas aguardam capacidade",
       "waiting_many": "{{count}} apostas aceitas aguardam capacidade",
-      "waiting_other": "{{count}} apostas aceitas aguardam capacidade"
+      "waiting_other": "{{count}} apostas aceitas aguardam capacidade",
+      "raw": "{{raw}} h estimadas, antes da calibração pelos resultados"
     },
     "row": {
       "inLine": "Na linha desta semana",
@@ -1682,7 +1683,8 @@
         "urgent_many": "{{count}} urgentes",
         "urgent_other": "{{count}} urgentes",
         "revenue": "{{revenue}}/mês"
-      }
+      },
+      "calibrated": "Calibrado a partir de {{timed}} resultados entregues: estimativa guardada → calibrada"
     },
     "status": {
       "Proposed": "Proposta",
@@ -1745,7 +1747,8 @@
       "urgency": "Urgência",
       "strategic": "Estratégico",
       "weeklyReviewHours": "h de revisão/semana",
-      "save": "Salvar"
+      "save": "Salvar",
+      "calibrate": "Calibrar estimativas pelos resultados"
     },
     "themes": {
       "title": "Temas nos sinais não vinculados",
@@ -1802,7 +1805,11 @@
         "Pending": "Pendente",
         "Solved": "Resolvido",
         "Persisting": "Persiste"
-      }
+      },
+      "estimateApplied": "O quadro calibra as estimativas com estes resultados: horas de revisão ×{{hoursFactor}}",
+      "estimateNeeds": "A calibração precisa de resultados com horas de revisão: {{timed}} de {{min}}",
+      "estimateNeutral": "As estimativas coincidem com os resultados; nada a calibrar",
+      "estimateOff": "A calibração pelos resultados está desativada neste espaço"
     }
   },
   "incidents": {

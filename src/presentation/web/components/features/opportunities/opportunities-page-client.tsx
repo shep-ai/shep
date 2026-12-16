@@ -105,6 +105,7 @@ export function OpportunitiesPageClient({
         <>
           <CapacityBar
             usedHours={board.line.usedHours}
+            rawUsedHours={board.line.rawUsedHours}
             capacityHours={board.line.capacityHours}
             waiting={board.line.waiting.length}
           />
@@ -130,6 +131,7 @@ export function OpportunitiesPageClient({
                     inLine={inLine.has(scored.opportunity.id)}
                     projects={options.projects}
                     run={run}
+                    calibration={board.calibration}
                   />
                 ))}
               </ul>
@@ -139,6 +141,8 @@ export function OpportunitiesPageClient({
             <OutcomesPanel
               outcomes={outcomes.outcomes}
               calibration={outcomes.calibration}
+              estimate={board.calibration}
+              calibrationOff={board.weights.calibrateEstimates === false}
               run={run}
             />
           ) : null}

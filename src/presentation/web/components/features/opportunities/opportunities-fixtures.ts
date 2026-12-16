@@ -11,7 +11,10 @@ import {
 } from '@shepai/core/domain/generated/output';
 import type { OpportunityBoard } from '@shepai/core/application/use-cases/opportunities/get-opportunity-board.use-case';
 import { estimateOf, type ScoredOpportunity } from '@shepai/core/domain/shared/opportunity-score';
-import { NO_CALIBRATION } from '@shepai/core/domain/shared/estimate-calibration';
+import {
+  NO_CALIBRATION,
+  type EstimateCalibration,
+} from '@shepai/core/domain/shared/estimate-calibration';
 import type { RunAction } from '@/hooks/use-run-action';
 import type { OpportunityPageOptions } from './opportunities-types';
 import type { FeedbackTheme } from '@shepai/core/domain/shared/feedback-themes';
@@ -195,3 +198,31 @@ export const DISCOVERED: ScoredOpportunity = scored({
   value: 20,
   score: 1.4,
 });
+
+/** A board calibration: review takes 1.6× the estimates; Manual bets solve less often. */
+export const CALIBRATED: EstimateCalibration = {
+  applied: true,
+  hoursFactor: 1.6,
+  confidenceFactorBySource: {
+    [OpportunitySource.Manual]: 0.8,
+    [OpportunitySource.Theme]: 1,
+    [OpportunitySource.Discovery]: 1,
+  },
+  timed: 5,
+  judged: 6,
+  needed: 0,
+};
+
+/** CHECKOUT scored under CALIBRATED: 6 h → 9.6 h, 70% → 56%. */
+export const CHECKOUT_CALIBRATED: ScoredOpportunity = {
+  ...CHECKOUT,
+  estimate: estimateOf(CHECKOUT.opportunity, CALIBRATED),
+};
+
+/** The board with CALIBRATED applied to its line. */
+export const CALIBRATED_BOARD: OpportunityBoard = {
+  ...BOARD,
+  ranked: [BUILDING, CHECKOUT_CALIBRATED, EXPORT, IDEA],
+  line: { ...BOARD.line, inLine: [BUILDING, CHECKOUT_CALIBRATED], usedHours: 17.6 },
+  calibration: CALIBRATED,
+};
