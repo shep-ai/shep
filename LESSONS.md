@@ -7,7 +7,10 @@ Two e2e files start `shep ui` from source, and Next.js allows one `next dev` per
 every gap; `feat-activity.test.ts` spent its whole 240 s budget losing and failed with "Server
 failed to start within 3170ms". Waiters for a shared exclusive resource need a fair queue
 (`tests/helpers/cli/dev-server-queue.ts`: oldest ticket runs, dead owners are dropped), not
-polling.
+polling. The other holder was worse: `daemon-lifecycle.test.ts`'s "daemon was NOT running"
+upgrade suite let `shep upgrade` start a daemon on port 4050 and only deleted its SHEP_HOME, so
+every e2e run leaked a `next dev` that outlived the run. After any e2e run, `ps` for `_serve`;
+a test that makes the CLI start a daemon must kill it in its cleanup.
 
 ## A TypeSpec change can leave new `apis/json-schema/` files out of the commit
 
