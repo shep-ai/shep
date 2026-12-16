@@ -32,7 +32,7 @@ tasks:
       (Proposed, Applied, Stale, Rejected, Failed, Overridden, Expired) and FleetHoldScope (AgentType,
       Repository), per data-model.md. Add fleetController = false to FeatureFlags in settings.tsp.
       Regenerate with pnpm tsp:codegen (prettier'd, per LESSONS) and import the file in index.tsp.
-    state: Todo
+    state: Done
     dependencies: []
     acceptanceCriteria:
       - pnpm tsp:codegen produces the new types in packages/core/src/domain/generated/output.ts and the committed file matches a fresh generate
@@ -59,7 +59,7 @@ tasks:
       the flag (row interface, toDatabase, fromDatabase, INSERT columns, INSERT values, UPDATE).
       Register the repository in register-fleet-controller.ts under the string token
       'IFleetControlRepository' and call the module from container.ts.
-    state: Todo
+    state: Done
     dependencies:
       - task-1
     acceptanceCriteria:
@@ -89,7 +89,7 @@ tasks:
       run, at most maxRetriesPerTick) and admission bounds. fleet-admission-order.ts implements
       orderAdmission(queued, plan, holds, bounds, now). fleet-control-answer.ts validates the model
       answer against the candidates and bounds. Defaults are named constants.
-    state: Todo
+    state: Done
     dependencies:
       - task-1
     acceptanceCriteria:
@@ -121,7 +121,7 @@ tasks:
       'unscored'. ObserveFleetForControlUseCase composes overview, triage, capacity snapshot, scoped
       stats, active holds, value hints and, when available, calibrated estimates (spec 153) and audit
       disagreement per agent type (spec 154) into an evidence snapshot and a stable fingerprint.
-    state: Todo
+    state: Done
     dependencies:
       - task-2
       - task-3
@@ -153,7 +153,7 @@ tasks:
       compare fingerprints; record Proposed (Advisory) or delegate to ApplyFleetControlDecisionUseCase
       (Autonomous). Expire previous Proposed/Applied plans and holds past their expiry. Emit one
       content-free telemetry event.
-    state: Todo
+    state: Done
     dependencies:
       - task-4
     acceptanceCriteria:
@@ -184,7 +184,7 @@ tasks:
       (re-observes and re-validates before delegating to apply), liftHold (stamps liftedAt and
       overriddenAt, marks the hold's decision Overridden) and clearPlan (marks it Overridden).
       Switching mode marks any active plan Overridden.
-    state: Todo
+    state: Done
     dependencies:
       - task-5
     acceptanceCriteria:
@@ -213,7 +213,7 @@ tasks:
       listQueued() directly; claimSlot, the dependency gate and the pause check are unchanged.
       FeatureCapacityService.snapshot() and getQueuePosition() report positions through the same
       policy so every surface shows the real next-up order, and mark held features as held.
-    state: Todo
+    state: Done
     dependencies:
       - task-3
       - task-2
@@ -244,7 +244,7 @@ tasks:
       minDecisionIntervalMinutes inside the use case). After an Autonomous decision, trigger one
       AdmitQueuedFeaturesUseCase drain so a new plan or released hold takes effect without waiting for
       another event.
-    state: Todo
+    state: Done
     dependencies:
       - task-6
       - task-7
@@ -269,7 +269,7 @@ tasks:
       advisory|autonomous and bound options, apply <decisionId>, lift <holdId>, clear-plan and
       decisions [--limit]. shep fleet status prints one controller line (mode, holds count, plan age)
       when the flag is on. Strings in translations/*/cli.json for all nine locales.
-    state: Todo
+    state: Done
     dependencies:
       - task-6
     acceptanceCriteria:
@@ -297,7 +297,7 @@ tasks:
       Server actions in app/actions/fleet-controller.ts return FEATURE_OFF_ERROR when the flag is off.
       Flag added to feature-flags.ts and its context. Strings in translations/*/web.json for all nine
       locales, including settings.featureFlags.fleetController and its Description.
-    state: Todo
+    state: Done
     dependencies:
       - task-6
     acceptanceCriteria:
@@ -323,7 +323,7 @@ tasks:
       ManageFleetControllerUseCase.get and the shared action builder; console-render.ts shows it next
       to the existing paused-queue and breaker lines (spec 148); console-keys.ts adds lift hold, apply
       proposal and clear plan to the existing fleet keymap.
-    state: Todo
+    state: Done
     dependencies:
       - task-6
       - task-10
@@ -347,7 +347,7 @@ tasks:
       defaults, override semantics, failure behaviour, relation to breaker, supervisor and spec 141);
       docs/guides/fleet-controller.md (turning it on, reading decisions, lifting holds); link from
       docs/architecture/README.md and supervision.md; add the new entities to docs/api/domain-models.md.
-    state: Todo
+    state: Done
     dependencies:
       - task-8
       - task-9
@@ -364,7 +364,7 @@ tasks:
     description: >
       Run the local CI sequence from .claude/rules/cicd.md and the spec validator, and record the
       results in feature.yaml.
-    state: Todo
+    state: Done
     dependencies:
       - task-12
     acceptanceCriteria:
@@ -387,14 +387,34 @@ content: |
   (bounds, ordering, validation) is pure and tested first; the only hot-path change is one injected
   policy in the capacity drain, regression-locked to FIFO when the flag is off.
 
+  ## Implementation Deviations
+
+  - Evidence: spec 154's summary has no per-agent-type breakdown, so the controller reads the
+    fleet-wide audit disagreement rate. Calibrated estimates (spec 153) enter as each queued
+    feature's opportunity score from the board, not as a separate evidence field.
+  - Value hints need `IInvestigationRepository.findByFeatureId` (new port method).
+  - The shared action list lives in core (`fleet-controller-actions.ts`, enum
+    `FleetControllerAction`, `ManageFleetControllerUseCase.perform`), not in a web component, so the
+    TUI does not import web code. A `FleetControllerTickOutcome` enum names how a tick ended.
+  - Decisions also store the hold scope/target/minutes and `retryAgentRunIds`; proposals expire
+    like a plan (2 x `minDecisionIntervalMinutes`).
+  - The post-decision drain runs inside `RunFleetControllerUseCase`, not in background-sync.
+  - Refactors before extending: the breaker metric queries moved out of
+    `sqlite-fleet.repository.ts` into `FleetMetricsQueries`; the triage drawer's two confirmation
+    dialogs became `FleetConfirmDialog` before the drawer gained a controller slot.
+  - Web: the controller badge renders beside the fleet bar (in `FleetControl`), not inside the
+    321-line `fleet-status-bar.tsx`.
+  - TUI: an overlay opened with `m` or the command palette instead of a banner line; the console's
+    help pane already fills a 24-row terminal, so the entry lives in the palette.
+
   ## Acceptance Checklist
 
   Before marking feature complete:
 
-  - [ ] All tasks completed
-  - [ ] Flag off is byte-identical (drain order and zero controller reads asserted)
-  - [ ] Controller cannot resume pauses, change limits or approve gates (architecture test)
-  - [ ] Starvation bounds and hold caps proven by domain tests
-  - [ ] CLI, web and TUI offer the same actions
-  - [ ] All nine locales updated
-  - [ ] Local CI sequence green and spec validator passes
+  - [x] All tasks completed
+  - [x] Flag off is byte-identical (drain order and zero controller reads asserted)
+  - [x] Controller cannot resume pauses, change limits or approve gates (architecture test)
+  - [x] Starvation bounds and hold caps proven by domain tests
+  - [x] CLI, web and TUI offer the same actions
+  - [x] All nine locales updated
+  - [x] Local CI sequence green and spec validator passes

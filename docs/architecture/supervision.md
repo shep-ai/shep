@@ -579,3 +579,5 @@ This satisfies NFR-14 — byte-identical default behavior.
   namespace
 - [Spec 014 team-execution protocol](../../specs/014-ui-sidebar/team-execution.md)
 - [Clean Architecture](./clean-architecture.md)
+- [Fleet controller](./fleet-controller.md) — whole-fleet admission order, holds and retries
+  (spec 155); never approves a gate
