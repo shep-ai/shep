@@ -2215,7 +2215,8 @@
       "improved": "Verbessert",
       "unchanged": "Unverändert",
       "insufficient-data": "Noch zu wenige Läufe",
-      "no-baseline": "Keine frühere Version zum Vergleich"
+      "no-baseline": "Keine frühere Version zum Vergleich",
+      "kept": "behalten"
     },
     "status": {
       "candidate": "Kandidat",
@@ -2247,7 +2248,8 @@
       "edits": "Warum jede Änderung gemacht wurde",
       "feedbackPlaceholder": "Optional: Warum du ablehnst (Shep liest das beim nächsten Mal)",
       "adopt": "Übernehmen",
-      "reject": "Ablehnen"
+      "reject": "Ablehnen",
+      "kept": "Trotz Verschlechterung behalten von {{by}} am {{date}}"
     },
     "verdict": {
       "helped": "Geholfen",
@@ -2263,6 +2265,8 @@
       "high": "Hohe Sicherheit",
       "medium": "Mittlere Sicherheit",
       "low": "Geringe Sicherheit"
-    }
+    },
+    "keep": "Behalten",
+    "kept": "Aktuelle Version behalten"
   }
 }

@@ -1,7 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
-import { DecisionResponseMode } from '@shepai/core/domain/generated/output';
 import { buildApprovalGateDecision } from '@shepai/core/domain/shared/decision-builders';
+import { DecisionResponseMode, HarnessOrigin } from '@shepai/core/domain/generated/output';
+import {
+  buildHarnessRegressionDecision,
+  regressionQuestionText,
+} from '@shepai/core/domain/harness-learning/regression-decision';
 import { DecisionPanel } from './decision-panel';
 import { agentAskDecision, chatDecision } from './decision-fixtures';
 
@@ -34,6 +38,20 @@ export const SingleQuestionWithDeadline: Story = {
 
 export const ApprovalGate: Story = {
   args: { decision: buildApprovalGateDecision('story-gate', 'merge') },
+};
+
+/** Spec 153: the adopted learned harness regressed — Roll back or Keep. */
+export const HarnessRegression: Story = {
+  args: {
+    decision: buildHarnessRegressionDecision(
+      'story-regression',
+      'b1f2c3d4-adopted',
+      regressionQuestionText(
+        { relativeChange: 0.32, runs: 6, parentRuns: 5 },
+        HarnessOrigin.Reflect
+      )
+    ),
+  },
 };
 
 export const Submitting: Story = {

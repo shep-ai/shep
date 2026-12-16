@@ -10,7 +10,12 @@
  */
 
 // No .js extension: the web package consumes this subtree as raw TypeScript.
-import type { HarnessAdoptionPolicy, LearnedHarnessVersion } from '../generated/output';
+import {
+  HarnessVersionTrend,
+  LearnedHarnessStatus,
+  type HarnessAdoptionPolicy,
+  type LearnedHarnessVersion,
+} from '../generated/output';
 import { POLICY_ACTOR, canAutoAdopt } from './adoption-policy';
 
 export function canAutoRollback(
@@ -19,5 +24,21 @@ export function canAutoRollback(
 ): boolean {
   return (
     version.adoptedBy === POLICY_ACTOR && canAutoAdopt(policy, version.origin, version.components)
+  );
+}
+
+/**
+ * Whether a person still has to decide about this version's regression: it is
+ * the adopted one, it regressed against its parent, and nobody kept it. Every
+ * surface offers Roll back / Keep exactly when this is true.
+ */
+export function awaitsRegressionDecision(
+  trend: HarnessVersionTrend,
+  version: Pick<LearnedHarnessVersion, 'status' | 'regressionKeptAt'>
+): boolean {
+  return (
+    trend === HarnessVersionTrend.Regressed &&
+    version.status === LearnedHarnessStatus.Adopted &&
+    !version.regressionKeptAt
   );
 }

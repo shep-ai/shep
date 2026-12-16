@@ -2215,7 +2215,8 @@
       "improved": "Melhorou",
       "unchanged": "Sem mudança",
       "insufficient-data": "Ainda não há execuções suficientes",
-      "no-baseline": "Nenhuma versão anterior para comparar"
+      "no-baseline": "Nenhuma versão anterior para comparar",
+      "kept": "mantida"
     },
     "status": {
       "candidate": "Candidata",
@@ -2247,7 +2248,8 @@
       "edits": "Por que cada mudança foi feita",
       "feedbackPlaceholder": "Opcional: por que você está rejeitando (o Shep lerá isto da próxima vez)",
       "adopt": "Adotar",
-      "reject": "Rejeitar"
+      "reject": "Rejeitar",
+      "kept": "Mantida apesar da regressão por {{by}} em {{date}}"
     },
     "verdict": {
       "helped": "Ajudou",
@@ -2263,6 +2265,8 @@
       "high": "Confiança alta",
       "medium": "Confiança média",
       "low": "Confiança baixa"
-    }
+    },
+    "keep": "Manter",
+    "kept": "Versão atual mantida"
   }
 }

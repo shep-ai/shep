@@ -2215,7 +2215,8 @@
       "improved": "Improved",
       "unchanged": "Unchanged",
       "insufficient-data": "Not enough runs yet",
-      "no-baseline": "No earlier version to compare"
+      "no-baseline": "No earlier version to compare",
+      "kept": "kept"
     },
     "status": {
       "candidate": "Candidate",
@@ -2247,7 +2248,8 @@
       "edits": "Why each change was made",
       "feedbackPlaceholder": "Optional: why you are rejecting it (Shep reads this next time)",
       "adopt": "Adopt",
-      "reject": "Reject"
+      "reject": "Reject",
+      "kept": "Kept despite the regression by {{by}} on {{date}}"
     },
     "verdict": {
       "helped": "Helped",
@@ -2263,6 +2265,8 @@
       "high": "High confidence",
       "medium": "Medium confidence",
       "low": "Low confidence"
-    }
+    },
+    "keep": "Keep",
+    "kept": "Kept the current version"
   }
 }

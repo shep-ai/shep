@@ -3,13 +3,17 @@ import {
   HarnessAdoptionPolicy,
   HarnessComponentKind,
   HarnessOrigin,
+  HarnessVersionTrend,
   LearnedHarnessStatus,
   MemoryScope,
   type HarnessComponent,
   type LearnedHarnessVersion,
 } from '@/domain/generated/output.js';
 import { POLICY_ACTOR } from '@/domain/harness-learning/adoption-policy.js';
-import { canAutoRollback } from '@/domain/harness-learning/regression-policy.js';
+import {
+  awaitsRegressionDecision,
+  canAutoRollback,
+} from '@/domain/harness-learning/regression-policy.js';
 
 const T = new Date('2026-10-01T10:00:00Z');
 const TEXT: HarnessComponent = {
@@ -73,5 +77,26 @@ describe('canAutoRollback (spec 153)', () => {
     expect(
       canAutoRollback(HarnessAdoptionPolicy.Auto, version(HarnessOrigin.Explore, undefined, [TEXT]))
     ).toBe(false);
+  });
+});
+
+describe('awaitsRegressionDecision (spec 153)', () => {
+  const adopted = version(HarnessOrigin.Reflect, 'user:web', [TEXT]);
+
+  it('is true for the adopted version that regressed and was not kept', () => {
+    expect(awaitsRegressionDecision(HarnessVersionTrend.Regressed, adopted)).toBe(true);
+  });
+
+  it('is false once kept, when not adopted, or when not regressed', () => {
+    expect(
+      awaitsRegressionDecision(HarnessVersionTrend.Regressed, { ...adopted, regressionKeptAt: T })
+    ).toBe(false);
+    expect(
+      awaitsRegressionDecision(HarnessVersionTrend.Regressed, {
+        ...adopted,
+        status: LearnedHarnessStatus.RolledBack,
+      })
+    ).toBe(false);
+    expect(awaitsRegressionDecision(HarnessVersionTrend.Improved, adopted)).toBe(false);
   });
 });

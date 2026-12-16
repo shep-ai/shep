@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { LearningPageClient } from './learning-page-client';
-import { CANDIDATE_DETAIL, EMPTY_HISTORY, HISTORY, REPOSITORIES } from './learning-fixtures';
+import {
+  CANDIDATE_DETAIL,
+  EMPTY_HISTORY,
+  HISTORY,
+  KEPT_HISTORY,
+  REGRESSED_HISTORY,
+  REPOSITORIES,
+} from './learning-fixtures';
 
 const meta: Meta<typeof LearningPageClient> = {
   title: 'Features/Learning/LearningPageClient',
@@ -30,3 +37,11 @@ export const Error: Story = {
 
 /** No repository added to Shep yet. */
 export const NoRepositories: Story = { args: { repositories: [] } };
+
+/** Spec 153: the current version regressed — Keep sits beside Roll back. */
+export const RegressedCurrent: Story = {
+  args: { repositories: REPOSITORIES, history: REGRESSED_HISTORY },
+};
+
+/** Spec 153: the regression was kept, so only Roll back remains. */
+export const KeptCurrent: Story = { args: { repositories: REPOSITORIES, history: KEPT_HISTORY } };
