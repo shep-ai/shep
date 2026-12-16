@@ -16,6 +16,7 @@ import {
   TelemetryEvent,
 } from '../../../domain/generated/output.js';
 import { memoryFacts } from '../../../domain/harness-learning/harness-decision.js';
+import { POLICY_ACTOR } from '../../../domain/harness-learning/adoption-policy.js';
 import { MEMORY_PATH } from '../../../domain/harness-learning/harness-surfaces.js';
 import type { ILearnedHarnessRepository } from '../../ports/output/repositories/learned-harness-repository.interface.js';
 import type { ITelemetry } from '../../ports/output/services/telemetry.interface.js';
@@ -24,8 +25,7 @@ import { HarnessDecisionSettler } from './harness-decision-settler.js';
 import { resolveHarnessVersion } from './resolve-harness-version.js';
 
 const MEMORY_KEY_PREFIX = 'learned-';
-/** The actor recorded when the adoption policy, not a person, adopts a version. */
-export const POLICY_ACTOR = 'policy';
+export { POLICY_ACTOR };
 const MEMORY_KEY_HASH_CHARS = 12;
 
 export interface AdoptHarnessVersionInput {

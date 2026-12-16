@@ -10,6 +10,9 @@
 import { HarnessAdoptionPolicy, HarnessOrigin, type HarnessComponent } from '../generated/output';
 import { EXECUTABLE_KINDS } from './harness-surfaces';
 
+/** The actor recorded when the adoption policy, not a person, adopts or rolls back a version. */
+export const POLICY_ACTOR = 'policy';
+
 export function needsHumanAdoption(components: readonly HarnessComponent[]): boolean {
   return components.some((c) => EXECUTABLE_KINDS.has(c.kind));
 }
