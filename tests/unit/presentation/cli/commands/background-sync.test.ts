@@ -14,6 +14,7 @@ const { tasks, prSync, resolved } = vi.hoisted(() => ({
     trackers: { start: vi.fn(), stop: vi.fn() },
     knowledge: { start: vi.fn(), stop: vi.fn() },
     discovery: { start: vi.fn(), stop: vi.fn() },
+    audits: { start: vi.fn(), stop: vi.fn() },
     comments: { start: vi.fn(), stop: vi.fn() },
     outcomes: { start: vi.fn(), stop: vi.fn() },
     autopilot: { start: vi.fn(), stop: vi.fn() },
@@ -31,7 +32,10 @@ const { tasks, prSync, resolved } = vi.hoisted(() => ({
 }));
 
 const jobs: Record<string, () => Promise<unknown>> = {};
-/** Due-work jobs in creation order: tracker rules, knowledge sources, discovery. */
+/**
+ * Due-work jobs in creation order: tracker rules, knowledge sources,
+ * discovery, approval audits (spec 154).
+ */
 const dueJobs: ((now: Date) => Promise<unknown>)[] = [];
 
 vi.mock('@/infrastructure/di/container.js', () => ({
@@ -45,7 +49,7 @@ vi.mock('@/infrastructure/services/maintenance/retention-scheduler.js', () => ({
 vi.mock('@/infrastructure/services/scheduling/due-work-watcher.js', () => ({
   createDueWorkWatcher: vi.fn((job: (now: Date) => Promise<unknown>) => {
     dueJobs.push(job);
-    return [tasks.trackers, tasks.knowledge, tasks.discovery][dueJobs.length - 1];
+    return [tasks.trackers, tasks.knowledge, tasks.discovery, tasks.audits][dueJobs.length - 1];
   }),
 }));
 vi.mock('@/infrastructure/services/pr-sync/pr-comment-watcher.js', () => ({
@@ -124,7 +128,14 @@ describe('startBackgroundSync', () => {
   });
 
   it('skips the passes of software-factory areas whose flag is off (spec 135)', async () => {
-    flagState.off = new Set(['trackers', 'knowledge', 'discovery', 'outcomes', 'autopilot']);
+    flagState.off = new Set([
+      'trackers',
+      'knowledge',
+      'discovery',
+      'outcomes',
+      'autopilot',
+      'approvalAudit',
+    ]);
     startBackgroundSync('test');
     vi.mocked(container.resolve).mockClear();
     const now = new Date('2026-10-04T12:00:00Z');
@@ -140,6 +151,7 @@ describe('startBackgroundSync', () => {
       tasks.trackers,
       tasks.knowledge,
       tasks.discovery,
+      tasks.audits,
       tasks.comments,
       tasks.outcomes,
       tasks.autopilot,
@@ -155,6 +167,7 @@ describe('startBackgroundSync', () => {
       tasks.trackers,
       tasks.knowledge,
       tasks.discovery,
+      tasks.audits,
       tasks.comments,
       tasks.outcomes,
       tasks.autopilot,
@@ -194,6 +207,14 @@ describe('startBackgroundSync', () => {
     expect(container.resolve).toHaveBeenCalledWith('SyncKnowledgeSourcesUseCase');
     await discoveryJob(now);
     expect(container.resolve).toHaveBeenCalledWith('SyncDiscoveryUseCase');
+    expect(resolved.runDue).toHaveBeenCalledWith(now);
+  });
+
+  it('runs due approval audits through their use case (spec 154)', async () => {
+    startBackgroundSync('test');
+    const now = new Date('2026-10-04T12:00:00Z');
+    await dueJobs[3](now);
+    expect(container.resolve).toHaveBeenCalledWith('RunApprovalAuditUseCase');
     expect(resolved.runDue).toHaveBeenCalledWith(now);
   });
 

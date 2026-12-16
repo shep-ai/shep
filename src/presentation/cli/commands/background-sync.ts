@@ -21,6 +21,7 @@
 
 import { container } from '@/infrastructure/di/container.js';
 import { RetentionScheduler } from '@/infrastructure/services/maintenance/retention-scheduler.js';
+import type { RunApprovalAuditUseCase } from '@/application/use-cases/approval-audit/run-approval-audit.use-case.js';
 import { createDueWorkWatcher } from '@/infrastructure/services/scheduling/due-work-watcher.js';
 import { createPrCommentWatcher } from '@/infrastructure/services/pr-sync/pr-comment-watcher.js';
 import { createHourlyWatcher } from '@/infrastructure/services/scheduling/hourly-watcher.js';
@@ -101,6 +102,12 @@ export function startBackgroundSync(label: string): BackgroundSync {
     ),
     report('discovery')
   );
+  const audits = createDueWorkWatcher(
+    whenOn('approvalAudit', (now: Date) =>
+      container.resolve<RunApprovalAuditUseCase>('RunApprovalAuditUseCase').runDue(now)
+    ),
+    report('approval audit')
+  );
   const prComments = createPrCommentWatcher(
     () => container.resolve<SyncPrCommentsUseCase>('SyncPrCommentsUseCase').runDue(),
     report('PR comment sync')
@@ -153,6 +160,7 @@ export function startBackgroundSync(label: string): BackgroundSync {
   trackers.start();
   knowledge.start();
   discovery.start();
+  audits.start();
   prComments.start();
   outcomes.start();
   autopilot.start();
@@ -166,6 +174,7 @@ export function startBackgroundSync(label: string): BackgroundSync {
       trackers.stop();
       knowledge.stop();
       discovery.stop();
+      audits.stop();
       prComments.stop();
       outcomes.stop();
       autopilot.stop();
