@@ -55,6 +55,7 @@ import { registerGitCheckpoints } from '@/infrastructure/di/modules/register-git
 import { registerFeatureConsole } from '@/infrastructure/di/modules/register-feature-console.js';
 import { registerProcesses } from '@/infrastructure/di/modules/register-processes.js';
 import { registerHarnessLearning } from '@/infrastructure/di/modules/register-harness-learning.js';
+import { registerApprovalAudit } from '@/infrastructure/di/modules/register-approval-audit.js';
 import { registerSpaces } from '@/infrastructure/di/modules/register-spaces.js';
 import { registerTrackers } from '@/infrastructure/di/modules/register-trackers.js';
 import { registerBugLoop } from '@/infrastructure/di/modules/register-bug-loop.js';
@@ -306,6 +307,8 @@ const CRITICAL_INFRA_TOKENS: readonly string[] = [
   'IDiscoveryRunRepository',
   'IIncidentRepository',
   'IOutcomeRepository',
+  // Independent approval audit (spec 154)
+  'IApprovalAuditRepository',
   'IAutopilotPolicyRepository',
   'IAutopilotRunRepository',
   'IIncidentEventRepository',
@@ -517,6 +520,7 @@ describe('DI container bootstrap (integration)', () => {
     registerFeatureConsole(scopedContainer);
     registerProcesses(scopedContainer);
     registerHarnessLearning(scopedContainer);
+    registerApprovalAudit(scopedContainer);
 
     // Replicate the eager bootstrap done by initializeContainer() so the
     // test exercises the SAME container shape that web routes see at runtime.
