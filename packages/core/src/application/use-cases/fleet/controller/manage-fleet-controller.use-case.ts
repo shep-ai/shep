@@ -13,9 +13,10 @@ import { injectable, inject } from 'tsyringe';
 import {
   FleetControlDecisionKind,
   FleetControlDecisionStatus,
+  FleetControllerAction,
+  FleetControllerMode,
   type FleetAdmissionHold,
   type FleetControlDecision,
-  type FleetControllerMode,
   type FleetControllerPolicy,
 } from '../../../../domain/generated/output.js';
 import type { ISettingsRepository } from '../../../ports/output/repositories/settings.repository.interface.js';
@@ -41,6 +42,8 @@ import { byIdOrPrefix, stillValid } from './fleet-control-decisions.js';
 
 /** Decisions the view lists. */
 export const RECENT_DECISION_LIMIT = 20;
+
+const MISSING_TARGET = 'This action needs the id of the proposal or hold it acts on.';
 
 export const FLEET_CONTROLLER_OFF_MESSAGE =
   'The fleet controller is off. Turn on the fleetController feature flag first.';
@@ -112,6 +115,32 @@ export class ManageFleetControllerUseCase {
       queue: await controllerQueue(this.capacity, this.features, this.hints),
       actions: fleetControllerActions(view),
     };
+  }
+
+  /**
+   * Perform one item of the shared action list — how the web drawer and the
+   * TUI act, so a surface never decides which operation an action means.
+   */
+  async perform(
+    item: FleetControllerActionItem,
+    now: Date = new Date()
+  ): Promise<FleetControllerActionResult> {
+    switch (item.action) {
+      case FleetControllerAction.SwitchToAdvisory:
+        return this.setPolicy({ mode: FleetControllerMode.Advisory }, now);
+      case FleetControllerAction.SwitchToAutonomous:
+        return this.setPolicy({ mode: FleetControllerMode.Autonomous }, now);
+      case FleetControllerAction.ClearPlan:
+        return this.clearPlan(now);
+      case FleetControllerAction.ApplyProposal:
+        return item.targetId
+          ? this.applyProposal(item.targetId, now)
+          : { ok: false, message: MISSING_TARGET };
+      case FleetControllerAction.LiftHold:
+        return item.targetId
+          ? this.liftHold(item.targetId, now)
+          : { ok: false, message: MISSING_TARGET };
+    }
   }
 
   /** Decisions, newest first. */

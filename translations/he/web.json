@@ -2350,5 +2350,56 @@
       },
       "hint": "ביקורות רצות ב-daemon ולעולם אינן חוסמות את ההרצה שאושרה. מפעילים ב-Feature flags."
     }
+  },
+  "fleetController": {
+    "title": "בקר הצי",
+    "modeLabel": "מצב: {{mode}}",
+    "mode": {
+      "advisory": "מייעץ",
+      "autonomous": "אוטונומי"
+    },
+    "actions": {
+      "switch_to_advisory": "מעבר למצב מייעץ",
+      "switch_to_autonomous": "מעבר למצב אוטונומי",
+      "apply_proposal": "החלה",
+      "lift_hold": "הסרה",
+      "clear_plan": "ניקוי התוכנית"
+    },
+    "nextUp": "הבאים בתור",
+    "emptyQueue": "אין דבר בתור.",
+    "held": "עצור",
+    "priority": "עדיפות {{priority}}",
+    "score": "ציון {{score}}",
+    "holds": "עצירות",
+    "noHolds": "אין עצירות.",
+    "holdUntil": "עד {{time}}",
+    "proposals": "הצעות",
+    "noProposals": "אין הצעות ממתינות.",
+    "recent": "החלטות אחרונות",
+    "noDecisions": "עדיין אין החלטות.",
+    "loading": "טוען את בקר הצי",
+    "error": "לא ניתן לטעון את בקר הצי",
+    "done": "בוצע",
+    "failed": "בקר הצי לא הצליח לבצע זאת",
+    "badge": "בקר: {{mode}} · {{holds}} עצירות · {{proposals}} הצעות",
+    "kind": {
+      "admission_order": "סדר קבלה",
+      "hold": "עצירה",
+      "retry": "הרצה חוזרת",
+      "no_action": "ללא פעולה"
+    },
+    "status": {
+      "proposed": "הוצעה",
+      "applied": "הוחלה",
+      "stale": "לא עדכנית",
+      "rejected": "נדחתה",
+      "failed": "נכשלה",
+      "overridden": "בוטלה",
+      "expired": "פגה"
+    },
+    "scope": {
+      "agent_type": "סוג סוכן",
+      "repository": "מאגר"
+    }
   }
 }

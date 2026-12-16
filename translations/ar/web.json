@@ -2350,5 +2350,56 @@
       },
       "hint": "يعمل التدقيق في الخادم الخلفي ولا يوقف أبدًا التشغيل الذي تمت الموافقة عليه. فعّله من Feature flags."
     }
+  },
+  "fleetController": {
+    "title": "وحدة التحكم في الأسطول",
+    "modeLabel": "الوضع: {{mode}}",
+    "mode": {
+      "advisory": "استشاري",
+      "autonomous": "ذاتي"
+    },
+    "actions": {
+      "switch_to_advisory": "التبديل إلى الاستشاري",
+      "switch_to_autonomous": "التبديل إلى الذاتي",
+      "apply_proposal": "تطبيق",
+      "lift_hold": "رفع",
+      "clear_plan": "مسح الخطة"
+    },
+    "nextUp": "التالي",
+    "emptyQueue": "لا شيء في الانتظار.",
+    "held": "موقوفة",
+    "priority": "الأولوية {{priority}}",
+    "score": "الدرجة {{score}}",
+    "holds": "الإيقافات",
+    "noHolds": "لا توجد إيقافات.",
+    "holdUntil": "حتى {{time}}",
+    "proposals": "الاقتراحات",
+    "noProposals": "لا توجد اقتراحات منتظرة.",
+    "recent": "القرارات الأخيرة",
+    "noDecisions": "لا قرارات بعد.",
+    "loading": "جارٍ تحميل وحدة التحكم في الأسطول",
+    "error": "تعذّر تحميل وحدة التحكم في الأسطول",
+    "done": "تم",
+    "failed": "تعذّر على وحدة التحكم في الأسطول تنفيذ ذلك",
+    "badge": "وحدة التحكم: {{mode}} · الإيقافات: {{holds}} · الاقتراحات: {{proposals}}",
+    "kind": {
+      "admission_order": "ترتيب القبول",
+      "hold": "إيقاف",
+      "retry": "إعادة محاولة",
+      "no_action": "بلا إجراء"
+    },
+    "status": {
+      "proposed": "مقترح",
+      "applied": "مطبّق",
+      "stale": "قديم",
+      "rejected": "مرفوض",
+      "failed": "فشل",
+      "overridden": "ملغى",
+      "expired": "منتهٍ"
+    },
+    "scope": {
+      "agent_type": "نوع الوكيل",
+      "repository": "المستودع"
+    }
   }
 }

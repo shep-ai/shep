@@ -2350,5 +2350,56 @@
       },
       "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
     }
+  },
+  "fleetController": {
+    "title": "Fleet controller",
+    "modeLabel": "Mode: {{mode}}",
+    "mode": {
+      "advisory": "Advisory",
+      "autonomous": "Autonomous"
+    },
+    "actions": {
+      "switch_to_advisory": "Switch to Advisory",
+      "switch_to_autonomous": "Switch to Autonomous",
+      "apply_proposal": "Apply",
+      "lift_hold": "Lift",
+      "clear_plan": "Clear plan"
+    },
+    "nextUp": "Next up",
+    "emptyQueue": "Nothing is queued.",
+    "held": "held",
+    "priority": "priority {{priority}}",
+    "score": "score {{score}}",
+    "holds": "Holds",
+    "noHolds": "No holds.",
+    "holdUntil": "until {{time}}",
+    "proposals": "Proposals",
+    "noProposals": "No proposals waiting.",
+    "recent": "Recent decisions",
+    "noDecisions": "No decisions yet.",
+    "loading": "Loading the fleet controller",
+    "error": "Could not load the fleet controller",
+    "done": "Done",
+    "failed": "The fleet controller could not do that",
+    "badge": "Controller: {{mode}} · {{holds}} holds · {{proposals}} proposals",
+    "kind": {
+      "admission_order": "Admission order",
+      "hold": "Hold",
+      "retry": "Retry",
+      "no_action": "No action"
+    },
+    "status": {
+      "proposed": "Proposed",
+      "applied": "Applied",
+      "stale": "Stale",
+      "rejected": "Rejected",
+      "failed": "Failed",
+      "overridden": "Overridden",
+      "expired": "Expired"
+    },
+    "scope": {
+      "agent_type": "Agent type",
+      "repository": "Repository"
+    }
   }
 }

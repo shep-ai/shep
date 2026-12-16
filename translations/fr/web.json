@@ -2350,5 +2350,56 @@
       },
       "hint": "Les audits tournent dans le démon et ne bloquent jamais l'exécution approuvée. Activez-les dans Feature flags."
     }
+  },
+  "fleetController": {
+    "title": "Contrôleur de flotte",
+    "modeLabel": "Mode : {{mode}}",
+    "mode": {
+      "advisory": "Consultatif",
+      "autonomous": "Autonome"
+    },
+    "actions": {
+      "switch_to_advisory": "Passer en consultatif",
+      "switch_to_autonomous": "Passer en autonome",
+      "apply_proposal": "Appliquer",
+      "lift_hold": "Lever",
+      "clear_plan": "Effacer le plan"
+    },
+    "nextUp": "À suivre",
+    "emptyQueue": "Rien en file d'attente.",
+    "held": "suspendue",
+    "priority": "priorité {{priority}}",
+    "score": "score {{score}}",
+    "holds": "Suspensions",
+    "noHolds": "Aucune suspension.",
+    "holdUntil": "jusqu'à {{time}}",
+    "proposals": "Propositions",
+    "noProposals": "Aucune proposition en attente.",
+    "recent": "Décisions récentes",
+    "noDecisions": "Aucune décision pour l'instant.",
+    "loading": "Chargement du contrôleur de flotte",
+    "error": "Impossible de charger le contrôleur de flotte",
+    "done": "Fait",
+    "failed": "Le contrôleur de flotte n'a pas pu le faire",
+    "badge": "Contrôleur : {{mode}} · {{holds}} suspensions · {{proposals}} propositions",
+    "kind": {
+      "admission_order": "Ordre d'admission",
+      "hold": "Suspension",
+      "retry": "Relance",
+      "no_action": "Aucune action"
+    },
+    "status": {
+      "proposed": "Proposée",
+      "applied": "Appliquée",
+      "stale": "Périmée",
+      "rejected": "Rejetée",
+      "failed": "Échouée",
+      "overridden": "Annulée",
+      "expired": "Expirée"
+    },
+    "scope": {
+      "agent_type": "Type d'agent",
+      "repository": "Dépôt"
+    }
   }
 }

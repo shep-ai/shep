@@ -2350,5 +2350,56 @@
       },
       "hint": "Prüfungen laufen im Daemon und blockieren den freigegebenen Lauf nie. Unter Feature-Flags einschalten."
     }
+  },
+  "fleetController": {
+    "title": "Flotten-Controller",
+    "modeLabel": "Modus: {{mode}}",
+    "mode": {
+      "advisory": "Beratend",
+      "autonomous": "Autonom"
+    },
+    "actions": {
+      "switch_to_advisory": "Zu beratend wechseln",
+      "switch_to_autonomous": "Zu autonom wechseln",
+      "apply_proposal": "Übernehmen",
+      "lift_hold": "Aufheben",
+      "clear_plan": "Plan verwerfen"
+    },
+    "nextUp": "Als Nächstes",
+    "emptyQueue": "Nichts in der Warteschlange.",
+    "held": "gesperrt",
+    "priority": "Priorität {{priority}}",
+    "score": "Wert {{score}}",
+    "holds": "Sperren",
+    "noHolds": "Keine Sperren.",
+    "holdUntil": "bis {{time}}",
+    "proposals": "Vorschläge",
+    "noProposals": "Keine offenen Vorschläge.",
+    "recent": "Letzte Entscheidungen",
+    "noDecisions": "Noch keine Entscheidungen.",
+    "loading": "Flotten-Controller wird geladen",
+    "error": "Der Flotten-Controller konnte nicht geladen werden",
+    "done": "Erledigt",
+    "failed": "Der Flotten-Controller konnte das nicht ausführen",
+    "badge": "Controller: {{mode}} · {{holds}} Sperren · {{proposals}} Vorschläge",
+    "kind": {
+      "admission_order": "Zulassungsreihenfolge",
+      "hold": "Sperre",
+      "retry": "Wiederholung",
+      "no_action": "Keine Aktion"
+    },
+    "status": {
+      "proposed": "Vorgeschlagen",
+      "applied": "Übernommen",
+      "stale": "Veraltet",
+      "rejected": "Abgelehnt",
+      "failed": "Fehlgeschlagen",
+      "overridden": "Überstimmt",
+      "expired": "Abgelaufen"
+    },
+    "scope": {
+      "agent_type": "Agententyp",
+      "repository": "Repository"
+    }
   }
 }

@@ -2350,5 +2350,56 @@
       },
       "hint": "As auditorias rodam no daemon e nunca bloqueiam a execução aprovada. Ative em Feature flags."
     }
+  },
+  "fleetController": {
+    "title": "Controlador da frota",
+    "modeLabel": "Modo: {{mode}}",
+    "mode": {
+      "advisory": "Consultivo",
+      "autonomous": "Autônomo"
+    },
+    "actions": {
+      "switch_to_advisory": "Mudar para consultivo",
+      "switch_to_autonomous": "Mudar para autônomo",
+      "apply_proposal": "Aplicar",
+      "lift_hold": "Remover",
+      "clear_plan": "Limpar plano"
+    },
+    "nextUp": "A seguir",
+    "emptyQueue": "Nada na fila.",
+    "held": "retida",
+    "priority": "prioridade {{priority}}",
+    "score": "pontuação {{score}}",
+    "holds": "Retenções",
+    "noHolds": "Sem retenções.",
+    "holdUntil": "até {{time}}",
+    "proposals": "Propostas",
+    "noProposals": "Nenhuma proposta pendente.",
+    "recent": "Decisões recentes",
+    "noDecisions": "Ainda não há decisões.",
+    "loading": "Carregando o controlador da frota",
+    "error": "Não foi possível carregar o controlador da frota",
+    "done": "Feito",
+    "failed": "O controlador da frota não conseguiu fazer isso",
+    "badge": "Controlador: {{mode}} · {{holds}} retenções · {{proposals}} propostas",
+    "kind": {
+      "admission_order": "Ordem de admissão",
+      "hold": "Retenção",
+      "retry": "Nova tentativa",
+      "no_action": "Nenhuma ação"
+    },
+    "status": {
+      "proposed": "Proposta",
+      "applied": "Aplicada",
+      "stale": "Obsoleta",
+      "rejected": "Rejeitada",
+      "failed": "Falhou",
+      "overridden": "Anulada",
+      "expired": "Expirada"
+    },
+    "scope": {
+      "agent_type": "Tipo de agente",
+      "repository": "Repositório"
+    }
   }
 }

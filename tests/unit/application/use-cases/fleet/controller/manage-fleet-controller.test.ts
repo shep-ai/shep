@@ -294,6 +294,34 @@ describe('ManageFleetControllerUseCase', () => {
     expect((await useCase.listDecisions(1)).map((d) => d.id)).toEqual(['two']);
   });
 
+  it('performs any offered action through the matching operation', async () => {
+    const { control, useCase } = setup();
+    await control.createDecision(decision({ id: 'plan', admissionOrder: ['a'] }));
+
+    expect(
+      await useCase.perform({ action: FleetControllerAction.SwitchToAutonomous }, NOW)
+    ).toMatchObject({ ok: true });
+    expect(control.policy?.mode).toBe(FleetControllerMode.Autonomous);
+
+    await control.createDecision(decision({ id: 'plan2', admissionOrder: ['a'] }));
+    expect(
+      await useCase.perform({ action: FleetControllerAction.ClearPlan, targetId: 'plan2' }, NOW)
+    ).toMatchObject({ ok: true });
+    expect(control.decisions.get('plan2')?.status).toBe(FleetControlDecisionStatus.Overridden);
+
+    expect(
+      await useCase.perform({ action: FleetControllerAction.SwitchToAdvisory }, NOW)
+    ).toMatchObject({ ok: true });
+    expect(control.policy?.mode).toBe(FleetControllerMode.Advisory);
+  });
+
+  it('refuses an action that needs a target without one', async () => {
+    const { useCase } = setup();
+    expect(await useCase.perform({ action: FleetControllerAction.LiftHold }, NOW)).toMatchObject({
+      ok: false,
+    });
+  });
+
   it('clears the active plan as Overridden', async () => {
     const { control, useCase } = setup();
     await control.createDecision(decision({ id: 'plan', admissionOrder: ['a'] }));

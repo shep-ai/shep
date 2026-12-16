@@ -30,6 +30,8 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { FleetStatusBar, type FleetStatusBarState } from './fleet-status-bar';
 import { FleetTriageDrawer } from './fleet-triage-drawer';
+import { FleetControllerBadge } from './fleet-controller-badge';
+import { FleetControllerSection } from './fleet-controller-section';
 import { getFleetData, type FleetData } from '@/app/actions/fleet-data';
 import { resumeFleetQueue } from '@/app/actions/resume-fleet-queue';
 import { useOptionalAgentEventsContext } from '@/hooks/agent-events-provider';
@@ -127,7 +129,11 @@ export function FleetControl({ initialData, repositoryPath, className }: FleetCo
   }, [load, data?.overview.queuePaused]);
 
   return (
-    <div className={cn('flex justify-end', className)} data-testid="fleet-control">
+    <div
+      className={cn('flex items-center justify-end gap-2', className)}
+      data-testid="fleet-control"
+    >
+      <FleetControllerBadge snapshot={data?.controller} onClick={() => setOpen(true)} />
       <FleetStatusBar
         counts={data?.overview.counts}
         circuitBreakerTripped={data?.overview.circuitBreakerTripped}
@@ -151,6 +157,11 @@ export function FleetControl({ initialData, repositoryPath, className }: FleetCo
         onOpenChange={setOpen}
         onRefresh={() => void load()}
         refreshing={refreshing}
+        controller={
+          data?.controller ? (
+            <FleetControllerSection snapshot={data.controller} onChanged={() => void load()} />
+          ) : undefined
+        }
       />
     </div>
   );

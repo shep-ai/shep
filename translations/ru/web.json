@@ -2350,5 +2350,56 @@
       },
       "hint": "Аудиты выполняются в демоне и никогда не блокируют одобренный запуск. Включите в Feature flags."
     }
+  },
+  "fleetController": {
+    "title": "Контроллер флота",
+    "modeLabel": "Режим: {{mode}}",
+    "mode": {
+      "advisory": "Совещательный",
+      "autonomous": "Автономный"
+    },
+    "actions": {
+      "switch_to_advisory": "Перейти в совещательный",
+      "switch_to_autonomous": "Перейти в автономный",
+      "apply_proposal": "Применить",
+      "lift_hold": "Снять",
+      "clear_plan": "Сбросить план"
+    },
+    "nextUp": "Следующие",
+    "emptyQueue": "Очередь пуста.",
+    "held": "удержана",
+    "priority": "приоритет {{priority}}",
+    "score": "оценка {{score}}",
+    "holds": "Удержания",
+    "noHolds": "Удержаний нет.",
+    "holdUntil": "до {{time}}",
+    "proposals": "Предложения",
+    "noProposals": "Нет ожидающих предложений.",
+    "recent": "Последние решения",
+    "noDecisions": "Решений пока нет.",
+    "loading": "Загрузка контроллера флота",
+    "error": "Не удалось загрузить контроллер флота",
+    "done": "Готово",
+    "failed": "Контроллер флота не смог это сделать",
+    "badge": "Контроллер: {{mode}} · удержаний: {{holds}} · предложений: {{proposals}}",
+    "kind": {
+      "admission_order": "Порядок допуска",
+      "hold": "Удержание",
+      "retry": "Перезапуск",
+      "no_action": "Без действий"
+    },
+    "status": {
+      "proposed": "Предложено",
+      "applied": "Применено",
+      "stale": "Устарело",
+      "rejected": "Отклонено",
+      "failed": "Ошибка",
+      "overridden": "Отменено",
+      "expired": "Истекло"
+    },
+    "scope": {
+      "agent_type": "Тип агента",
+      "repository": "Репозиторий"
+    }
   }
 }

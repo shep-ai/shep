@@ -2350,5 +2350,56 @@
       },
       "hint": "Аудити виконуються в демоні й ніколи не блокують схвалений запуск. Увімкніть у Feature flags."
     }
+  },
+  "fleetController": {
+    "title": "Контролер флоту",
+    "modeLabel": "Режим: {{mode}}",
+    "mode": {
+      "advisory": "Дорадчий",
+      "autonomous": "Автономний"
+    },
+    "actions": {
+      "switch_to_advisory": "Перейти в дорадчий",
+      "switch_to_autonomous": "Перейти в автономний",
+      "apply_proposal": "Застосувати",
+      "lift_hold": "Зняти",
+      "clear_plan": "Скинути план"
+    },
+    "nextUp": "Наступні",
+    "emptyQueue": "Черга порожня.",
+    "held": "утримано",
+    "priority": "пріоритет {{priority}}",
+    "score": "оцінка {{score}}",
+    "holds": "Утримання",
+    "noHolds": "Утримань немає.",
+    "holdUntil": "до {{time}}",
+    "proposals": "Пропозиції",
+    "noProposals": "Немає пропозицій, що чекають.",
+    "recent": "Останні рішення",
+    "noDecisions": "Рішень поки немає.",
+    "loading": "Завантаження контролера флоту",
+    "error": "Не вдалося завантажити контролер флоту",
+    "done": "Готово",
+    "failed": "Контролер флоту не зміг це зробити",
+    "badge": "Контролер: {{mode}} · утримань: {{holds}} · пропозицій: {{proposals}}",
+    "kind": {
+      "admission_order": "Порядок допуску",
+      "hold": "Утримання",
+      "retry": "Перезапуск",
+      "no_action": "Без дій"
+    },
+    "status": {
+      "proposed": "Запропоновано",
+      "applied": "Застосовано",
+      "stale": "Застаріло",
+      "rejected": "Відхилено",
+      "failed": "Помилка",
+      "overridden": "Скасовано",
+      "expired": "Минуло"
+    },
+    "scope": {
+      "agent_type": "Тип агента",
+      "repository": "Репозиторій"
+    }
   }
 }
