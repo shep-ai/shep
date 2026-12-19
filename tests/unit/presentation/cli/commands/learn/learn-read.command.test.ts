@@ -5,6 +5,7 @@
 
 import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
+import { stripVTControlCharacters } from 'node:util';
 import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { HarnessVersionTrend, LearnedHarnessStatus } from '@/domain/generated/output.js';
@@ -217,7 +218,7 @@ describe('shep learn (read commands)', () => {
         lessons: [],
       });
 
-      const out = await run('history', '--repo', REPO);
+      const out = stripVTControlCharacters(await run('history', '--repo', REPO));
 
       expect(out).toContain('Regressed (kept)');
     });

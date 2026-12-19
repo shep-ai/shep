@@ -41,7 +41,7 @@ function alive(pid: number): boolean {
 /** The oldest ticket whose owner is still running; stale ones are removed. */
 function head(dir: string): string | undefined {
   for (const name of readdirSync(dir).sort()) {
-    let pid = Number.NaN;
+    let pid: number;
     try {
       pid = Number(readFileSync(join(dir, name), 'utf8'));
     } catch {
