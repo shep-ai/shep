@@ -68,6 +68,16 @@ export function renderBanner(
     return `${paint.attention(` ⏸ ${label}`)} — ${paint.muted(oneLine(fleet.queuePause.reason))}`;
   }
 
+  // Spec 152: a recorded trip says when it happened, from the snapshot's clock.
+  if (fleet.breakerTrip) {
+    const elapsed = Math.max(
+      0,
+      snapshot.generatedAt.getTime() - fleet.breakerTrip.trippedAt.getTime()
+    );
+    const label = t(`${NS}.fleet.breakerTrippedAgo`, { duration: formatDuration(elapsed) });
+    return `${paint.error(` ⚡ ${label}`)} — ${paint.muted(oneLine(fleet.breakerTrip.reason))}`;
+  }
+
   if (fleet.circuitBreakerTripped) {
     const label = paint.error(` ⚡ ${t(`${NS}.fleet.breakerTripped`)}`);
     return fleet.circuitBreakerReason

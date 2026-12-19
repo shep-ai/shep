@@ -149,6 +149,14 @@ function toFleet(overview: FleetOverview): FeatureConsoleFleet {
     ...(overview.circuitBreakerReason
       ? { circuitBreakerReason: overview.circuitBreakerReason }
       : {}),
+    ...(overview.breakerTrip
+      ? {
+          breakerTrip: {
+            trippedAt: new Date(overview.breakerTrip.trippedAt),
+            reason: overview.breakerTrip.reason,
+          },
+        }
+      : {}),
   };
 }
 

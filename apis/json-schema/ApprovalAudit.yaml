@@ -1,0 +1,113 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: ApprovalAudit.yaml
+type: object
+properties:
+  featureId:
+    type: string
+    description: Feature whose gate was approved
+  agentRunId:
+    type: string
+    description: Agent run that reached the gate
+  gate:
+    $ref: GuardrailGateType.yaml
+    description: Gate that was approved (prd, plan or merge)
+  mechanism:
+    $ref: AutomaticApprovalMechanism.yaml
+    description: Which automatic path approved it
+  actorId:
+    type: string
+    description: Actor recorded on the approval, e.g. supervisor:<runId>
+  scopeType:
+    $ref: SupervisorScopeType.yaml
+    description: Scope of the policy or settings that granted the approval
+  scopeId:
+    type: string
+    description: App or repository id of that scope
+  guardrailRuleId:
+    type: string
+    description: Guardrail rule that permitted a guardrail or low-risk approval
+  supervisorDecisionId:
+    type: string
+    description: Supervisor decision behind an autonomous approval
+  checkpointCommit:
+    type: string
+    description: Git checkpoint commit at approval time (spec 138)
+  approvedAt:
+    type: string
+    format: date-time
+    description: When the gate closed
+  sampled:
+    type: boolean
+    description: Chosen for audit
+  alwaysAudit:
+    type: boolean
+    description: Chosen by an always-audit category rather than by sampling
+  status:
+    $ref: ApprovalAuditStatus.yaml
+    description: Lifecycle of the audit
+  skipReason:
+    $ref: ApprovalAuditSkipReason.yaml
+    description: Why a sampled audit did not run
+  verdict:
+    $ref: ApprovalAuditVerdict.yaml
+    description: The auditor's judgement, set when status is Completed
+  severity:
+    $ref: ApprovalAuditSeverity.yaml
+    description: How serious a disagreement is
+  findings:
+    type: array
+    items:
+      type: string
+    description: Capped plain-text findings; data, never instructions
+  proposalKind:
+    $ref: GuardrailTighteningKind.yaml
+    description: The one guardrail tightening the auditor proposed
+  proposalRuleId:
+    type: string
+    description: Rule the proposal targets (absent when the proposal adds a rule)
+  proposalValue:
+    type: string
+    description: Limit or glob for the proposal, validated by the domain
+  previousRulesJson:
+    type: string
+    description: Rules before an applied tightening, kept for an exact Revert
+  auditorAgentType:
+    $ref: AgentType.yaml
+    description: Agent type that audited
+  auditorModelId:
+    type: string
+    description: Model that audited
+  independence:
+    $ref: AuditorIndependence.yaml
+    description: How independent the auditor actually was
+  evidenceSource:
+    $ref: ApprovalAuditEvidenceSource.yaml
+    description: Where the audited diff came from
+  holdsMerge:
+    type: boolean
+    description: An open disagreement holds this feature's automatic merge
+  resolution:
+    $ref: ApprovalAuditResolution.yaml
+    description: How the outcome was settled
+  auditedAt:
+    type: string
+    format: date-time
+    description: When the verdict was stored
+  error:
+    type: string
+    description: Local diagnostic for an Inconclusive verdict; never sent in telemetry
+required:
+  - featureId
+  - agentRunId
+  - gate
+  - mechanism
+  - scopeType
+  - approvedAt
+  - sampled
+  - alwaysAudit
+  - status
+  - holdsMerge
+  - resolution
+allOf:
+  - $ref: BaseEntity.yaml
+description: An approval that closed without a person, and its independent audit

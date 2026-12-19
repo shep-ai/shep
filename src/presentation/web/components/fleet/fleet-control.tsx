@@ -30,6 +30,8 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { FleetStatusBar, type FleetStatusBarState } from './fleet-status-bar';
 import { FleetTriageDrawer } from './fleet-triage-drawer';
+import { FleetControllerBadge } from './fleet-controller-badge';
+import { FleetControllerSection } from './fleet-controller-section';
 import { getFleetData, type FleetData } from '@/app/actions/fleet-data';
 import { resumeFleetQueue } from '@/app/actions/resume-fleet-queue';
 import { useOptionalAgentEventsContext } from '@/hooks/agent-events-provider';
@@ -113,22 +115,31 @@ export function FleetControl({ initialData, repositoryPath, className }: FleetCo
         toast.error(result.error ?? 'Could not resume the fleet queue');
         return;
       }
-      toast.success('Fleet queue resumed — queued features start as slots free up');
+      toast.success(
+        data?.overview.queuePaused
+          ? 'Fleet queue resumed — queued features start as slots free up'
+          : 'Circuit breaker trip acknowledged'
+      );
       await load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not resume the fleet queue');
     } finally {
       setResumingQueue(false);
     }
-  }, [load]);
+  }, [load, data?.overview.queuePaused]);
 
   return (
-    <div className={cn('flex justify-end', className)} data-testid="fleet-control">
+    <div
+      className={cn('flex items-center justify-end gap-2', className)}
+      data-testid="fleet-control"
+    >
+      <FleetControllerBadge snapshot={data?.controller} onClick={() => setOpen(true)} />
       <FleetStatusBar
         counts={data?.overview.counts}
         circuitBreakerTripped={data?.overview.circuitBreakerTripped}
         circuitBreakerReason={data?.overview.circuitBreakerReason}
         queuePause={data?.overview.queuePaused}
+        breakerTrip={data?.overview.breakerTrip}
         onResumeQueue={() => void handleResumeQueue()}
         resumingQueue={resumingQueue}
         state={state}
@@ -146,6 +157,11 @@ export function FleetControl({ initialData, repositoryPath, className }: FleetCo
         onOpenChange={setOpen}
         onRefresh={() => void load()}
         refreshing={refreshing}
+        controller={
+          data?.controller ? (
+            <FleetControllerSection snapshot={data.controller} onChanged={() => void load()} />
+          ) : undefined
+        }
       />
     </div>
   );

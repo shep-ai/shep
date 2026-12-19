@@ -56,6 +56,7 @@ export interface OpportunityWeightsRow {
   strategic: number;
   weekly_review_hours: number;
   discovery_every_hours: number | null;
+  calibrate_estimates: number | null;
 }
 
 export function signalToDatabase(signal: Signal): SignalRow {
@@ -155,6 +156,8 @@ export function weightsToDatabase(weights: OpportunityWeights): OpportunityWeigh
     strategic: weights.strategic,
     weekly_review_hours: weights.weeklyReviewHours,
     discovery_every_hours: weights.discoveryEveryHours ?? null,
+    calibrate_estimates:
+      weights.calibrateEstimates === undefined ? null : weights.calibrateEstimates ? 1 : 0,
   };
 }
 
@@ -167,5 +170,8 @@ export function weightsFromDatabase(row: OpportunityWeightsRow): OpportunityWeig
     strategic: row.strategic,
     weeklyReviewHours: row.weekly_review_hours,
     ...defined({ discoveryEveryHours: row.discovery_every_hours }),
+    ...(row.calibrate_estimates === null || row.calibrate_estimates === undefined
+      ? {}
+      : { calibrateEstimates: row.calibrate_estimates !== 0 }),
   };
 }

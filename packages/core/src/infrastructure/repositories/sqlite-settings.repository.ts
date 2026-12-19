@@ -8,7 +8,10 @@
 
 import type Database from 'better-sqlite3';
 import { injectable } from 'tsyringe';
-import type { ISettingsRepository } from '../../application/ports/output/repositories/settings.repository.interface.js';
+import type {
+  ISettingsRepository,
+  RecordBreakerTripInput,
+} from '../../application/ports/output/repositories/settings.repository.interface.js';
 import type { Settings } from '../../domain/generated/output.js';
 import { SETTINGS_TELEMETRY_COLUMNS } from '../persistence/sqlite/mappers/settings-telemetry.mapper.js';
 import {
@@ -27,6 +30,33 @@ const TELEMETRY_INSERT_PARAMS = SETTINGS_TELEMETRY_COLUMNS.map((c) => `@${c}`).j
 const TELEMETRY_UPDATE_ASSIGNMENTS = SETTINGS_TELEMETRY_COLUMNS.map((c) => `${c} = @${c}`).join(
   ', '
 );
+
+/**
+ * Columns written by both INSERT and UPDATE, kept in one list so the two
+ * statements cannot drift. The first five were mapped but missing from both
+ * statements, so a user's change to them never reached the database.
+ */
+const SHARED_WRITE_COLUMNS = [
+  'notif_evt_workflow_started',
+  'notif_evt_workflow_completed',
+  'notif_evt_workflow_failed',
+  'exploration_max_iterations',
+  'feature_flag_scheduled_workflows',
+  'notif_evt_fleet_breaker_tripped',
+] as const;
+
+/**
+ * Written on INSERT only. After initialization the recorded breaker trip is
+ * owned by the guarded {@link SQLiteSettingsRepository.recordBreakerTrip}
+ * write; a whole-row update() from a settings object read before the trip
+ * must not erase it.
+ */
+const INSERT_ONLY_COLUMNS = ['workflow_breaker_trip'] as const;
+
+const INSERT_COLUMNS = [...SHARED_WRITE_COLUMNS, ...INSERT_ONLY_COLUMNS];
+const EXTRA_INSERT_COLUMNS = INSERT_COLUMNS.join(', ');
+const EXTRA_INSERT_PARAMS = INSERT_COLUMNS.map((c) => `@${c}`).join(', ');
+const EXTRA_UPDATE_ASSIGNMENTS = SHARED_WRITE_COLUMNS.map((c) => `${c} = @${c}`).join(', ');
 
 @injectable()
 export class SQLiteSettingsRepository implements ISettingsRepository {
@@ -103,6 +133,7 @@ export class SQLiteSettingsRepository implements ISettingsRepository {
         feature_flag_docs_first, feature_flag_autopilot, feature_flag_factory,
         feature_flag_sdlc_board, feature_flag_agent_coordination, feature_flag_self_learning,
         learning_config,
+        feature_flag_approval_audit, approval_audit_config, feature_flag_fleet_controller,
         messaging_enabled, messaging_gateway_url, messaging_device_id,
         messaging_gateway_client_id, messaging_debounce_ms, messaging_chat_buffer_ms,
         messaging_telegram_enabled, messaging_telegram_paired, messaging_telegram_chat_id,
@@ -111,7 +142,8 @@ export class SQLiteSettingsRepository implements ISettingsRepository {
         messaging_whatsapp_enabled, messaging_whatsapp_paired, messaging_whatsapp_chat_id,
         messaging_whatsapp_route_id, messaging_whatsapp_route_token, messaging_whatsapp_public_url,
         messaging_whatsapp_bot_token, messaging_whatsapp_pending_code, messaging_whatsapp_pending_expires_at,
-        ${TELEMETRY_INSERT_COLUMNS}
+        ${TELEMETRY_INSERT_COLUMNS},
+        ${EXTRA_INSERT_COLUMNS}
       ) VALUES (
         @id, @created_at, @updated_at,
         @model_analyze, @model_requirements, @model_plan, @model_implement, @model_default,
@@ -170,6 +202,7 @@ export class SQLiteSettingsRepository implements ISettingsRepository {
         @feature_flag_docs_first, @feature_flag_autopilot, @feature_flag_factory,
         @feature_flag_sdlc_board, @feature_flag_agent_coordination, @feature_flag_self_learning,
         @learning_config,
+        @feature_flag_approval_audit, @approval_audit_config, @feature_flag_fleet_controller,
         @messaging_enabled, @messaging_gateway_url, @messaging_device_id,
         @messaging_gateway_client_id, @messaging_debounce_ms, @messaging_chat_buffer_ms,
         @messaging_telegram_enabled, @messaging_telegram_paired, @messaging_telegram_chat_id,
@@ -178,7 +211,8 @@ export class SQLiteSettingsRepository implements ISettingsRepository {
         @messaging_whatsapp_enabled, @messaging_whatsapp_paired, @messaging_whatsapp_chat_id,
         @messaging_whatsapp_route_id, @messaging_whatsapp_route_token, @messaging_whatsapp_public_url,
         @messaging_whatsapp_bot_token, @messaging_whatsapp_pending_code, @messaging_whatsapp_pending_expires_at,
-        ${TELEMETRY_INSERT_PARAMS}
+        ${TELEMETRY_INSERT_PARAMS},
+        ${EXTRA_INSERT_PARAMS}
       )
     `);
 
@@ -349,6 +383,9 @@ export class SQLiteSettingsRepository implements ISettingsRepository {
         feature_flag_agent_coordination = @feature_flag_agent_coordination,
         feature_flag_self_learning = @feature_flag_self_learning,
         learning_config = @learning_config,
+        feature_flag_approval_audit = @feature_flag_approval_audit,
+        approval_audit_config = @approval_audit_config,
+        feature_flag_fleet_controller = @feature_flag_fleet_controller,
         harness_config = @harness_config,
         messaging_enabled = @messaging_enabled,
         messaging_gateway_url = @messaging_gateway_url,
@@ -374,7 +411,8 @@ export class SQLiteSettingsRepository implements ISettingsRepository {
         messaging_whatsapp_bot_token = @messaging_whatsapp_bot_token,
         messaging_whatsapp_pending_code = @messaging_whatsapp_pending_code,
         messaging_whatsapp_pending_expires_at = @messaging_whatsapp_pending_expires_at,
-        ${TELEMETRY_UPDATE_ASSIGNMENTS}
+        ${TELEMETRY_UPDATE_ASSIGNMENTS},
+        ${EXTRA_UPDATE_ASSIGNMENTS}
       WHERE id = @id
     `);
 
@@ -386,4 +424,48 @@ export class SQLiteSettingsRepository implements ISettingsRepository {
       throw new Error('Failed to update settings: no rows affected');
     }
   }
+
+  /**
+   * Record a fleet circuit breaker trip exactly once (spec 152).
+   *
+   * One guarded UPDATE: it lands only when no trip is open (none recorded, or
+   * the recorded one is at or before the acknowledgement) AND the
+   * acknowledgement is still the one the caller judged against — so a verdict
+   * read before the user's `fleet resume` cannot re-park the queue they just
+   * released. `COALESCE` keeps a pause already in force, with its original
+   * time and reason. Both timestamps are ISO-8601 UTC strings, so comparing
+   * them as text is ordering-correct.
+   *
+   * @returns true only for the caller whose write changed the row.
+   */
+  async recordBreakerTrip(input: RecordBreakerTripInput): Promise<boolean> {
+    const result = this.db
+      .prepare(
+        `UPDATE settings
+            SET workflow_breaker_trip = @trip,
+                workflow_queue_pause = COALESCE(workflow_queue_pause, @pause)
+          WHERE workflow_breaker_acknowledged_at IS @judgedAck
+            AND (workflow_breaker_trip IS NULL
+                 OR (workflow_breaker_acknowledged_at IS NOT NULL
+                     AND json_extract(workflow_breaker_trip, '$.trippedAt')
+                         <= workflow_breaker_acknowledged_at))`
+      )
+      .run({
+        trip: JSON.stringify({ ...input.trip, trippedAt: toIso(input.trip.trippedAt) }),
+        pause: input.pause
+          ? JSON.stringify({ ...input.pause, pausedAt: toIso(input.pause.pausedAt) })
+          : null,
+        judgedAck:
+          input.judgedAgainstAcknowledgedAt === undefined ||
+          input.judgedAgainstAcknowledgedAt === null
+            ? null
+            : toIso(input.judgedAgainstAcknowledgedAt),
+      });
+    return result.changes === 1;
+  }
+}
+
+/** ISO-8601 text for a timestamp field that may arrive as a Date or as stored text. */
+function toIso(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : String(value);
 }

@@ -13,6 +13,14 @@ export class InMemoryInvestigations implements IInvestigationRepository {
       .filter((row) => row.workItemId === workItemId)
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }
+  async findByFeatureId(featureId: string) {
+    return (
+      [...this.rows.values()]
+        .filter((row) => row.featureId === featureId)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())[0] ??
+      null
+    );
+  }
   async create(investigation: WorkItemInvestigation) {
     this.rows.set(investigation.id, investigation);
   }

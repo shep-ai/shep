@@ -908,6 +908,15 @@ export type AiChangeRiskSignal = SoftDeletableEntity & {
 
 ---
 
+### FleetControllerPolicy / FleetControlDecision / FleetAdmissionHold (spec 155)
+
+The agent-owned fleet controller: its single policy row (mode `FleetControllerMode` and the
+bounds), every decision it records (`FleetControlDecisionKind`, `FleetControlDecisionStatus`,
+rationale, evidence fingerprint, admission order, hold or retries) and the time-capped holds it
+places on one `FleetHoldScope`. `FeatureFlags.fleetController` turns it on.
+`FleetControllerAction` lists what a person can do; `FleetControllerTickOutcome` how a tick
+ended. See [fleet-controller.md](../architecture/fleet-controller.md).
+
 ## Maintaining This Document
 
 **Update when:**

@@ -26,7 +26,8 @@
       "harness": "Harness d'agent",
       "selfLearning": "Auto-apprentissage",
       "telemetry": "Métriques d'utilisation",
-      "a2a": "Connecter des agents"
+      "a2a": "Connecter des agents",
+      "approvalAudit": "Audit des approbations"
     },
     "language": {
       "title": "Langue",
@@ -86,6 +87,8 @@
       "defaultModeDescription": "Mode par défaut pour les nouvelles fonctionnalités créées via CLI ou interface web",
       "maxParallelFeatures": "Fonctionnalités parallèles maximum",
       "maxParallelFeaturesDescription": "Nombre maximum de fonctionnalités exécutant un agent en même temps. 0 signifie illimité. Les fonctionnalités supplémentaires sont mises en file d'attente et démarrent automatiquement dès qu'une place se libère.",
+      "breakerAutoPause": "Mettre la file en pause quand le disjoncteur se déclenche",
+      "breakerAutoPauseDescription": "Si trop d'exécutions d'agents échouent, le nouveau travail attend votre reprise. Désactivé : le déclenchement est seulement signalé.",
       "decisionTimeout": "Délai des questions",
       "decisionTimeoutDescription": "Durée pendant laquelle un agent en arrière-plan attend votre réponse avant de poursuivre avec l’option recommandée.",
       "modeRegular": "Standard",
@@ -222,7 +225,8 @@
       "inAppDescription": "Notifications dans l'interface Shep",
       "subsections": {
         "agentEvents": "Événements d'agent",
-        "pullRequestEvents": "Événements de pull request"
+        "pullRequestEvents": "Événements de pull request",
+        "fleetEvents": "Événements de la flotte"
       },
       "events": {
         "agentStarted": "Agent démarré",
@@ -235,7 +239,8 @@
         "prClosed": "PR fermée",
         "prChecksPassed": "Vérifications PR réussies",
         "prChecksFailed": "Vérifications PR échouées",
-        "prBlocked": "PR bloquée"
+        "prBlocked": "PR bloquée",
+        "fleetBreakerTripped": "Disjoncteur déclenché"
       },
       "failedToSave": "Échec de l'enregistrement des paramètres de notification",
       "hint": "Les notifications toast dans l'application vous tiennent informé. Ajustez finement quels événements du cycle de vie de l'agent déclenchent une notification.",
@@ -305,6 +310,10 @@
       "agentCoordinationDescription": "Quand deux fonctionnalités actives modifient les mêmes fichiers, un agent décide si l’une doit attendre l’autre",
       "selfLearning": "Harnais auto-apprenant",
       "selfLearningDescription": "Shep apprend de chaque exécution d’une fonctionnalité et propose de meilleures instructions, compétences et scripts pour ses agents. Vous approuvez chaque changement",
+      "approvalAudit": "Audit des approbations",
+      "approvalAuditDescription": "Faire revérifier par un auditeur indépendant un échantillon des approbations faites sans personne, et bloquer la fusion en cas de désaccord",
+      "fleetController": "Contrôleur de flotte",
+      "fleetControllerDescription": "Laissez un agent ordonner les fonctionnalités en file, suspendre un moment un type d'agent ou un dépôt en échec et relancer les exécutions plantées, dans des limites strictes. Vous pouvez annuler chaque décision",
       "groupPlatform": "Plateforme",
       "groupSoftwareFactory": "Usine logicielle",
       "groupExperimental": "Expérimental",
@@ -538,7 +547,8 @@
     "incidents": "Incidents",
     "factory": "Usine",
     "chat": "Chat",
-    "agentActivity": "Activité des agents"
+    "agentActivity": "Activité des agents",
+    "audits": "Audits des approbations"
   },
   "sidebar": {
     "features": "Fonctionnalités",
@@ -1657,7 +1667,8 @@
       "waiting_one": "{{count}} pari accepté attend de la capacité",
       "waiting_few": "{{count}} paris acceptés attendent de la capacité",
       "waiting_many": "{{count}} paris acceptés attendent de la capacité",
-      "waiting_other": "{{count}} paris acceptés attendent de la capacité"
+      "waiting_other": "{{count}} paris acceptés attendent de la capacité",
+      "raw": "{{raw}} h estimées, avant calibrage à partir des résultats"
     },
     "row": {
       "inLine": "Dans la ligne de la semaine",
@@ -1678,7 +1689,8 @@
         "urgent_many": "{{count}} urgents",
         "urgent_other": "{{count}} urgents",
         "revenue": "{{revenue}}/mois"
-      }
+      },
+      "calibrated": "Calibré à partir de {{timed}} résultats livrés : estimation enregistrée → calibrée"
     },
     "status": {
       "Proposed": "Proposée",
@@ -1741,7 +1753,8 @@
       "urgency": "Urgence",
       "strategic": "Stratégique",
       "weeklyReviewHours": "h de revue/semaine",
-      "save": "Enregistrer"
+      "save": "Enregistrer",
+      "calibrate": "Calibrer les estimations à partir des résultats"
     },
     "themes": {
       "title": "Thèmes des signaux non liés",
@@ -1798,7 +1811,11 @@
         "Pending": "En attente",
         "Solved": "Résolu",
         "Persisting": "Persiste"
-      }
+      },
+      "estimateApplied": "Le tableau calibre les estimations à partir de ces résultats : heures de revue ×{{hoursFactor}}",
+      "estimateNeeds": "Le calibrage a besoin de résultats avec heures de revue : {{timed}} sur {{min}}",
+      "estimateNeutral": "Les estimations correspondent aux résultats ; rien à calibrer",
+      "estimateOff": "Le calibrage à partir des résultats est désactivé pour cet espace"
     }
   },
   "incidents": {
@@ -2204,7 +2221,8 @@
       "improved": "En progrès",
       "unchanged": "Inchangée",
       "insufficient-data": "Pas encore assez d'exécutions",
-      "no-baseline": "Aucune version antérieure à comparer"
+      "no-baseline": "Aucune version antérieure à comparer",
+      "kept": "conservée"
     },
     "status": {
       "candidate": "Candidate",
@@ -2236,7 +2254,8 @@
       "edits": "Pourquoi chaque changement a été fait",
       "feedbackPlaceholder": "Facultatif : pourquoi vous la rejetez (Shep le lira la prochaine fois)",
       "adopt": "Adopter",
-      "reject": "Rejeter"
+      "reject": "Rejeter",
+      "kept": "Conservée malgré la régression par {{by}} le {{date}}"
     },
     "verdict": {
       "helped": "A aidé",
@@ -2252,6 +2271,135 @@
       "high": "Confiance élevée",
       "medium": "Confiance moyenne",
       "low": "Confiance faible"
+    },
+    "keep": "Conserver",
+    "kept": "Version actuelle conservée"
+  },
+  "audits": {
+    "title": "Audits des approbations",
+    "description": "Un auditeur indépendant revérifie les approbations faites sans personne. Un désaccord bloque la fusion jusqu'à votre examen.",
+    "loading": "Chargement…",
+    "empty": "Aucune approbation n'a encore été auditée.",
+    "summary": {
+      "title": "{{days}} derniers jours",
+      "empty": "Rien n'a encore été approuvé sans personne.",
+      "rate": "Taux de désaccord",
+      "audited": "Auditées",
+      "coverage": "Couverture",
+      "skipped": "Ignorées",
+      "holds": "Fusions bloquées",
+      "independence": "Auditeurs : {{agent}} autre agent, {{model}} autre modèle, {{fresh}} contexte neuf seulement"
+    },
+    "filters": {
+      "label": "Filtrer les audits",
+      "all": "Tous",
+      "disagreements": "Désaccords"
+    },
+    "fields": {
+      "gate": "Porte",
+      "mechanism": "Approuvé par",
+      "approved": "Approuvé le",
+      "status": "Statut",
+      "verdict": "Verdict",
+      "severity": "Gravité",
+      "independence": "Indépendance",
+      "evidence": "Diff issu de",
+      "resolution": "Résolution",
+      "findings": "Constats",
+      "proposal": "Durcissement proposé"
+    },
+    "detail": {
+      "title": "Audit {{id}}",
+      "holds": "Ce désaccord bloque la fusion automatique de la fonctionnalité.",
+      "noFindings": "Aucun constat."
+    },
+    "actions": {
+      "acknowledge": "Prendre acte",
+      "dismiss": "Rejeter",
+      "apply": "Appliquer le durcissement",
+      "revert": "Annuler",
+      "run": "Auditer maintenant"
+    },
+    "done": {
+      "acknowledge": "Audit pris en compte",
+      "dismiss": "Désaccord rejeté",
+      "apply": "Durcissement appliqué",
+      "revert": "Règles rétablies",
+      "run": "Audit terminé"
+    },
+    "factoryCard": "Désaccords d'audit",
+    "settings": {
+      "title": "Audit des approbations",
+      "description": "Comment les approbations faites sans personne sont revérifiées",
+      "sampleRate": "Taux d'échantillonnage",
+      "sampleRateDescription": "Part des approbations, hors portes de fusion et approbations autonomes du superviseur, qui sont auditées (de 0 à 1)",
+      "maxAuditsPerDay": "Audits par jour",
+      "maxAuditsPerDayDescription": "Au plus ce nombre d'audits sur 24 heures ; les autres sont notés comme ignorés",
+      "auditorAgentType": "Agent auditeur",
+      "auditorAgentTypeDescription": "Agent qui audite ; à défaut, l'agent qui a implémenté",
+      "sameAgent": "Le même que l'implémentation",
+      "auditorModel": "Modèle auditeur",
+      "auditorModelDescription": "Laisser vide pour choisir un autre modèle du catalogue",
+      "hold": "Bloquer la fusion en cas de désaccord",
+      "holdDescription": "Un désaccord ouvert ouvre la porte de fusion à une personne",
+      "policy": "Politique de durcissement",
+      "policyDescription": "Ce qu'il advient d'une règle plus stricte proposée par un auditeur",
+      "policies": {
+        "propose": "Me demander",
+        "apply_tightening": "Appliquer les graves, puis demander"
+      },
+      "hint": "Les audits tournent dans le démon et ne bloquent jamais l'exécution approuvée. Activez-les dans Feature flags."
+    }
+  },
+  "fleetController": {
+    "title": "Contrôleur de flotte",
+    "modeLabel": "Mode : {{mode}}",
+    "mode": {
+      "advisory": "Consultatif",
+      "autonomous": "Autonome"
+    },
+    "actions": {
+      "switch_to_advisory": "Passer en consultatif",
+      "switch_to_autonomous": "Passer en autonome",
+      "apply_proposal": "Appliquer",
+      "lift_hold": "Lever",
+      "clear_plan": "Effacer le plan"
+    },
+    "nextUp": "À suivre",
+    "emptyQueue": "Rien en file d'attente.",
+    "held": "suspendue",
+    "priority": "priorité {{priority}}",
+    "score": "score {{score}}",
+    "holds": "Suspensions",
+    "noHolds": "Aucune suspension.",
+    "holdUntil": "jusqu'à {{time}}",
+    "proposals": "Propositions",
+    "noProposals": "Aucune proposition en attente.",
+    "recent": "Décisions récentes",
+    "noDecisions": "Aucune décision pour l'instant.",
+    "loading": "Chargement du contrôleur de flotte",
+    "error": "Impossible de charger le contrôleur de flotte",
+    "done": "Fait",
+    "failed": "Le contrôleur de flotte n'a pas pu le faire",
+    "badge": "Contrôleur : {{mode}} · {{holds}} suspensions · {{proposals}} propositions",
+    "kind": {
+      "admission_order": "Ordre d'admission",
+      "hold": "Suspension",
+      "retry": "Relance",
+      "no_action": "Aucune action"
+    },
+    "status": {
+      "proposed": "Proposée",
+      "applied": "Appliquée",
+      "stale": "Périmée",
+      "rejected": "Rejetée",
+      "failed": "Échouée",
+      "overridden": "Annulée",
+      "expired": "Expirée"
+    },
+    "scope": {
+      "agent_type": "Type d'agent",
+      "repository": "Dépôt"
     }
   }
 }

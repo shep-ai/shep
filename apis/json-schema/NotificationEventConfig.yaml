@@ -90,6 +90,10 @@ properties:
     type: boolean
     default: true
     description: Notify when a scheduled workflow execution fails
+  fleetBreakerTripped:
+    type: boolean
+    default: true
+    description: Notify when the fleet circuit breaker trips (spec 152)
 required:
   - agentStarted
   - phaseCompleted

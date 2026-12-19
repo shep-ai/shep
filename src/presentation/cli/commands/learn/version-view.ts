@@ -22,5 +22,14 @@ export function versionFields(version: LearnedHarnessVersion): DetailField[] {
     field('sourceFeature', version.sourceFeatureId && shortId(version.sourceFeatureId)),
     field('notes', version.notes),
     field('reason', version.statusReason),
+    field('adoptedBy', version.adoptedBy),
+    field(
+      'kept',
+      version.regressionKeptAt &&
+        t(`${LEARN}.fields.keptValue`, {
+          by: version.regressionKeptBy ?? '',
+          date: isoDay(version.regressionKeptAt),
+        })
+    ),
   ];
 }

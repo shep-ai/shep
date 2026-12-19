@@ -107,4 +107,18 @@ describe('SQLiteInvestigationRepository', () => {
     expect((await repo.listByWorkItem('item-1')).map((i) => i.id)).toEqual(['inv-2', 'inv-1']);
     expect(await repo.findById('missing')).toBeNull();
   });
+
+  it('finds the newest investigation that became a feature (spec 155)', async () => {
+    await repo.create({ ...PENDING, id: 'inv-1', featureId: 'feat-1' });
+    await repo.create({
+      ...PENDING,
+      id: 'inv-2',
+      featureId: 'feat-1',
+      createdAt: T2,
+      updatedAt: T2,
+    });
+    await repo.create({ ...PENDING, id: 'inv-3', featureId: 'feat-2' });
+    expect((await repo.findByFeatureId('feat-1'))?.id).toBe('inv-2');
+    expect(await repo.findByFeatureId('feat-none')).toBeNull();
+  });
 });

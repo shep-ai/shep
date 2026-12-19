@@ -20,6 +20,9 @@ import {
   scoreOpportunity,
   type ScoredOpportunity,
 } from '../../../domain/shared/opportunity-score.js';
+import type { IOutcomeRepository } from '../../ports/output/repositories/outcome-repository.interface.js';
+import type { ISettingsRepository } from '../../ports/output/repositories/settings.repository.interface.js';
+import { spaceEstimate } from '../outcomes/space-calibration.js';
 import type { ISpaceRepository } from '../../ports/output/repositories/space-repository.interface.js';
 import type { IProductLineRepository } from '../../ports/output/repositories/product-line-repository.interface.js';
 import type {
@@ -87,7 +90,9 @@ export class ManageOpportunitiesUseCase {
     @inject('IOpportunityWeightsRepository')
     private readonly weights: IOpportunityWeightsRepository,
     @inject('ISpaceRepository') private readonly spaces: ISpaceRepository,
-    @inject('IProductLineRepository') private readonly productLines: IProductLineRepository
+    @inject('IProductLineRepository') private readonly productLines: IProductLineRepository,
+    @inject('IOutcomeRepository') private readonly outcomes: IOutcomeRepository,
+    @inject('ISettingsRepository') private readonly settings: ISettingsRepository
   ) {}
 
   async create(
@@ -162,9 +167,15 @@ export class ManageOpportunitiesUseCase {
     if (!found.ok) return found;
     const signals = await this.signals.list({ opportunityId: found.opportunity.id });
     const weights = await weightsFor(this.weights, found.opportunity.spaceId);
+    const calibration = await spaceEstimate(
+      this.outcomes,
+      this.opportunities,
+      await this.settings.load(),
+      weights
+    );
     return {
       ok: true,
-      detail: { ...scoreOpportunity(found.opportunity, signals, weights), signals },
+      detail: { ...scoreOpportunity(found.opportunity, signals, weights, calibration), signals },
     };
   }
 

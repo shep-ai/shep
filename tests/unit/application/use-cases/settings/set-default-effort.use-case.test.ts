@@ -4,6 +4,7 @@ import { SetDefaultEffortUseCase } from '@/application/use-cases/settings/set-de
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
 import { createDefaultSettings } from '@/domain/factories/settings-defaults.factory.js';
 import { AgentEffort, type Settings } from '@/domain/generated/output.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 describe('SetDefaultEffortUseCase', () => {
   let stored: Settings;
@@ -13,6 +14,7 @@ describe('SetDefaultEffortUseCase', () => {
   beforeEach(() => {
     stored = createDefaultSettings();
     repository = {
+      ...createMockSettingsRepository(),
       initialize: vi.fn(),
       load: vi.fn(async () => stored),
       update: vi.fn(async (s: Settings) => {

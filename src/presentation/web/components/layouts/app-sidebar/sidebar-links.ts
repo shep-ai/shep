@@ -9,6 +9,7 @@
 
 import {
   Activity,
+  ShieldCheck,
   ArrowLeftRight,
   Boxes,
   Brain,
@@ -74,6 +75,14 @@ export const SIDEBAR_LINKS: readonly SidebarLink[] = [
     href: '/learning',
     prefix: true,
     flag: 'selfLearning',
+  },
+  // Spec 154: independent audit of approvals made without a person.
+  {
+    icon: ShieldCheck,
+    labelKey: 'audits',
+    href: '/audits',
+    prefix: true,
+    flag: 'approvalAudit',
   },
   { icon: Boxes, labelKey: 'spaces', href: '/spaces', prefix: true, flag: 'spaces' },
   {

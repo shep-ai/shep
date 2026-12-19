@@ -98,6 +98,11 @@ export function HarnessVersionList({ versions, selectedId, hrefFor }: HarnessVer
                 </span>
               ) : null}
               <TrendMark trend={trend} />
+              {version.regressionKeptAt ? (
+                <span className="text-muted-foreground text-[11px]" data-testid="version-kept">
+                  {t('learning.trend.kept')}
+                </span>
+              ) : null}
             </div>
           </Link>
         </li>

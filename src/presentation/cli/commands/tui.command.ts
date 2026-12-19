@@ -28,6 +28,8 @@ import { StopFeatureChatsUseCase } from '@/application/use-cases/feature-console
 import { ReportHostActivityUseCase } from '@/application/use-cases/agent-activity/report-host-activity.use-case.js';
 import type { GetFeatureConsoleSnapshotInput } from '@/application/use-cases/feature-console/feature-console.types.js';
 import { ListAgentQuestionInboxUseCase } from '@/application/use-cases/agents/list-agent-question-inbox.use-case.js';
+import type { ManageFleetControllerUseCase } from '@/application/use-cases/fleet/controller/manage-fleet-controller.use-case.js';
+import { fleetControllerDeps } from '../../tui/feature-console/console-fleet-controller.js';
 import { AnswerAgentQuestionUseCase } from '@/application/use-cases/agents/answer-agent-question.use-case.js';
 import { CreateFeatureUseCase } from '@/application/use-cases/features/create/create-feature.use-case.js';
 import { LoadSettingsUseCase } from '@/application/use-cases/settings/load-settings.use-case.js';
@@ -81,6 +83,8 @@ interface ConsoleUseCases {
   /** Learned-harness decisions (spec 150): pending inbox questions and their answers. */
   inbox: Pick<ListAgentQuestionInboxUseCase, 'execute'>;
   answer: Pick<AnswerAgentQuestionUseCase, 'execute'>;
+  /** The fleet controller overlay (spec 155). */
+  fleetController: Pick<ManageFleetControllerUseCase, 'get' | 'perform'>;
   createFeature: Pick<CreateFeatureUseCase, 'execute'>;
   settings: Pick<LoadSettingsUseCase, 'execute'>;
 }
@@ -115,6 +119,9 @@ const defaults: Required<TuiCommandOptions> = {
     stopChats: container.resolve(StopFeatureChatsUseCase),
     hostActivity: container.resolve(ReportHostActivityUseCase),
     inbox: container.resolve(ListAgentQuestionInboxUseCase),
+    fleetController: container.resolve<ManageFleetControllerUseCase>(
+      'ManageFleetControllerUseCase'
+    ),
     answer: container.resolve(AnswerAgentQuestionUseCase),
     createFeature: container.resolve(CreateFeatureUseCase),
     settings: container.resolve(LoadSettingsUseCase),
@@ -237,6 +244,8 @@ console sets @shep_status for status-right:
         reportActivity: (report) => useCases.hostActivity.execute(report),
         releaseActivity: () => useCases.hostActivity.release(),
         ...harnessDecisionDeps({ inbox: useCases.inbox, answer: useCases.answer }, tuiT),
+        ...(settings?.featureFlags?.fleetController === true &&
+          fleetControllerDeps(useCases.fleetController, tuiT)),
         createFeature: createFeatureDep(useCases.createFeature, tuiT),
         ...(explore && { explore }),
         ...(options.notify && {

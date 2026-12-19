@@ -451,6 +451,24 @@ describe('GetFeatureConsoleSnapshotUseCase', () => {
       expect(fleet.circuitBreakerTripped).toBe(true);
     });
 
+    it('carries the open recorded trip with a real Date (spec 152)', async () => {
+      fleetOverview.execute.mockResolvedValue({
+        ...healthyFleet(),
+        breakerTrip: {
+          trippedAt: '2026-10-24T11:50:00Z',
+          reason: 'Consecutive failure threshold reached (4/4)',
+          trigger: 'consecutive_failures',
+        },
+      });
+
+      const { fleet } = await useCase.execute();
+
+      expect(fleet.breakerTrip).toEqual({
+        trippedAt: new Date('2026-10-24T11:50:00Z'),
+        reason: 'Consecutive failure threshold reached (4/4)',
+      });
+    });
+
     it('reports a healthy fleet as unpaused and untripped', async () => {
       const { fleet } = await useCase.execute();
 

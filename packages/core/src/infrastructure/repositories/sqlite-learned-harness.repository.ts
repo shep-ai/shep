@@ -50,11 +50,11 @@ export class SQLiteLearnedHarnessRepository implements ILearnedHarnessRepository
         `INSERT INTO learned_harness_versions (
           id, scope, repository_path, space_id, product_line_id, parent_version_id, status,
           origin, components, notes, source_feature_id, refinement_run_id, status_reason,
-          created_at, updated_at
+          adopted_by, regression_kept_at, regression_kept_by, created_at, updated_at
         ) VALUES (
           @id, @scope, @repository_path, @space_id, @product_line_id, @parent_version_id, @status,
           @origin, @components, @notes, @source_feature_id, @refinement_run_id, @status_reason,
-          @created_at, @updated_at
+          @adopted_by, @regression_kept_at, @regression_kept_by, @created_at, @updated_at
         )`
       )
       .run(versionToRow(version));
@@ -111,7 +111,7 @@ export class SQLiteLearnedHarnessRepository implements ILearnedHarnessRepository
     return null;
   }
 
-  async adopt(id: string): Promise<void> {
+  async adopt(id: string, actor?: string): Promise<void> {
     const adopt = this.db.transaction((versionId: string) => {
       const row = this.db
         .prepare('SELECT * FROM learned_harness_versions WHERE id = ?')
@@ -134,10 +134,21 @@ export class SQLiteLearnedHarnessRepository implements ILearnedHarnessRepository
           versionId
         );
       this.db
-        .prepare('UPDATE learned_harness_versions SET status = ?, updated_at = ? WHERE id = ?')
-        .run(LearnedHarnessStatus.Adopted, now, versionId);
+        .prepare(
+          'UPDATE learned_harness_versions SET status = ?, adopted_by = ?, updated_at = ? WHERE id = ?'
+        )
+        .run(LearnedHarnessStatus.Adopted, actor ?? null, now, versionId);
     });
     adopt(id);
+  }
+
+  async setRegressionKept(id: string, actor: string, at: Date): Promise<void> {
+    this.db
+      .prepare(
+        `UPDATE learned_harness_versions
+         SET regression_kept_at = ?, regression_kept_by = ?, updated_at = ? WHERE id = ?`
+      )
+      .run(at.getTime(), actor, Date.now(), id);
   }
 
   async updateStatus(id: string, status: LearnedHarnessStatus, reason?: string): Promise<void> {

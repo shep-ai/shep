@@ -177,6 +177,11 @@ Key properties:
 
 ## Deterministic guardrails (spec 111)
 
+Approvals the guardrails or an autonomous supervisor make are recorded and sampled for an
+independent audit when the `approvalAudit` flag is on; see
+[approval-audit.md](./approval-audit.md) (spec 154).
+
+
 A supervisor can be configured with **deterministic** bounds that decide a gate
 *before* the LLM evaluator runs. They exist because mathematical and path bounds
 (`diff <= 250 lines`, zero blocked file paths, CI green) are exact, cost no
@@ -574,3 +579,5 @@ This satisfies NFR-14 — byte-identical default behavior.
   namespace
 - [Spec 014 team-execution protocol](../../specs/014-ui-sidebar/team-execution.md)
 - [Clean Architecture](./clean-architecture.md)
+- [Fleet controller](./fleet-controller.md) — whole-fleet admission order, holds and retries
+  (spec 155); never approves a gate

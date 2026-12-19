@@ -40,6 +40,9 @@ const EVENT_TO_MESSAGE_KIND: Partial<Record<NotificationEventType, WhatsAppMessa
   [NotificationEventType.AgentCompleted]: WhatsAppMessageKind.AgentCompleted,
   [NotificationEventType.AgentFailed]: WhatsAppMessageKind.AgentFailed,
   [NotificationEventType.AgentQuestionBlocking]: WhatsAppMessageKind.AgentQuestion,
+  // FleetBreakerTripped (spec 152) is deliberately absent: WhatsApp messages go
+  // to a feature's or application's thread, there is no fleet-wide thread, and
+  // no generic error message kind exists to carry it.
 };
 
 /** Resolve the thread-mapping target (kind + id) from a notification's featureId. */

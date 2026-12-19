@@ -21,6 +21,7 @@ import { createHistoryCommand, createStatusCommand } from './read.commands.js';
 import { createDiffCommand, createShowCommand } from './show.commands.js';
 import {
   createAdoptCommand,
+  createKeepCommand,
   createReflectCommand,
   createRejectCommand,
   createRollbackCommand,
@@ -36,5 +37,6 @@ export function createLearnCommand(): Command {
     .addCommand(createAdoptCommand())
     .addCommand(createRejectCommand())
     .addCommand(createRollbackCommand())
+    .addCommand(createKeepCommand())
     .addCommand(createReflectCommand());
 }

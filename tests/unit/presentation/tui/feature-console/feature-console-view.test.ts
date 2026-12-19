@@ -126,6 +126,7 @@ describe('FeatureConsoleView', () => {
       sendChat: vi.fn(),
       answerChat: vi.fn(),
       answerHarnessDecision: vi.fn(),
+      performFleetController: vi.fn(),
       createFeature: vi.fn(),
       quit: vi.fn(),
       requestRender: vi.fn(),
@@ -646,6 +647,28 @@ describe('FeatureConsoleView', () => {
     });
   });
 
+  describe('fleet controller (spec 155)', () => {
+    it('ignores m while the controller is not offered', () => {
+      view.setSnapshot(snapshot([row('aaaa1111')]));
+      press('m');
+      expect(screen().join('\n')).not.toContain('Fleet controller');
+    });
+
+    it('opens the controller overlay with m when offered, and closes it with esc', () => {
+      view = new FeatureConsoleView({
+        t,
+        rows: () => height,
+        intents: intents as unknown as FeatureConsoleIntents,
+        fleetController: true,
+      });
+      view.setSnapshot(snapshot([row('aaaa1111')]));
+      press('m');
+      expect(screen().join('\n')).toContain('Fleet controller');
+      press('\x1b');
+      expect(screen().join('\n')).not.toContain('Fleet controller');
+    });
+  });
+
   describe('chat (spec 147)', () => {
     const chat = {
       featureId: 'aaaa1111-0000-0000',
@@ -796,6 +819,22 @@ describe('FeatureConsoleView', () => {
 
       press('u', 'q');
       expect(intents.releaseQueue).not.toHaveBeenCalled();
+    });
+
+    it('acknowledges an open trip that parked nothing, through the same intent (spec 152)', () => {
+      view.setSnapshot(
+        snapshot([row('aaaa1111')], {
+          circuitBreakerTripped: true,
+          breakerTrip: { trippedAt: new Date('2026-10-24T11:50:00Z'), reason: 'tripped' },
+        })
+      );
+      expect(screen()[height - 1]).toContain('acknowledge trip');
+
+      press('u');
+      expect(screen()[height - 2]).toContain('Acknowledge the breaker trip?');
+
+      press('y');
+      expect(intents.releaseQueue).toHaveBeenCalledTimes(1);
     });
 
     it('ignores u when the queue is draining', () => {

@@ -4,6 +4,7 @@ import { CompleteWebOnboardingUseCase } from '@/application/use-cases/settings/c
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
 import { createDefaultSettings } from '@/domain/factories/settings-defaults.factory.js';
 import { AgentEffort, AgentType, type Settings } from '@/domain/generated/output.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 /**
  * The Settings page's agent/model picker saves through this use case. It must
@@ -18,6 +19,7 @@ describe('CompleteWebOnboardingUseCase', () => {
   beforeEach(() => {
     stored = createDefaultSettings();
     repository = {
+      ...createMockSettingsRepository(),
       initialize: vi.fn(),
       load: vi.fn(async () => stored),
       update: vi.fn(async (s: Settings) => {

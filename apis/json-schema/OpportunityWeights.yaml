@@ -23,6 +23,9 @@ properties:
   discoveryEveryHours:
     type: number
     description: Hours between automatic discovery runs; unset turns discovery off
+  calibrateEstimates:
+    type: boolean
+    description: Apply outcome calibration to this space's scores and line; unset means on (spec 153)
 required:
   - spaceId
   - reach

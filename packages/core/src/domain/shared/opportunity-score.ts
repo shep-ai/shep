@@ -7,6 +7,11 @@
  *           + urgency × urgentSignals + strategic × (strategic ? 1 : 0)
  *   score = value × confidence ÷ reviewHours
  *
+ * With an estimate calibration (spec 153) the score, ranking and line use the
+ * calibrated review hours and confidence; the stored estimates never change
+ * and every scored opportunity carries both, so surfaces can show raw and
+ * calibrated side by side.
+ *
  * Pure: no I/O. Per the domain/ convention, relative imports carry no
  * extension.
  */
@@ -17,6 +22,8 @@ import {
   type OpportunityWeights,
   type Signal,
 } from '../generated/output';
+import { NO_CALIBRATION, type EstimateCalibration } from './estimate-calibration';
+import { sourceOf } from './outcomes';
 
 /** Revenue weights count each this much a month. */
 export const REVENUE_UNIT = 1_000;
@@ -58,12 +65,23 @@ export interface OpportunityEvidence {
   urgentSignals: number;
 }
 
+/** An opportunity's estimates as stored and as calibrated (spec 153). */
+export interface OpportunityEstimate {
+  reviewHours: number;
+  confidence: number;
+  /** Stored hours × the space's hours factor, at most MAX_REVIEW_HOURS. */
+  calibratedReviewHours: number;
+  /** Stored confidence × its source's factor, at most 1. */
+  calibratedConfidence: number;
+}
+
 export interface ScoredOpportunity {
   opportunity: Opportunity;
   evidence: OpportunityEvidence;
   value: number;
-  /** Value per review hour, after confidence. */
+  /** Value per review hour, after confidence (both calibrated when calibration applies). */
   score: number;
+  estimate: OpportunityEstimate;
 }
 
 export interface OpportunityLine {
@@ -71,9 +89,14 @@ export interface OpportunityLine {
   inLine: ScoredOpportunity[];
   /** Accepted opportunities that did not fit, by score. */
   waiting: ScoredOpportunity[];
+  /** Calibrated review hours of the line. */
   usedHours: number;
+  /** The same line's hours as stored. */
+  rawUsedHours: number;
   capacityHours: number;
 }
+
+const MAX_CONFIDENCE = 1;
 
 function customerKey(customer: string | undefined): string | undefined {
   const key = customer?.trim().toLowerCase();
@@ -115,15 +138,46 @@ export function opportunityValue(
   );
 }
 
+export function estimateOf(
+  opportunity: Pick<Opportunity, 'reviewHours' | 'confidence' | 'source'>,
+  calibration: EstimateCalibration = NO_CALIBRATION
+): OpportunityEstimate {
+  return {
+    reviewHours: opportunity.reviewHours,
+    confidence: opportunity.confidence,
+    calibratedReviewHours: Math.min(
+      opportunity.reviewHours * calibration.hoursFactor,
+      MAX_REVIEW_HOURS
+    ),
+    calibratedConfidence: Math.min(
+      opportunity.confidence * calibration.confidenceFactorBySource[sourceOf(opportunity)],
+      MAX_CONFIDENCE
+    ),
+  };
+}
+
 export function scoreOpportunity(
   opportunity: Opportunity,
   signals: readonly Signal[],
-  weights: Omit<OpportunityWeights, 'spaceId'>
+  weights: Omit<OpportunityWeights, 'spaceId'>,
+  calibration: EstimateCalibration = NO_CALIBRATION
 ): ScoredOpportunity {
   const evidence = evidenceOf(signals);
   const value = opportunityValue(opportunity, evidence, weights);
-  const hours = Math.max(opportunity.reviewHours, MIN_REVIEW_HOURS);
-  return { opportunity, evidence, value, score: (value * opportunity.confidence) / hours };
+  const estimate = estimateOf(opportunity, calibration);
+  const hours = Math.max(estimate.calibratedReviewHours, MIN_REVIEW_HOURS);
+  return {
+    opportunity,
+    evidence,
+    value,
+    score: (value * estimate.calibratedConfidence) / hours,
+    estimate,
+  };
+}
+
+/** Review hours an opportunity holds on the line: calibrated when calibration applies. */
+function lineHours(scored: ScoredOpportunity): number {
+  return scored.estimate.calibratedReviewHours;
 }
 
 /** Best score first; ties go to the cheaper review, then the older opportunity. */
@@ -131,7 +185,7 @@ export function rankOpportunities(scored: readonly ScoredOpportunity[]): ScoredO
   return [...scored].sort(
     (a, b) =>
       b.score - a.score ||
-      a.opportunity.reviewHours - b.opportunity.reviewHours ||
+      lineHours(a) - lineHours(b) ||
       a.opportunity.createdAt.getTime() - b.opportunity.createdAt.getTime()
   );
 }
@@ -146,16 +200,17 @@ export function drawLine(
 ): OpportunityLine {
   const ranked = rankOpportunities(scored);
   const inLine = ranked.filter((s) => s.opportunity.status === OpportunityStatus.Building);
-  let usedHours = inLine.reduce((sum, s) => sum + s.opportunity.reviewHours, 0);
+  let usedHours = inLine.reduce((sum, s) => sum + lineHours(s), 0);
   const waiting: ScoredOpportunity[] = [];
   for (const candidate of ranked) {
     if (candidate.opportunity.status !== OpportunityStatus.Accepted) continue;
-    if (usedHours + candidate.opportunity.reviewHours <= capacityHours) {
+    if (usedHours + lineHours(candidate) <= capacityHours) {
       inLine.push(candidate);
-      usedHours += candidate.opportunity.reviewHours;
+      usedHours += lineHours(candidate);
     } else {
       waiting.push(candidate);
     }
   }
-  return { inLine, waiting, usedHours, capacityHours };
+  const rawUsedHours = inLine.reduce((sum, s) => sum + s.opportunity.reviewHours, 0);
+  return { inLine, waiting, usedHours, rawUsedHours, capacityHours };
 }

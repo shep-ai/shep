@@ -1,6 +1,7 @@
 /** Sample outcomes for the Opportunities stories (spec 130). */
 
 import {
+  OpportunitySource,
   OpportunityStatus,
   OutcomeVerdict,
   type OpportunityOutcome,
@@ -54,4 +55,26 @@ export const PERSISTING_OUTCOME: OutcomeView = {
   outcome: { ...SOLVED_OUTCOME.outcome, verdict: OutcomeVerdict.Persisting, signalsAfter: 5 },
 };
 
-export const CALIBRATION: OutcomeCalibration = { judged: 4, solved: 3, timed: 2, hoursRatio: 1.4 };
+export const CALIBRATION: OutcomeCalibration = {
+  judged: 4,
+  solved: 3,
+  timed: 2,
+  hoursRatio: 1.4,
+  bySource: {
+    [OpportunitySource.Manual]: { judged: 3, solved: 2 },
+    [OpportunitySource.Theme]: { judged: 0, solved: 0 },
+    [OpportunitySource.Discovery]: { judged: 1, solved: 1 },
+  },
+};
+
+/** A space with nothing judged yet. */
+export const EMPTY_CALIBRATION: OutcomeCalibration = {
+  judged: 0,
+  solved: 0,
+  timed: 0,
+  bySource: {
+    [OpportunitySource.Manual]: { judged: 0, solved: 0 },
+    [OpportunitySource.Theme]: { judged: 0, solved: 0 },
+    [OpportunitySource.Discovery]: { judged: 0, solved: 0 },
+  },
+};

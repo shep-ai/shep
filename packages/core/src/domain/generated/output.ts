@@ -485,6 +485,28 @@ export type FleetQueuePause = {
    */
   reason: string;
 };
+export enum FleetBreakerTrigger {
+  ConsecutiveFailures = 'consecutive_failures',
+  FailureRate = 'failure_rate',
+}
+
+/**
+ * A recorded fleet circuit breaker trip
+ */
+export type FleetBreakerTrip = {
+  /**
+   * When the trip was recorded
+   */
+  trippedAt: any;
+  /**
+   * Human-readable reason (counts and thresholds only)
+   */
+  reason: string;
+  /**
+   * Which threshold tripped
+   */
+  trigger: FleetBreakerTrigger;
+};
 
 /**
  * Global workflow configuration defaults
@@ -515,7 +537,11 @@ export type WorkflowConfig = {
    */
   breakerAcknowledgedAt?: any;
   /**
-   * Whether a tripped circuit breaker parks the admission queue (default: false)
+   * The last recorded fleet circuit breaker trip; open while recorded after breakerAcknowledgedAt
+   */
+  breakerTrip?: FleetBreakerTrip;
+  /**
+   * Whether a tripped circuit breaker parks the admission queue (default true)
    */
   circuitBreakerAutoPauseQueue?: boolean;
   /**
@@ -719,6 +745,10 @@ export type NotificationEventConfig = {
    * Notify when a scheduled workflow execution fails
    */
   workflowFailed?: boolean;
+  /**
+   * Notify when the fleet circuit breaker trips (spec 152)
+   */
+  fleetBreakerTripped?: boolean;
 };
 
 /**
@@ -859,6 +889,50 @@ export type FeatureFlags = {
    * Self-learning harness — reflect on runs and propose harness changes; off by default (spec 150)
    */
   selfLearning: boolean;
+  /**
+   * Independent audit of approvals made without a person; off by default (spec 154)
+   */
+  approvalAudit: boolean;
+  /**
+   * Agent-owned fleet controller — orders admission, holds a failing scope, retries crashes; off by default (spec 155)
+   */
+  fleetController: boolean;
+};
+export type float = any;
+export type float64 = float;
+export enum GuardrailTighteningPolicy {
+  Propose = 'propose',
+  ApplyTightening = 'apply_tightening',
+}
+
+/**
+ * Independent approval audit settings (spec 154)
+ */
+export type ApprovalAuditConfig = {
+  /**
+   * Share of approvals outside the always-audit categories that are audited, 0..1
+   */
+  sampleRate: float64;
+  /**
+   * Most audits run in any rolling 24 hours; the rest are recorded as skipped
+   */
+  maxAuditsPerDay: number;
+  /**
+   * Agent type that audits; unset uses the implementer's agent type
+   */
+  auditorAgentType?: AgentType;
+  /**
+   * Model that audits; unset picks a different catalogued model when one exists
+   */
+  auditorModel?: string;
+  /**
+   * An open disagreement makes the merge gate wait for a person
+   */
+  holdMergeOnDisagreement: boolean;
+  /**
+   * Whether proposed tightenings only reach the inbox or High-severity ones apply at once
+   */
+  tighteningPolicy: GuardrailTighteningPolicy;
 };
 export enum LearningMode {
   Off = 'off',
@@ -869,8 +943,6 @@ export enum HarnessRecursion {
   Parallel = 'parallel',
   Sequential = 'sequential',
 }
-export type float = any;
-export type float64 = float;
 export enum HarnessAdoptionPolicy {
   Manual = 'manual',
   AutoTextOnly = 'auto-text-only',
@@ -1480,6 +1552,308 @@ export type Settings = BaseEntity & {
    * Self-learning harness settings (optional, defaults applied at runtime)
    */
   learning?: LearningConfig;
+  /**
+   * Independent approval audit settings (optional, defaults applied at runtime)
+   */
+  approvalAudit?: ApprovalAuditConfig;
+};
+export enum GuardrailGateType {
+  prd = 'prd',
+  plan = 'plan',
+  merge = 'merge',
+  all = 'all',
+}
+export enum AutomaticApprovalMechanism {
+  GuardrailAutoApprove = 'guardrail_auto_approve',
+  SupervisorAutonomous = 'supervisor_autonomous',
+  LowRiskBatch = 'low_risk_batch',
+  PreAuthorizedGate = 'pre_authorized_gate',
+}
+export enum SupervisorScopeType {
+  global = 'global',
+  repo = 'repo',
+  app = 'app',
+}
+export enum ApprovalAuditStatus {
+  NotSampled = 'not_sampled',
+  Pending = 'pending',
+  Running = 'running',
+  Completed = 'completed',
+  Skipped = 'skipped',
+}
+export enum ApprovalAuditSkipReason {
+  BudgetExhausted = 'budget_exhausted',
+  EvidenceUnavailable = 'evidence_unavailable',
+}
+export enum ApprovalAuditVerdict {
+  Agree = 'agree',
+  Disagree = 'disagree',
+  Inconclusive = 'inconclusive',
+}
+export enum ApprovalAuditSeverity {
+  Low = 'low',
+  Medium = 'medium',
+  High = 'high',
+}
+export enum GuardrailTighteningKind {
+  LowerMaxDiffLines = 'lower_max_diff_lines',
+  LowerMaxFilesChanged = 'lower_max_files_changed',
+  AddBlockedPath = 'add_blocked_path',
+  RequireCiPass = 'require_ci_pass',
+  DisableAutoApprove = 'disable_auto_approve',
+  DisablePreAuthorizedGate = 'disable_pre_authorized_gate',
+}
+export enum AuditorIndependence {
+  DifferentAgent = 'different_agent',
+  DifferentModel = 'different_model',
+  FreshContext = 'fresh_context',
+}
+export enum ApprovalAuditEvidenceSource {
+  Checkpoint = 'checkpoint',
+  LiveWorktree = 'live_worktree',
+}
+export enum ApprovalAuditResolution {
+  Open = 'open',
+  Acknowledged = 'acknowledged',
+  Applied = 'applied',
+  Dismissed = 'dismissed',
+  Reverted = 'reverted',
+}
+
+/**
+ * An approval that closed without a person, and its independent audit
+ */
+export type ApprovalAudit = BaseEntity & {
+  /**
+   * Feature whose gate was approved
+   */
+  featureId: string;
+  /**
+   * Agent run that reached the gate
+   */
+  agentRunId: string;
+  /**
+   * Gate that was approved (prd, plan or merge)
+   */
+  gate: GuardrailGateType;
+  /**
+   * Which automatic path approved it
+   */
+  mechanism: AutomaticApprovalMechanism;
+  /**
+   * Actor recorded on the approval, e.g. supervisor:<runId>
+   */
+  actorId?: string;
+  /**
+   * Scope of the policy or settings that granted the approval
+   */
+  scopeType: SupervisorScopeType;
+  /**
+   * App or repository id of that scope
+   */
+  scopeId?: string;
+  /**
+   * Guardrail rule that permitted a guardrail or low-risk approval
+   */
+  guardrailRuleId?: string;
+  /**
+   * Supervisor decision behind an autonomous approval
+   */
+  supervisorDecisionId?: string;
+  /**
+   * Git checkpoint commit at approval time (spec 138)
+   */
+  checkpointCommit?: string;
+  /**
+   * When the gate closed
+   */
+  approvedAt: any;
+  /**
+   * Chosen for audit
+   */
+  sampled: boolean;
+  /**
+   * Chosen by an always-audit category rather than by sampling
+   */
+  alwaysAudit: boolean;
+  /**
+   * Lifecycle of the audit
+   */
+  status: ApprovalAuditStatus;
+  /**
+   * Why a sampled audit did not run
+   */
+  skipReason?: ApprovalAuditSkipReason;
+  /**
+   * The auditor's judgement, set when status is Completed
+   */
+  verdict?: ApprovalAuditVerdict;
+  /**
+   * How serious a disagreement is
+   */
+  severity?: ApprovalAuditSeverity;
+  /**
+   * Capped plain-text findings; data, never instructions
+   */
+  findings?: string[];
+  /**
+   * The one guardrail tightening the auditor proposed
+   */
+  proposalKind?: GuardrailTighteningKind;
+  /**
+   * Rule the proposal targets (absent when the proposal adds a rule)
+   */
+  proposalRuleId?: string;
+  /**
+   * Limit or glob for the proposal, validated by the domain
+   */
+  proposalValue?: string;
+  /**
+   * Rules before an applied tightening, kept for an exact Revert
+   */
+  previousRulesJson?: string;
+  /**
+   * Agent type that audited
+   */
+  auditorAgentType?: AgentType;
+  /**
+   * Model that audited
+   */
+  auditorModelId?: string;
+  /**
+   * How independent the auditor actually was
+   */
+  independence?: AuditorIndependence;
+  /**
+   * Where the audited diff came from
+   */
+  evidenceSource?: ApprovalAuditEvidenceSource;
+  /**
+   * An open disagreement holds this feature's automatic merge
+   */
+  holdsMerge: boolean;
+  /**
+   * How the outcome was settled
+   */
+  resolution: ApprovalAuditResolution;
+  /**
+   * When the verdict was stored
+   */
+  auditedAt?: any;
+  /**
+   * Local diagnostic for an Inconclusive verdict; never sent in telemetry
+   */
+  error?: string;
+};
+
+/**
+ * Deterministic criteria-based rule governing gate approvals and escalations
+ */
+export type GuardrailRule = {
+  /**
+   * Unique identifier for this rule
+   */
+  id: string;
+  /**
+   * Which gate this rule governs (prd, plan, merge, or all)
+   */
+  gate: GuardrailGateType;
+  /**
+   * Maximum lines of diff permitted for auto-approval
+   */
+  maxDiffLines?: number;
+  /**
+   * Maximum number of files changed permitted for auto-approval
+   */
+  maxFilesChanged?: number;
+  /**
+   * Glob patterns that trigger mandatory escalation if touched (e.g. auth/**, migrations/**)
+   */
+  blockedPathPatterns?: string[];
+  /**
+   * Whether CI pipeline must be passing for auto-approval
+   */
+  requireCiPass?: boolean;
+  /**
+   * Whether auto-approval is granted when all criteria pass (false = advise only)
+   */
+  autoApprove: boolean;
+};
+
+/**
+ * Result of evaluating deterministic guardrail rules against an approval gate
+ */
+export type GuardrailEvaluationResult = {
+  /**
+   * True if all criteria are satisfied
+   */
+  passed: boolean;
+  /**
+   * True if the gate should be auto-approved without human intervention
+   */
+  autoApproved: boolean;
+  /**
+   * Rule that decided the outcome, when a single rule is responsible
+   */
+  ruleId?: string;
+  /**
+   * List of violation reasons if any criteria failed
+   */
+  violations: string[];
+  /**
+   * Human-readable explanation of the evaluation
+   */
+  rationale: string;
+};
+
+/**
+ * Supervisor policy with cascading scope: global → repo → app → feature
+ */
+export type SupervisorPolicy = BaseEntity & {
+  /**
+   * Level at which this policy applies (global, repo, or app)
+   */
+  scopeType: SupervisorScopeType;
+  /**
+   * Scope identifier — app or repo UUID (null for global policies)
+   */
+  scopeId?: string;
+  /**
+   * Feature scope identifier (optional per-feature override)
+   */
+  featureId?: string;
+  /**
+   * Master enable toggle
+   */
+  enabled: boolean;
+  /**
+   * Default autonomy level (advisory by default)
+   */
+  autonomyLevel: SupervisorAutonomy;
+  /**
+   * JSON map: per-gate autonomy override (e.g. { prd: 'advisory', merge: 'autonomous' })
+   */
+  gateAuthorityJson?: string;
+  /**
+   * LLM model identifier resolved through IAgentExecutorProvider
+   */
+  modelId?: string;
+  /**
+   * Evaluator prompt version marker for audit reproducibility
+   */
+  promptVersion?: string;
+  /**
+   * JSON array of structured policy rules
+   */
+  policyRulesJson?: string;
+  /**
+   * JSON array of deterministic GuardrailRules evaluated before the LLM evaluator
+   */
+  guardrailRulesJson?: string;
+  /**
+   * JSON object overriding the user's notification preferences for supervisor events
+   */
+  notificationOverridesJson?: string;
 };
 export enum HarnessEvalRunStatus {
   Pending = 'pending',
@@ -1558,61 +1932,6 @@ export type HarnessEvalResult = BaseEntity & {
    * Error message when the case failed to run
    */
   error?: string;
-};
-export enum SupervisorScopeType {
-  global = 'global',
-  repo = 'repo',
-  app = 'app',
-}
-
-/**
- * Supervisor policy with cascading scope: global → repo → app → feature
- */
-export type SupervisorPolicy = BaseEntity & {
-  /**
-   * Level at which this policy applies (global, repo, or app)
-   */
-  scopeType: SupervisorScopeType;
-  /**
-   * Scope identifier — app or repo UUID (null for global policies)
-   */
-  scopeId?: string;
-  /**
-   * Feature scope identifier (optional per-feature override)
-   */
-  featureId?: string;
-  /**
-   * Master enable toggle
-   */
-  enabled: boolean;
-  /**
-   * Default autonomy level (advisory by default)
-   */
-  autonomyLevel: SupervisorAutonomy;
-  /**
-   * JSON map: per-gate autonomy override (e.g. { prd: 'advisory', merge: 'autonomous' })
-   */
-  gateAuthorityJson?: string;
-  /**
-   * LLM model identifier resolved through IAgentExecutorProvider
-   */
-  modelId?: string;
-  /**
-   * Evaluator prompt version marker for audit reproducibility
-   */
-  promptVersion?: string;
-  /**
-   * JSON array of structured policy rules
-   */
-  policyRulesJson?: string;
-  /**
-   * JSON array of deterministic GuardrailRules evaluated before the LLM evaluator
-   */
-  guardrailRulesJson?: string;
-  /**
-   * JSON object overriding the user's notification preferences for supervisor events
-   */
-  notificationOverridesJson?: string;
 };
 export enum TaskState {
   Todo = 'Todo',
@@ -2736,6 +3055,7 @@ export enum NotificationEventType {
   WorkflowStarted = 'workflow_started',
   WorkflowCompleted = 'workflow_completed',
   WorkflowFailed = 'workflow_failed',
+  FleetBreakerTripped = 'fleet_breaker_tripped',
 }
 export enum NotificationSeverity {
   Info = 'info',
@@ -4418,6 +4738,18 @@ export type LearnedHarnessVersion = BaseEntity & {
    * Feedback given when the candidate was rejected, or why it was rolled back
    */
   statusReason?: string;
+  /**
+   * Who adopted it: policy, or the person's actor id; unset on versions adopted before spec 153, which count as a person's
+   */
+  adoptedBy?: string;
+  /**
+   * When a person chose to keep it despite a regression against its parent
+   */
+  regressionKeptAt?: any;
+  /**
+   * Who kept it despite the regression
+   */
+  regressionKeptBy?: string;
 };
 export enum HarnessEditDimension {
   Inv = 'inv',
@@ -6201,6 +6533,10 @@ export type FleetOverview = {
    */
   queuePaused?: FleetQueuePause;
   /**
+   * The recorded breaker trip, present only while it is open (recorded after the last acknowledgement)
+   */
+  breakerTrip?: FleetBreakerTrip;
+  /**
    * Number of unresolved triage items
    */
   activeTriageCount: number;
@@ -7724,6 +8060,10 @@ export type OpportunityWeights = {
    * Hours between automatic discovery runs; unset turns discovery off
    */
   discoveryEveryHours?: float64;
+  /**
+   * Apply outcome calibration to this space's scores and line; unset means on (spec 153)
+   */
+  calibrateEstimates?: boolean;
 };
 
 /**
@@ -8199,6 +8539,191 @@ export type WorkItemInvestigation = BaseEntity & {
    * The feature created to fix it
    */
   featureId?: string;
+};
+export enum FleetControllerMode {
+  Advisory = 'advisory',
+  Autonomous = 'autonomous',
+}
+
+/**
+ * The fleet controller's mode and hard bounds (one row)
+ */
+export type FleetControllerPolicy = BaseEntity & {
+  /**
+   * How much the controller may do
+   */
+  mode: FleetControllerMode;
+  /**
+   * Minimum minutes between model decisions (1-60)
+   */
+  minDecisionIntervalMinutes: number;
+  /**
+   * Furthest a feature may be placed behind its arrival position (0-10)
+   */
+  maxPositionShift: number;
+  /**
+   * Minutes after which a queued feature is admitted first, in arrival order (10-1440)
+   */
+  maxQueueWaitMinutes: number;
+  /**
+   * Failures of one scope in the breaker window before a hold is a candidate
+   */
+  holdMinFailures: number;
+  /**
+   * Finished runs of one scope in the breaker window before its failure rate counts
+   */
+  holdMinSample: number;
+  /**
+   * Failure rate percent of one scope before a hold is a candidate
+   */
+  holdFailureRatePercent: number;
+  /**
+   * Cap on any hold's duration in minutes (5-240)
+   */
+  holdMaxMinutes: number;
+  /**
+   * Retries one decision may make (0-10)
+   */
+  maxRetriesPerTick: number;
+  /**
+   * Controller retries per failed agent run (0-3)
+   */
+  maxAutoRetriesPerFeature: number;
+};
+export enum FleetControlDecisionKind {
+  AdmissionOrder = 'admission_order',
+  Hold = 'hold',
+  Retry = 'retry',
+  NoAction = 'no_action',
+}
+export enum FleetControlDecisionStatus {
+  Proposed = 'proposed',
+  Applied = 'applied',
+  Stale = 'stale',
+  Rejected = 'rejected',
+  Failed = 'failed',
+  Overridden = 'overridden',
+  Expired = 'expired',
+}
+export enum FleetHoldScope {
+  AgentType = 'agent_type',
+  Repository = 'repository',
+}
+
+/**
+ * One decision the fleet controller made, with its rationale
+ */
+export type FleetControlDecision = BaseEntity & {
+  /**
+   * What it changes
+   */
+  kind: FleetControlDecisionKind;
+  /**
+   * Groups the decisions of one controller tick
+   */
+  batchId: string;
+  /**
+   * Lifecycle state
+   */
+  status: FleetControlDecisionStatus;
+  /**
+   * Mode in force when it was decided
+   */
+  mode: FleetControllerMode;
+  /**
+   * The model's rationale, or the deterministic reason for NoAction, Rejected, Stale or Failed
+   */
+  rationale: string;
+  /**
+   * Fingerprint of the fleet evidence the decision was made against
+   */
+  evidenceFingerprint: string;
+  /**
+   * Queued feature ids in the chosen admission order (AdmissionOrder)
+   */
+  admissionOrder?: string[];
+  /**
+   * Hold written by this decision (Hold)
+   */
+  holdId?: string;
+  /**
+   * Scope a Hold decision parks
+   */
+  holdScope?: FleetHoldScope;
+  /**
+   * Agent type a Hold decision parks, when its scope is AgentType
+   */
+  holdAgentType?: AgentType;
+  /**
+   * Repository a Hold decision parks, when its scope is Repository
+   */
+  holdRepositoryPath?: string;
+  /**
+   * Minutes a Hold decision asked for (capped by holdMaxMinutes)
+   */
+  holdMinutes?: number;
+  /**
+   * Crashed features chosen for retry (Retry)
+   */
+  retryFeatureIds?: string[];
+  /**
+   * Agent runs those retries restart, one per feature, in the same order
+   */
+  retryAgentRunIds?: string[];
+  /**
+   * JSON summary of what a retry restarted, skipped and why the batch was blocked
+   */
+  retryResult?: string;
+  /**
+   * Validator reason or error class name
+   */
+  failureReason?: string;
+  /**
+   * When it was enforced
+   */
+  appliedAt?: any;
+  /**
+   * When an AdmissionOrder plan stops applying
+   */
+  expiresAt?: any;
+  /**
+   * When a person overrode it
+   */
+  overriddenAt?: any;
+};
+
+/**
+ * A time-capped hold the fleet controller placed on one agent type or repository
+ */
+export type FleetAdmissionHold = BaseEntity & {
+  /**
+   * What the hold parks
+   */
+  scope: FleetHoldScope;
+  /**
+   * Set when scope is AgentType
+   */
+  agentType?: AgentType;
+  /**
+   * Set when scope is Repository
+   */
+  repositoryPath?: string;
+  /**
+   * Rationale shown to the user
+   */
+  reason: string;
+  /**
+   * Decision that placed it
+   */
+  decisionId: string;
+  /**
+   * Hard end, at most holdMaxMinutes after createdAt
+   */
+  expiresAt: any;
+  /**
+   * When a person lifted it
+   */
+  liftedAt?: any;
 };
 
 /**
@@ -9557,6 +10082,8 @@ export enum DecisionKind {
   AgentAsk = 'agent_ask',
   Legacy = 'legacy',
   HarnessChange = 'harness_change',
+  HarnessRegression = 'harness_regression',
+  GuardrailTightening = 'guardrail_tightening',
 }
 export enum DecisionResponseMode {
   Live = 'live',
@@ -9863,72 +10390,6 @@ export type ContributorOnboardingAgentOutput = {
    */
   welcomeComment?: string;
 };
-export enum GuardrailGateType {
-  prd = 'prd',
-  plan = 'plan',
-  merge = 'merge',
-  all = 'all',
-}
-
-/**
- * Deterministic criteria-based rule governing gate approvals and escalations
- */
-export type GuardrailRule = {
-  /**
-   * Unique identifier for this rule
-   */
-  id: string;
-  /**
-   * Which gate this rule governs (prd, plan, merge, or all)
-   */
-  gate: GuardrailGateType;
-  /**
-   * Maximum lines of diff permitted for auto-approval
-   */
-  maxDiffLines?: number;
-  /**
-   * Maximum number of files changed permitted for auto-approval
-   */
-  maxFilesChanged?: number;
-  /**
-   * Glob patterns that trigger mandatory escalation if touched (e.g. auth/**, migrations/**)
-   */
-  blockedPathPatterns?: string[];
-  /**
-   * Whether CI pipeline must be passing for auto-approval
-   */
-  requireCiPass?: boolean;
-  /**
-   * Whether auto-approval is granted when all criteria pass (false = advise only)
-   */
-  autoApprove: boolean;
-};
-
-/**
- * Result of evaluating deterministic guardrail rules against an approval gate
- */
-export type GuardrailEvaluationResult = {
-  /**
-   * True if all criteria are satisfied
-   */
-  passed: boolean;
-  /**
-   * True if the gate should be auto-approved without human intervention
-   */
-  autoApproved: boolean;
-  /**
-   * Rule that decided the outcome, when a single rule is responsible
-   */
-  ruleId?: string;
-  /**
-   * List of violation reasons if any criteria failed
-   */
-  violations: string[];
-  /**
-   * Human-readable explanation of the evaluation
-   */
-  rationale: string;
-};
 
 /**
  * A selectable option within a PRD questionnaire question
@@ -10052,7 +10513,11 @@ export enum TelemetryEvent {
   HarnessVersionAdopted = 'harness.version.adopted',
   HarnessVersionRejected = 'harness.version.rejected',
   HarnessVersionRolledBack = 'harness.version.rolled-back',
+  HarnessRegressionDetected = 'harness.version.regression-detected',
   HarnessRefinementFinished = 'harness.refinement.finished',
+  FleetBreakerTripped = 'fleet.breaker.tripped',
+  ApprovalAuditCompleted = 'approval.audit.completed',
+  FleetControllerDecided = 'fleet.controller.decided',
 }
 export enum TelemetryDisabledReason {
   Ci = 'ci',
@@ -10102,6 +10567,16 @@ export enum HarnessImproverStage {
   Compose = 'compose',
   Select = 'select',
   Experience = 'experience',
+}
+export enum HarnessRegressionCheckOutcome {
+  Disabled = 'disabled',
+  NotAdopted = 'not-adopted',
+  NotRegressed = 'not-regressed',
+  Kept = 'kept',
+  RolledBack = 'rolled-back',
+  Asked = 'asked',
+  AlreadyAsked = 'already-asked',
+  Failed = 'failed',
 }
 export enum FeatureState {
   Running = 'running',
@@ -10202,10 +10677,20 @@ export enum ShepProcessState {
   Crashed = 'crashed',
   Exited = 'exited',
 }
+export enum ApprovalAuditAction {
+  Acknowledge = 'acknowledge',
+  Dismiss = 'dismiss',
+  Apply = 'apply',
+  Revert = 'revert',
+}
 export enum SpaceResolutionSource {
   Assignment = 'Assignment',
   Rule = 'Rule',
   Default = 'Default',
+}
+export enum BreakerEvaluationSource {
+  Worker = 'worker',
+  Daemon = 'daemon',
 }
 export enum ConnectionKind {
   Tracker = 'Tracker',
@@ -10214,6 +10699,23 @@ export enum ConnectionKind {
 export enum IntakeRejection {
   Unauthorized = 'Unauthorized',
   Invalid = 'Invalid',
+}
+export enum FleetControllerTickOutcome {
+  Disabled = 'disabled',
+  Skipped = 'skipped',
+  NoAction = 'no_action',
+  Failed = 'failed',
+  Rejected = 'rejected',
+  Stale = 'stale',
+  Proposed = 'proposed',
+  Applied = 'applied',
+}
+export enum FleetControllerAction {
+  SwitchToAdvisory = 'switch_to_advisory',
+  SwitchToAutonomous = 'switch_to_autonomous',
+  ApplyProposal = 'apply_proposal',
+  LiftHold = 'lift_hold',
+  ClearPlan = 'clear_plan',
 }
 export enum BedrockLifecycleAction {
   Init = 'init',

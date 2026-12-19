@@ -98,6 +98,31 @@ describe('SQLiteLearnedHarnessRepository', () => {
     expect((await repo.findAdopted({ repositoryPath: REPO }))?.id).toBe('v2');
   });
 
+  it('round-trips who adopted and who kept a version', async () => {
+    const kept = new Date('2026-10-02T09:00:00.000Z');
+    const v = version({ adoptedBy: 'policy', regressionKeptAt: kept, regressionKeptBy: 'user' });
+    await repo.createVersion(v);
+    expect(await repo.findVersion('v1')).toEqual(v);
+  });
+
+  it('records the adopting actor and leaves it unset when none is given', async () => {
+    await repo.createVersion(version({ id: 'v1' }));
+    await repo.createVersion(version({ id: 'v2', parentVersionId: 'v1' }));
+    await repo.adopt('v1');
+    expect((await repo.findVersion('v1'))?.adoptedBy).toBeUndefined();
+    await repo.adopt('v2', 'policy');
+    expect((await repo.findVersion('v2'))?.adoptedBy).toBe('policy');
+  });
+
+  it('records that a person kept a regressed version', async () => {
+    await repo.createVersion(version({ id: 'v1' }));
+    const at = new Date('2026-10-03T08:00:00.000Z');
+    await repo.setRegressionKept('v1', 'user', at);
+    const found = await repo.findVersion('v1');
+    expect(found?.regressionKeptBy).toBe('user');
+    expect(found?.regressionKeptAt).toEqual(at);
+  });
+
   it('prefers the repository version, then the product line, then the space', async () => {
     await repo.createVersion(
       version({ id: 'space', scope: MemoryScope.Space, repositoryPath: '/other' })

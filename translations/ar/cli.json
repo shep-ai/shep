@@ -78,7 +78,11 @@
         "failed": "فشل تكوين إعدادات سير العمل الافتراضية",
         "maxParallelOption": "أقصى عدد من الميزات التي تشغّل وكيلاً في وقت واحد (0 = بلا حد)",
         "maxParallelUnlimited": "لا حد للميزات المتوازية",
-        "maxParallelSet": "تشغيل {{limit}} ميزات كحد أقصى بالتوازي"
+        "maxParallelSet": "تشغيل {{limit}} ميزات كحد أقصى بالتوازي",
+        "breakerAutoPauseOption": "إيقاف قائمة القبول مؤقتًا عند تفعيل قاطع دائرة الأسطول (افتراضي)",
+        "noBreakerAutoPauseOption": "الإبلاغ عن التفعيلات دون إيقاف قائمة القبول مؤقتًا",
+        "breakerAutoPauseOn": "الإيقاف التلقائي: مفعّل — التفعيل يوقف قائمة القبول",
+        "breakerAutoPauseOff": "الإيقاف التلقائي: معطّل — يتم الإبلاغ عن التفعيل وتستمر القائمة"
       },
       "language": {
         "description": "تكوين لغة العرض",
@@ -1651,7 +1655,12 @@
         "urgencyOption": "قيمة كل إشارة عاجلة",
         "strategicOption": "قيمة مضافة للرهان الاستراتيجي",
         "capacityOption": "ساعات المراجعة البشرية أسبوعيًا",
-        "current": "الانتشار {{reach}} · الإيراد {{revenue}} · الإلحاح {{urgency}} · استراتيجي {{strategic}} · السعة {{capacity}} ساعة/أسبوع"
+        "current": "الانتشار {{reach}} · الإيراد {{revenue}} · الإلحاح {{urgency}} · استراتيجي {{strategic}} · السعة {{capacity}} ساعة/أسبوع",
+        "calibrateOption": "معايرة التقديرات من النتائج (الافتراضي)",
+        "noCalibrateOption": "التقييم بالتقديرات المحفوظة فقط",
+        "calibration": "المعايرة من النتائج: {{state}}",
+        "calibrationOn": "مفعّلة",
+        "calibrationOff": "متوقفة"
       },
       "evidenceParts": {
         "signals_one": "{{count}} إشارة",
@@ -1849,7 +1858,10 @@
         "hours": "ساعات المراجعة الفعلية تساوي {{ratio}}× التقديرات (سُجّل {{timed}})",
         "noHours": "لم تُسجَّل ساعات مراجعة فعلية بعد",
         "solved": "حُلّت {{solved}} من {{judged}} نتيجة محكوم عليها",
-        "noVerdicts": "لم يُحكم على أي نتيجة بعد"
+        "noVerdicts": "لم يُحكم على أي نتيجة بعد",
+        "applied": "تُعايَر التقديرات: ساعات المراجعة ×{{hoursFactor}}",
+        "needs": "تحتاج المعايرة إلى نتائج بساعات مراجعة: {{timed}} من {{min}}",
+        "neutral": "التقديرات تطابق النتائج"
       }
     },
     "autopilot": {
@@ -2034,14 +2046,18 @@
         "parent": "الإصدار الأب",
         "sourceFeature": "تعلّمه من الميزة",
         "notes": "ملاحظات",
-        "reason": "السبب"
+        "reason": "السبب",
+        "adoptedBy": "اعتمدها",
+        "kept": "مُبقاة",
+        "keptValue": "بواسطة {{by}} في {{date}}، رغم التراجع"
       },
       "status": {
         "description": "عرض الـ harness المتعلَّم الذي يعمل به هذا المستودع",
         "title": "الـ harness المتعلَّم",
         "none": "لا شيء معتمد — يعمل هذا المستودع بالـ harness الأساسي.",
         "candidates": "مرشحون بانتظار المراجعة: {{count}} — راجع `shep learn history`",
-        "noCandidates": "لا يوجد مرشحون بانتظار المراجعة."
+        "noCandidates": "لا يوجد مرشحون بانتظار المراجعة.",
+        "regressed": "تراجع الإصدار الحالي مقارنة بالسابق — تراجع عنه بـ `shep learn rollback` أو أبقه بـ `shep learn keep`"
       },
       "history": {
         "description": "عرض إصدارات الـ harness المتعلَّم مع مقاييس نتائجها، الأحدث أولاً",
@@ -2060,7 +2076,8 @@
           "merged": "المدموجة",
           "ciFixes": "إصلاحات CI",
           "trend": "الاتجاه"
-        }
+        },
+        "kept": "{{trend}} (مُبقاة)"
       },
       "show": {
         "description": "عرض إصدار: مكوّناته وأحكام تعديلاته والفرق مع إصداره الأب",
@@ -2163,6 +2180,117 @@
           "overBudget": "تجاوز الميزانية",
           "failed": "فشل"
         }
+      },
+      "keep": {
+        "description": "إبقاء الحزمة المعتمدة لهذا المستودع رغم تراجعها",
+        "kept": "تم إبقاء {{id}} رغم تراجعه",
+        "refused": "لم يُبقَ شيء: {{reason}}"
+      }
+    },
+    "audits": {
+      "description": "تدقيق مستقل للموافقات التي تمت دون شخص",
+      "failed": "فشل أمر تدقيق الموافقات",
+      "idArg": "معرّف التدقيق أو بدايته",
+      "notFound": "لا يوجد تدقيق يطابق {{id}}",
+      "none": "لا توجد عمليات تدقيق مطابقة.",
+      "proposes": "يقترح:",
+      "yes": "نعم",
+      "showTitle": "التدقيق {{id}}",
+      "resolved": "أصبح التدقيق {{id}} الآن {{resolution}}",
+      "summaryValue": "التدقيق: {{disagreed}} من {{audited}} اعترضت ({{rate}}) خلال {{days}} يومًا؛ {{held}} عمليات دمج موقوفة",
+      "summaryNone": "التدقيق: لم يُدقق شيء خلال {{days}} يومًا",
+      "summaryLabel": "تدقيق الموافقات",
+      "fields": {
+        "feature": "الميزة",
+        "gate": "البوابة",
+        "mechanism": "وافق عليها",
+        "approved": "تاريخ الموافقة",
+        "status": "الحالة",
+        "verdict": "الحكم",
+        "severity": "الخطورة",
+        "independence": "الاستقلالية",
+        "evidence": "مصدر الفروق",
+        "proposal": "الاقتراح",
+        "resolution": "القرار",
+        "holdsMerge": "يوقف الدمج",
+        "findings": "الملاحظات"
+      },
+      "list": {
+        "description": "اعرض عمليات تدقيق الموافقات، الأحدث أولًا",
+        "disagreementsOption": "الاعتراضات فقط",
+        "featureOption": "هذه الميزة فقط",
+        "mechanismOption": "مسار الموافقة هذا فقط",
+        "badMechanism": "يجب أن تكون قيمة ‎--mechanism إحدى: {{values}}"
+      },
+      "show": {
+        "description": "اعرض تدقيقًا واحدًا مع ملاحظاته"
+      },
+      "ack": {
+        "description": "اطّلع على تدقيق وحرّر إيقاف دمجه"
+      },
+      "dismiss": {
+        "description": "ارفض اعتراض تدقيق وحرّر إيقاف دمجه"
+      },
+      "apply": {
+        "description": "طبّق تشديد الحماية الذي اقترحه التدقيق"
+      },
+      "revert": {
+        "description": "تراجع عن تشديد مطبَّق إلى القواعد السابقة نفسها"
+      },
+      "run": {
+        "description": "شغّل تدقيقًا واحدًا الآن، أو كل ما حان وقته",
+        "cannotRun": "لا يمكن تشغيل التدقيق {{id}} الآن (غير معروف، أو قيد التشغيل، أو منتهٍ، أو العلم مطفأ)",
+        "ranOne": "التدقيق {{id}}: {{verdict}}",
+        "ranDue": "شُغِّلت {{audited}} عمليات تدقيق؛ وتُخطِّيت {{skipped}} بعد تجاوز الميزانية اليومية"
+      }
+    },
+    "fleetController": {
+      "description": "وحدة التحكم في الأسطول التي يديرها وكيل: ترتيب القبول والإيقاف المؤقت وإعادة المحاولة",
+      "failed": "فشل أمر وحدة التحكم في الأسطول",
+      "idArg": "معرّف الاقتراح أو الإيقاف، أو بدايته",
+      "title": "وحدة التحكم في الأسطول",
+      "off": "(متوقفة — فعّل العلم fleetController)",
+      "bounds": "تقرر مرة كل {{minDecisionIntervalMinutes}} دقيقة على الأكثر · تؤخر الميزة {{maxPositionShift}} مواضع على الأكثر · تقبل أولًا كل ما ينتظر {{maxQueueWaitMinutes}} دقيقة · توقف {{holdMaxMinutes}} دقيقة على الأكثر · تعيد المحاولة {{maxRetriesPerTick}} لكل قرار، {{maxAutoRetriesPerFeature}} لكل تشغيل",
+      "nextUp": "التالي",
+      "emptyQueue": "لا شيء في الانتظار.",
+      "holds": "الإيقافات",
+      "proposals": "الاقتراحات",
+      "recent": "القرارات الأخيرة",
+      "none": "لا شيء.",
+      "held": "موقوفة",
+      "priority": "الأولوية {{priority}}",
+      "score": "الدرجة {{score}}",
+      "until": "متبقٍ {{minutes}} دقيقة",
+      "applyHint": "للتطبيق: shep fleet controller apply {{id}}",
+      "statusLine": "وحدة التحكم في الأسطول: {{mode}} · الإيقافات: {{holds}} · الاقتراحات: {{proposals}} · {{plan}}",
+      "planAge": "خطة عمرها {{minutes}} دقيقة",
+      "noPlan": "ترتيب الوصول",
+      "show": {
+        "description": "عرض الوضع والترتيب التالي والإيقافات والاقتراحات والقرارات الأخيرة لوحدة التحكم"
+      },
+      "set": {
+        "description": "تعيين وضع وحدة التحكم وحدودها",
+        "modeOption": "advisory (تقترح فقط) أو autonomous (تطبّق)",
+        "boundOption": "قيمة جديدة لـ {{bound}}",
+        "badMode": "يجب أن تكون --mode إحدى القيم: {{values}}",
+        "saved": "حُفظت وحدة التحكم في الأسطول ({{mode}})"
+      },
+      "apply": {
+        "description": "تطبيق اقتراح من وضع Advisory",
+        "done": "طُبّق الاقتراح {{id}}"
+      },
+      "lift": {
+        "description": "رفع إيقاف؛ يُعلَّم القرار الذي وضعه كملغى",
+        "done": "رُفع الإيقاف {{id}}"
+      },
+      "clearPlan": {
+        "description": "مسح خطة القبول النشطة؛ يعود ترتيب الوصول",
+        "done": "مُسحت خطة القبول"
+      },
+      "decisions": {
+        "description": "سرد قرارات وحدة التحكم، الأحدث أولًا",
+        "limitOption": "كم قرارًا يُعرض (افتراضيًا 20)",
+        "badLimit": "يجب أن تكون --limit عددًا صحيحًا لا يقل عن 1"
       }
     }
   },

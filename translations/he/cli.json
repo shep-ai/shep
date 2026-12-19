@@ -78,7 +78,11 @@
         "failed": "הגדרת ברירות מחדל של תהליך עבודה נכשלה",
         "maxParallelOption": "מספר הפיצ'רים המקסימלי שמריצים סוכן בו-זמנית (0 = ללא הגבלה)",
         "maxParallelUnlimited": "אין הגבלה על פיצ'רים מקבילים",
-        "maxParallelSet": "מריץ עד {{limit}} פיצ'רים במקביל"
+        "maxParallelSet": "מריץ עד {{limit}} פיצ'רים במקביל",
+        "breakerAutoPauseOption": "השהה את תור הקבלה כאשר מפסק הצי מופעל (ברירת מחדל)",
+        "noBreakerAutoPauseOption": "דווח על הפעלות בלי להשהות את תור הקבלה",
+        "breakerAutoPauseOn": "השהיה אוטומטית: פעילה — הפעלה משהה את תור הקבלה",
+        "breakerAutoPauseOff": "השהיה אוטומטית: כבויה — הפעלה מדווחת, התור ממשיך"
       },
       "language": {
         "description": "הגדר שפת תצוגה",
@@ -1651,7 +1655,12 @@
         "urgencyOption": "ערך כל אות דחוף",
         "strategicOption": "תוספת להימור אסטרטגי",
         "capacityOption": "שעות סקירה אנושית בשבוע",
-        "current": "תפוצה {{reach}} · הכנסה {{revenue}} · דחיפות {{urgency}} · אסטרטגי {{strategic}} · קיבולת {{capacity}} שעות בשבוע"
+        "current": "תפוצה {{reach}} · הכנסה {{revenue}} · דחיפות {{urgency}} · אסטרטגי {{strategic}} · קיבולת {{capacity}} שעות בשבוע",
+        "calibrateOption": "כיול הערכות מתוך תוצאות (ברירת המחדל)",
+        "noCalibrateOption": "ניקוד לפי הערכות שמורות בלבד",
+        "calibration": "כיול מתוך תוצאות: {{state}}",
+        "calibrationOn": "פעיל",
+        "calibrationOff": "כבוי"
       },
       "evidenceParts": {
         "signals_one": "{{count}} אות",
@@ -1849,7 +1858,10 @@
         "hours": "שעות הסקירה בפועל הן פי {{ratio}} מההערכות ({{timed}} נרשמו)",
         "noHours": "עוד לא נרשמו שעות סקירה בפועל",
         "solved": "{{solved}} מתוך {{judged}} תוצאות שנשפטו נפתרו",
-        "noVerdicts": "עוד לא נשפטו תוצאות"
+        "noVerdicts": "עוד לא נשפטו תוצאות",
+        "applied": "ההערכות מכוילות: שעות סקירה ×{{hoursFactor}}",
+        "needs": "הכיול צריך תוצאות עם שעות סקירה: {{timed}} מתוך {{min}}",
+        "neutral": "ההערכות תואמות את התוצאות"
       }
     },
     "autopilot": {
@@ -2034,14 +2046,18 @@
         "parent": "גרסת אב",
         "sourceFeature": "נלמדה מהפיצ'ר",
         "notes": "הערות",
-        "reason": "סיבה"
+        "reason": "סיבה",
+        "adoptedBy": "אומצה על ידי",
+        "kept": "נשארה",
+        "keptValue": "על ידי {{by}} ב-{{date}}, למרות נסיגה"
       },
       "status": {
         "description": "הצגת ה-harness הנלמד שהמאגר הזה רץ איתו",
         "title": "harness נלמד",
         "none": "שום דבר לא אומץ — המאגר הזה רץ עם ה-harness הבסיסי.",
         "candidates": "מועמדות שממתינות לסקירה: {{count}} — ראו `shep learn history`",
-        "noCandidates": "אין מועמדות שממתינות לסקירה."
+        "noCandidates": "אין מועמדות שממתינות לסקירה.",
+        "regressed": "הגרסה הנוכחית נסוגה לעומת הקודמת — החזירו אחורה עם `shep learn rollback` או השאירו עם `shep learn keep`"
       },
       "history": {
         "description": "הצגת גרסאות ה-harness הנלמד עם מדדי התוצאות שלהן, מהחדשה לישנה",
@@ -2060,7 +2076,8 @@
           "merged": "מוזגו",
           "ciFixes": "תיקוני CI",
           "trend": "מגמה"
-        }
+        },
+        "kept": "{{trend}} (נשארה)"
       },
       "show": {
         "description": "הצגת גרסה: הרכיבים שלה, פסקי הדין על השינויים וה-diff מול גרסת האב",
@@ -2163,6 +2180,117 @@
           "overBudget": "חריגה מהתקציב",
           "failed": "נכשלה"
         }
+      },
+      "keep": {
+        "description": "להשאיר את הרתמה המאומצת של המאגר למרות הנסיגה",
+        "kept": "{{id}} נשארה למרות הנסיגה",
+        "refused": "שום דבר לא נשאר: {{reason}}"
+      }
+    },
+    "audits": {
+      "description": "ביקורת בלתי תלויה של אישורים שניתנו ללא אדם",
+      "failed": "פקודת ביקורת האישורים נכשלה",
+      "idArg": "מזהה הביקורת או תחילתו",
+      "notFound": "אין ביקורת שתואמת ל-{{id}}",
+      "none": "אין ביקורות תואמות.",
+      "proposes": "מציעה:",
+      "yes": "כן",
+      "showTitle": "ביקורת {{id}}",
+      "resolved": "ביקורת {{id}} כעת {{resolution}}",
+      "summaryValue": "ביקורות: {{disagreed}} מתוך {{audited}} לא הסכימו ({{rate}}) ב-{{days}} ימים; {{held}} מיזוגים נעצרו",
+      "summaryNone": "ביקורות: לא נבדק דבר ב-{{days}} ימים",
+      "summaryLabel": "ביקורות אישורים",
+      "fields": {
+        "feature": "פיצ'ר",
+        "gate": "שער",
+        "mechanism": "אושר על ידי",
+        "approved": "אושר בתאריך",
+        "status": "מצב",
+        "verdict": "פסק דין",
+        "severity": "חומרה",
+        "independence": "עצמאות",
+        "evidence": "מקור ה-diff",
+        "proposal": "הצעה",
+        "resolution": "הכרעה",
+        "holdsMerge": "עוצר את המיזוג",
+        "findings": "ממצאים"
+      },
+      "list": {
+        "description": "רשימת ביקורות אישורים, החדשות קודם",
+        "disagreementsOption": "רק אי-הסכמות",
+        "featureOption": "רק הפיצ'ר הזה",
+        "mechanismOption": "רק נתיב האישור הזה",
+        "badMechanism": "‏--mechanism חייב להיות אחד מ: {{values}}"
+      },
+      "show": {
+        "description": "הצגת ביקורת אחת עם הממצאים שלה"
+      },
+      "ack": {
+        "description": "אישור קריאה של ביקורת ושחרור עצירת המיזוג שלה"
+      },
+      "dismiss": {
+        "description": "דחיית אי-ההסכמה של ביקורת ושחרור עצירת המיזוג שלה"
+      },
+      "apply": {
+        "description": "החלת הקשחת ה-guardrail שביקורת הציעה"
+      },
+      "revert": {
+        "description": "ביטול הקשחה שהוחלה, בחזרה לכללים המדויקים שלפניה"
+      },
+      "run": {
+        "description": "הרצת ביקורת אחת עכשיו, או כל הביקורות הממתינות",
+        "cannotRun": "אי אפשר להריץ את ביקורת {{id}} עכשיו (לא ידועה, רצה או הסתיימה, או שהדגל כבוי)",
+        "ranOne": "ביקורת {{id}}: {{verdict}}",
+        "ranDue": "הורצו {{audited}} ביקורות; {{skipped}} דולגו מעבר לתקציב היומי"
+      }
+    },
+    "fleetController": {
+      "description": "בקר הצי שמנוהל על ידי סוכן: סדר קבלה, עצירות והרצות חוזרות",
+      "failed": "פקודת בקר הצי נכשלה",
+      "idArg": "מזהה הצעה או עצירה, או תחילתו",
+      "title": "בקר הצי",
+      "off": "(כבוי — הפעילו את הדגל fleetController)",
+      "bounds": "מחליט לכל היותר כל {{minDecisionIntervalMinutes}} דק' · מזיז פיצ'ר לכל היותר {{maxPositionShift}} מקומות אחורה · מקבל קודם כל מה שממתין {{maxQueueWaitMinutes}} דק' · עוצר לכל היותר {{holdMaxMinutes}} דק' · מריץ מחדש {{maxRetriesPerTick}} להחלטה, {{maxAutoRetriesPerFeature}} לריצה",
+      "nextUp": "הבאים בתור",
+      "emptyQueue": "אין דבר בתור.",
+      "holds": "עצירות",
+      "proposals": "הצעות",
+      "recent": "החלטות אחרונות",
+      "none": "אין.",
+      "held": "עצור",
+      "priority": "עדיפות {{priority}}",
+      "score": "ציון {{score}}",
+      "until": "נותרו {{minutes}} דק'",
+      "applyHint": "להחלה: shep fleet controller apply {{id}}",
+      "statusLine": "בקר הצי: {{mode}} · {{holds}} עצירות · {{proposals}} הצעות · {{plan}}",
+      "planAge": "תוכנית בת {{minutes}} דק'",
+      "noPlan": "סדר הגעה",
+      "show": {
+        "description": "הצגת המצב, הסדר הבא, העצירות, ההצעות וההחלטות האחרונות של הבקר"
+      },
+      "set": {
+        "description": "קביעת המצב והגבולות של הבקר",
+        "modeOption": "advisory (מציע בלבד) או autonomous (אוכף)",
+        "boundOption": "ערך חדש עבור {{bound}}",
+        "badMode": "--mode חייב להיות אחד מ: {{values}}",
+        "saved": "בקר הצי נשמר ({{mode}})"
+      },
+      "apply": {
+        "description": "החלת הצעה של מצב Advisory",
+        "done": "ההצעה {{id}} הוחלה"
+      },
+      "lift": {
+        "description": "הסרת עצירה; ההחלטה שהציבה אותה מסומנת כמבוטלת",
+        "done": "העצירה {{id}} הוסרה"
+      },
+      "clearPlan": {
+        "description": "ניקוי תוכנית הקבלה הפעילה; חוזר סדר ההגעה",
+        "done": "תוכנית הקבלה נוקתה"
+      },
+      "decisions": {
+        "description": "רשימת ההחלטות של הבקר, מהחדשה לישנה",
+        "limitOption": "כמה להציג (ברירת מחדל 20)",
+        "badLimit": "--limit חייב להיות מספר שלם של 1 לפחות"
       }
     }
   },

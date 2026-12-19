@@ -51,6 +51,10 @@ describe('feature flag catalog', () => {
     expect(FEATURE_FLAG_CATALOG.selfLearning.group).toBe(FeatureFlagGroup.Experimental);
   });
 
+  it('lists the fleet controller under Experimental (spec 155)', () => {
+    expect(FEATURE_FLAG_CATALOG.fleetController.group).toBe(FeatureFlagGroup.Experimental);
+  });
+
   it('lists flags grouped in group order', () => {
     const groups = listFeatureFlagDescriptors().map((d) => d.group);
     const order = Object.values(FeatureFlagGroup);

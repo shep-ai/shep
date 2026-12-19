@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "file d'attente en pause {{duration}}",
-      "breakerTripped": "disjoncteur déclenché"
+      "breakerTripped": "disjoncteur déclenché",
+      "breakerTrippedAgo": "disjoncteur déclenché il y a {{duration}}"
     },
     "strip": {
       "label": "T'ATTEND",
@@ -234,6 +235,7 @@
       "stop": "arrêter",
       "resume": "reprendre",
       "releaseQueue": "libérer la file",
+      "acknowledgeTrip": "acquitter le déclenchement",
       "help": "aide",
       "quit": "quitter",
       "shell": "shell",
@@ -328,7 +330,8 @@
         "control-center": "Ouvrir une fenêtre pour chaque fonctionnalité active",
         "chat": "Discuter avec l’agent de la fonctionnalité",
         "harness-decisions": "Examiner les changements appris du harness",
-        "new-feature": "Créer une nouvelle fonctionnalité"
+        "new-feature": "Créer une nouvelle fonctionnalité",
+        "fleet-controller": "Gérer le contrôleur de flotte"
       }
     },
     "copied": "Id de {{name}} copié : {{id}}",
@@ -347,6 +350,7 @@
     },
     "release": {
       "confirm": "Libérer la file en pause ? Les nouveaux features peuvent démarrer. (y/n)",
+      "confirmAcknowledge": "Acquitter le déclenchement du disjoncteur ? Il reste clos jusqu’aux prochains échecs. (o/n)",
       "done": "File libérée — les features en attente peuvent démarrer"
     },
     "hostStatus": {
@@ -363,7 +367,10 @@
       "adopted": "Changement du harness adopté",
       "rejected": "Changement du harness rejeté",
       "alreadySettled": "Ce changement du harness a déjà reçu une réponse ailleurs",
-      "collaborationOff": "Les changements du harness se traitent dans la boîte de réception ; activez-la avec : shep settings flags enable collaboration"
+      "collaborationOff": "Les changements du harness se traitent dans la boîte de réception ; activez-la avec : shep settings flags enable collaboration",
+      "regressionHint": "↑↓ choisir · a annuler · r conserver · esc retour aux fonctionnalités",
+      "rolledBack": "Harnais appris annulé",
+      "kept": "Harnais appris conservé"
     },
     "create": {
       "title": "Nouvelle fonctionnalité dans {{repository}}",
@@ -380,6 +387,34 @@
       "progress": "Création d'une fonctionnalité dans {{repository}}…",
       "created": "{{name}} créée",
       "queued": "{{name}} créée — en file d'attente, position {{position}}"
+    },
+    "fleetController": {
+      "title": "Contrôleur de flotte",
+      "off": "Le contrôleur de flotte est désactivé",
+      "mode": "mode {{mode}}",
+      "nextUp": "À suivre",
+      "emptyQueue": "Rien en file d'attente",
+      "held": "suspendue",
+      "holds": "Suspensions",
+      "noHolds": "Aucune suspension",
+      "proposals": "Propositions en attente : {{count}}",
+      "actions": "Actions",
+      "action": {
+        "switch_to_advisory": "Passer en consultatif",
+        "switch_to_autonomous": "Passer en autonome",
+        "apply_proposal": "Appliquer la proposition",
+        "lift_hold": "Lever la suspension",
+        "clear_plan": "Effacer le plan"
+      },
+      "done": {
+        "switch_to_advisory": "Passé en consultatif",
+        "switch_to_autonomous": "Passé en autonome",
+        "apply_proposal": "Proposition appliquée",
+        "lift_hold": "Suspension levée",
+        "clear_plan": "Plan d'admission effacé"
+      },
+      "hint": "↑↓ choisir · entrée exécuter · échap retour aux fonctionnalités",
+      "progress": "Mise à jour du contrôleur de flotte…"
     }
   }
 }

@@ -19,10 +19,20 @@ Spec: [`specs/126-opportunities`](../../specs/126-opportunities/). User guide:
 
 - `evidenceOf(signals)`: distinct named customers (plus one per anonymous signal), the largest
   revenue per customer summed, urgent signals.
-- `scoreOpportunity`: value under the weights, and `value × confidence ÷ max(hours, 0.5)`.
-- `rankOpportunities`: score, then cheaper review, then older.
+- `scoreOpportunity(opportunity, signals, weights, calibration?)`: value under the weights, and
+  `value × confidence ÷ max(hours, 0.5)`. With an estimate calibration (spec 153, see
+  [outcomes](./outcomes.md#calibration-spec-153)) hours and confidence are the calibrated ones;
+  every scored opportunity carries `estimate` (stored and calibrated hours and confidence;
+  calibrated hours capped at `MAX_REVIEW_HOURS`, confidence at 1).
+- `rankOpportunities`: score, then cheaper (calibrated) review, then older.
 - `drawLine(scored, capacity)`: building opportunities first, then accepted ones best-first
-  while their hours fit.
+  while their calibrated hours fit; the line reports `usedHours` (calibrated) and `rawUsedHours`.
+
+`GetOpportunityBoardUseCase` and `ManageOpportunitiesUseCase.show` apply the space's calibration
+through `spaceEstimate`; the board returns the `calibration` it used. Autopilot builds from the
+calibrated line without a change of its own. `ManageOpportunityWeightsUseCase.set` takes
+`calibrateEstimates` (`shep opportunity weights --calibrate|--no-calibrate`, the switch in the
+web weights form; column `opportunity_weights.calibrate_estimates`, migration 178).
 
 `domain/shared/opportunity-brief.ts` renders the work item description a built opportunity
 carries (problem, numbers, up to 10 signals).

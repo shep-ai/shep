@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { fn } from '@storybook/test';
 import { LearnedHarnessStatus } from '@shepai/core/domain/generated/output';
 import { HarnessVersionDetailView } from './harness-version-detail';
-import { ADOPTED, CANDIDATE_DETAIL } from './learning-fixtures';
+import {
+  ADOPTED,
+  AUTO_ROLLED_BACK_DETAIL,
+  CANDIDATE_DETAIL,
+  KEPT_DETAIL,
+} from './learning-fixtures';
 
 const meta: Meta<typeof HarnessVersionDetailView> = {
   title: 'Features/Learning/HarnessVersionDetailView',
@@ -38,3 +43,9 @@ export const Error: Story = {
 export const Adopted: Story = {
   args: { detail: { ...CANDIDATE_DETAIL, version: ADOPTED, edits: [] } },
 };
+
+/** Spec 153: kept despite the regression, with who and when. */
+export const KeptDespiteRegression: Story = { args: { detail: KEPT_DETAIL } };
+
+/** Spec 153: the policy rolled its own regressed adoption back; the reason says why. */
+export const RolledBackAutomatically: Story = { args: { detail: AUTO_ROLLED_BACK_DETAIL } };

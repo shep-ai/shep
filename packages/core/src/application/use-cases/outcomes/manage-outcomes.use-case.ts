@@ -12,11 +12,11 @@ import {
   type Space,
 } from '../../../domain/generated/output.js';
 import {
-  calibrate,
   customersToTell,
   type CustomerToTell,
   type OutcomeCalibration,
 } from '../../../domain/shared/outcomes.js';
+import type { EstimateCalibration } from '../../../domain/shared/estimate-calibration.js';
 import type {
   IOpportunityRepository,
   ISignalRepository,
@@ -30,6 +30,7 @@ import {
   type OpportunityResult,
 } from '../opportunities/opportunity-scope.js';
 import { shipOpportunity, type Shipped } from './ship-opportunity.js';
+import { loadSpaceCalibration } from './space-calibration.js';
 
 const SHIPPABLE: readonly OpportunityStatus[] = [
   OpportunityStatus.Proposed,
@@ -54,22 +55,25 @@ export class ManageOutcomesUseCase {
   ) {}
 
   /** Space id or slug; the default space when omitted. */
-  async list(
-    space?: string
-  ): Promise<
-    OpportunityResult<{ space: Space; outcomes: OutcomeView[]; calibration: OutcomeCalibration }>
+  async list(space?: string): Promise<
+    OpportunityResult<{
+      space: Space;
+      outcomes: OutcomeView[];
+      calibration: OutcomeCalibration;
+      /** What the calibration would do to estimates (spec 153), whether or not the board applies it. */
+      estimate: EstimateCalibration;
+    }>
   > {
     const scope = await resolveScope(this.spaces, this.productLines, space ? { space } : {});
     if (!scope.ok) return scope;
-    const views: OutcomeView[] = [];
-    for (const outcome of await this.outcomes.list({ spaceId: scope.space.id })) {
-      const opportunity = await this.opportunities.findById(outcome.opportunityId);
-      if (opportunity) views.push(await this.view(outcome, opportunity));
-    }
-    const calibration = calibrate(
-      views.map((view) => ({ estimatedHours: view.opportunity.reviewHours, outcome: view.outcome }))
+    const { pairs, calibration, estimate } = await loadSpaceCalibration(
+      this.outcomes,
+      this.opportunities,
+      scope.space.id
     );
-    return { ok: true, space: scope.space, outcomes: views, calibration };
+    const views: OutcomeView[] = [];
+    for (const { outcome, opportunity } of pairs) views.push(await this.view(outcome, opportunity));
+    return { ok: true, space: scope.space, outcomes: views, calibration, estimate };
   }
 
   async show(opportunityId: string): Promise<OpportunityResult<{ view: OutcomeView }>> {

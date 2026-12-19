@@ -32,8 +32,10 @@ import { type GitRemoteListService } from '@/infrastructure/services/git/git-rem
 import type { IGitForkService } from '@/application/ports/output/services/git-fork-service.interface.js';
 import {
   AgentRunStatus,
+  BreakerEvaluationSource,
   TelemetryProcessKind,
   SecurityMode,
+  AutomaticApprovalMechanism,
   type AgentEffort,
   type AgentType,
   type SecurityActionCategory,
@@ -45,13 +47,16 @@ import { InitializeSettingsUseCase } from '@/application/use-cases/settings/init
 import { setHeartbeatContext } from './heartbeat.js';
 import {
   claimRunForWorker,
-  drainCapacityQueueAfterFailure,
+  evaluateBreakerThenDrain,
   finishRun,
   recordRunFailure,
   startRunHeartbeat,
   WORKER_CLAIMABLE_STATUSES,
 } from './worker-run-status.js';
 import { setPhaseTimingContext, recordLifecycleEvent } from './phase-timing-context.js';
+import { setPreAuthorizedGateRecorder } from './approval-audit-context.js';
+import { RecordAutomaticApprovalUseCase } from '@/application/use-cases/approval-audit/record-automatic-approval.use-case.js';
+import { HasOpenAuditHoldUseCase } from '@/application/use-cases/approval-audit/has-open-audit-hold.use-case.js';
 import { createRunFinishedRecorder, type RunFinishedRecorder } from './worker-telemetry.js';
 import { setTelemetryProcessKind } from '../../telemetry/node-telemetry-runtime.js';
 import type { ITelemetry } from '../../../../application/ports/output/services/telemetry.interface.js';
@@ -67,6 +72,7 @@ import type { IPluginRepository } from '@/application/ports/output/repositories/
 import type { IMcpServerManager } from '@/application/ports/output/services/mcp-server-manager.interface.js';
 import { UpdateFeatureLifecycleUseCase } from '@/application/use-cases/features/update/update-feature-lifecycle.use-case.js';
 import { AdmitQueuedFeaturesUseCase } from '@/application/use-cases/features/capacity/admit-queued-features.use-case.js';
+import { EvaluateFleetBreakerUseCase } from '@/application/use-cases/fleet/evaluate-fleet-breaker.use-case.js';
 import { CleanupFeatureWorktreeUseCase } from '@/application/use-cases/features/cleanup-feature-worktree.use-case.js';
 import { startPluginServers, stopPluginServers } from './plugin-startup.js';
 import { startDecisionTool, stopDecisionTool } from './decision-tool-startup.js';
@@ -84,6 +90,7 @@ import { learnFromRun } from './learn-from-run.js';
 import { createExploreDeps } from './explore/explore-deps.js';
 import { ReflectOnFeatureRunUseCase } from '@/application/use-cases/harness-learning/reflect-on-feature-run.use-case.js';
 import { RecordVersionOutcomeUseCase } from '@/application/use-cases/harness-learning/record-version-outcome.use-case.js';
+import { CheckHarnessRegressionUseCase } from '@/application/use-cases/harness-learning/check-harness-regression.use-case.js';
 
 export interface WorkerArgs {
   featureId: string;
@@ -304,6 +311,14 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
 
   const runRepository = container.resolve<IAgentRunRepository>('IAgentRunRepository');
 
+  // Spec 152: every failure path judges the fleet breaker before it drains the
+  // capacity queue, so a fleet that just crossed the threshold is parked before
+  // this run's slot is handed to the next queued feature.
+  const evaluateBreaker = () =>
+    container
+      .resolve(EvaluateFleetBreakerUseCase)
+      .execute({ source: BreakerEvaluationSource.Worker });
+
   // Claim the run with our PID before building anything. The claim only
   // succeeds from pending/running, so a Stop that landed before we booted
   // (Stop marks the run interrupted and, with no PID yet, signals nothing)
@@ -345,6 +360,7 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
         featureRepository: container.resolve<IFeatureRepository>('IFeatureRepository'),
         recordLifecycleEvent: (event) => recordLifecycleEvent(event),
         drainCapacityQueue: () => container.resolve(AdmitQueuedFeaturesUseCase).execute(),
+        evaluateBreaker,
         log,
       },
       {
@@ -435,6 +451,8 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
       telemetry: container.resolve<ITelemetry>('ITelemetry'),
       checkDocsGate: (repositoryPath: string, changedFiles: readonly string[]) =>
         container.resolve(CheckDocsGateUseCase).execute(repositoryPath, changedFiles),
+      checkAuditHold: (featureId: string) =>
+        container.resolve(HasOpenAuditHoldUseCase).execute(featureId),
     },
     extractMemoryDeps: {
       recordProjectMemory: container.resolve(RecordProjectMemoryUseCase),
@@ -476,6 +494,18 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
   // Set phase timing context so executeNode() records per-phase durations
   const timingRepository = container.resolve<IPhaseTimingRepository>('IPhaseTimingRepository');
   setPhaseTimingContext(args.runId, timingRepository);
+
+  // A gate the user pre-authorized (allowPrd / allowPlan / allowMerge) closes
+  // without a person; record it for independent audit (spec 154). Resolved on
+  // use, so a run that never passes such a gate resolves nothing.
+  setPreAuthorizedGateRecorder(async (gate) => {
+    await container.resolve(RecordAutomaticApprovalUseCase).execute({
+      featureId: args.featureId,
+      agentRunId: args.runId,
+      gate,
+      mechanism: AutomaticApprovalMechanism.PreAuthorizedGate,
+    });
+  });
 
   // Capture repos for SIGTERM handler
   runRepoForSignal = runRepository;
@@ -753,7 +783,7 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
       recordRunFinished(AgentRunStatus.failed);
       log(`Run marked as failed: ${result.error}`);
       learning = { state: result };
-      await drainCapacityQueueAfterFailure(drainCapacityQueue, log);
+      await evaluateBreakerThenDrain({ evaluateBreaker, drainCapacityQueue }, log);
       return;
     }
 
@@ -785,6 +815,7 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
         featureRepository,
         recordLifecycleEvent: (event) => recordLifecycleEvent(event),
         drainCapacityQueue,
+        evaluateBreaker,
         log,
       },
       { runId: args.runId, featureId: args.featureId, message, failedAt }
@@ -801,6 +832,7 @@ export async function runWorker(args: WorkerArgs): Promise<void> {
         {
           reflect: container.resolve(ReflectOnFeatureRunUseCase),
           recordOutcome: container.resolve(RecordVersionOutcomeUseCase),
+          checkRegression: container.resolve(CheckHarnessRegressionUseCase),
           log,
         },
         {

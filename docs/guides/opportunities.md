@@ -100,8 +100,22 @@ shep outcome hours <opportunity> 9        # the review hours it really took
 
 The **Outcomes** panel on the Opportunities page shows the same, with **Mark told** and a review
 hours field on each. Its first line is the space's **calibration**: actual review hours against
-the estimates (over outcomes with hours recorded) and how many judged outcomes were solved. If
-your bets take 1.4× the hours you estimate, estimate bigger.
+the estimates (over outcomes with hours recorded) and how many judged outcomes were solved.
+
+### Calibrated estimates
+
+Once five shipped bets have their real review hours, the board **calibrates** estimates for you:
+if bets took 1.6× the hours you estimated, every open bet's hours count 1.6× when it is scored and
+when the week's line is drawn. When one kind of bet (shaped by a person, promoted from a theme, or
+found by discovery) solves less often than the space as a whole, its confidence counts for less,
+and once there are enough outcomes, more for one that solves more often. The factors are bounded,
+so a few odd outcomes cannot swing the board.
+
+Your estimates are never changed. Rows and the capacity bar show both, `6 → 9.6 h`, and
+`shep opportunity ls|show` print the same. The Outcomes panel and `shep outcome ls` say whether
+calibration applies and, if not, how many more outcomes with hours it needs. To score with your
+own estimates only, switch **Calibrate estimates from outcomes** off in the weights form, or run
+`shep opportunity weights --no-calibrate` (`--calibrate` turns it back on).
 
 ## Good to know
 

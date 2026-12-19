@@ -26,7 +26,8 @@
       "harness": "Agent Harness",
       "selfLearning": "Self-learning",
       "telemetry": "Usage metrics",
-      "a2a": "Connect agents"
+      "a2a": "Connect agents",
+      "approvalAudit": "Approval audit"
     },
     "language": {
       "title": "Language",
@@ -86,6 +87,8 @@
       "defaultModeDescription": "Default mode for new features created via CLI or Web UI",
       "maxParallelFeatures": "Max parallel features",
       "maxParallelFeaturesDescription": "Maximum features running an agent at the same time. 0 means unlimited. Extra features are queued and start automatically as slots free up.",
+      "breakerAutoPause": "Pause the queue when the circuit breaker trips",
+      "breakerAutoPauseDescription": "When too many agent runs fail, park new work until you resume. Off: the trip is only reported.",
       "decisionTimeout": "Question deadline",
       "decisionTimeoutDescription": "How long a background agent waits for your answer before it proceeds with its recommended option.",
       "modeRegular": "Regular",
@@ -222,7 +225,8 @@
       "inAppDescription": "Notifications inside the Shep UI",
       "subsections": {
         "agentEvents": "Agent Events",
-        "pullRequestEvents": "Pull Request Events"
+        "pullRequestEvents": "Pull Request Events",
+        "fleetEvents": "Fleet Events"
       },
       "events": {
         "agentStarted": "Agent started",
@@ -235,7 +239,8 @@
         "prClosed": "PR closed",
         "prChecksPassed": "PR checks passed",
         "prChecksFailed": "PR checks failed",
-        "prBlocked": "PR blocked"
+        "prBlocked": "PR blocked",
+        "fleetBreakerTripped": "Circuit breaker tripped"
       },
       "failedToSave": "Failed to save notification settings",
       "hint": "In-app toast notifications keep you in the loop. Fine-tune which agent lifecycle events trigger a notification.",
@@ -305,6 +310,10 @@
       "agentCoordinationDescription": "When two active features change the same files, let an agent decide whether one should wait for the other",
       "selfLearning": "Self-learning harness",
       "selfLearningDescription": "Let Shep learn from each feature run and propose better instructions, skills and scripts for its agents. You approve every change",
+      "approvalAudit": "Approval audit",
+      "approvalAuditDescription": "Re-check a sample of approvals made without a person with an independent auditor, and hold the merge when it disagrees",
+      "fleetController": "Fleet controller",
+      "fleetControllerDescription": "Let an agent order queued features, hold a failing agent type or repository for a while, and retry crashed runs, within hard limits. You can override every decision",
       "groupPlatform": "Platform",
       "groupSoftwareFactory": "Software factory",
       "groupExperimental": "Experimental",
@@ -538,7 +547,8 @@
     "incidents": "Incidents",
     "factory": "Factory",
     "chat": "Chat",
-    "agentActivity": "Agent activity"
+    "agentActivity": "Agent activity",
+    "audits": "Approval audits"
   },
   "sidebar": {
     "features": "Features",
@@ -1657,7 +1667,8 @@
       "waiting_one": "{{count}} accepted bet waits for capacity",
       "waiting_few": "{{count}} accepted bets wait for capacity",
       "waiting_many": "{{count}} accepted bets wait for capacity",
-      "waiting_other": "{{count}} accepted bets wait for capacity"
+      "waiting_other": "{{count}} accepted bets wait for capacity",
+      "raw": "{{raw}} h as estimated, before calibration from outcomes"
     },
     "row": {
       "inLine": "In this week’s line",
@@ -1678,7 +1689,8 @@
         "urgent_many": "{{count}} urgent",
         "urgent_other": "{{count}} urgent",
         "revenue": "{{revenue}}/month"
-      }
+      },
+      "calibrated": "Calibrated from {{timed}} shipped outcomes: stored estimate → calibrated"
     },
     "status": {
       "Proposed": "Proposed",
@@ -1741,7 +1753,8 @@
       "urgency": "Urgency",
       "strategic": "Strategic",
       "weeklyReviewHours": "Review h/week",
-      "save": "Save"
+      "save": "Save",
+      "calibrate": "Calibrate estimates from outcomes"
     },
     "themes": {
       "title": "Themes in unlinked signals",
@@ -1798,7 +1811,11 @@
         "Pending": "Pending",
         "Solved": "Solved",
         "Persisting": "Persisting"
-      }
+      },
+      "estimateApplied": "The board calibrates estimates from these outcomes: review hours ×{{hoursFactor}}",
+      "estimateNeeds": "Calibration needs outcomes with review hours: {{timed}} of {{min}}",
+      "estimateNeutral": "Estimates match outcomes; nothing to calibrate",
+      "estimateOff": "Calibration from outcomes is off for this space"
     }
   },
   "incidents": {
@@ -2204,7 +2221,8 @@
       "improved": "Improved",
       "unchanged": "Unchanged",
       "insufficient-data": "Not enough runs yet",
-      "no-baseline": "No earlier version to compare"
+      "no-baseline": "No earlier version to compare",
+      "kept": "kept"
     },
     "status": {
       "candidate": "Candidate",
@@ -2236,7 +2254,8 @@
       "edits": "Why each change was made",
       "feedbackPlaceholder": "Optional: why you are rejecting it (Shep reads this next time)",
       "adopt": "Adopt",
-      "reject": "Reject"
+      "reject": "Reject",
+      "kept": "Kept despite the regression by {{by}} on {{date}}"
     },
     "verdict": {
       "helped": "Helped",
@@ -2252,6 +2271,135 @@
       "high": "High confidence",
       "medium": "Medium confidence",
       "low": "Low confidence"
+    },
+    "keep": "Keep",
+    "kept": "Kept the current version"
+  },
+  "audits": {
+    "title": "Approval audits",
+    "description": "An independent auditor re-checks approvals that closed without a person. A disagreement holds the feature's merge until you look.",
+    "loading": "Loading…",
+    "empty": "No approvals have been audited yet.",
+    "summary": {
+      "title": "Last {{days}} days",
+      "empty": "Nothing has been approved without a person yet.",
+      "rate": "Disagreement rate",
+      "audited": "Audited",
+      "coverage": "Coverage",
+      "skipped": "Skipped",
+      "holds": "Merges held",
+      "independence": "Auditors: {{agent}} different agent, {{model}} different model, {{fresh}} fresh context only"
+    },
+    "filters": {
+      "label": "Filter audits",
+      "all": "All",
+      "disagreements": "Disagreements"
+    },
+    "fields": {
+      "gate": "Gate",
+      "mechanism": "Approved by",
+      "approved": "Approved at",
+      "status": "Status",
+      "verdict": "Verdict",
+      "severity": "Severity",
+      "independence": "Independence",
+      "evidence": "Diff from",
+      "resolution": "Resolution",
+      "findings": "Findings",
+      "proposal": "Proposed tightening"
+    },
+    "detail": {
+      "title": "Audit {{id}}",
+      "holds": "This disagreement holds the feature's automatic merge.",
+      "noFindings": "No findings."
+    },
+    "actions": {
+      "acknowledge": "Acknowledge",
+      "dismiss": "Dismiss",
+      "apply": "Apply tightening",
+      "revert": "Revert",
+      "run": "Run audit now"
+    },
+    "done": {
+      "acknowledge": "Audit acknowledged",
+      "dismiss": "Disagreement dismissed",
+      "apply": "Tightening applied",
+      "revert": "Rules reverted",
+      "run": "Audit finished"
+    },
+    "factoryCard": "Audit disagreements",
+    "settings": {
+      "title": "Approval audit",
+      "description": "How approvals made without a person are re-checked",
+      "sampleRate": "Sample rate",
+      "sampleRateDescription": "Share of approvals outside merge gates and autonomous supervisor approvals that are audited (0 to 1)",
+      "maxAuditsPerDay": "Audits per day",
+      "maxAuditsPerDayDescription": "Most audits in any 24 hours; the rest are recorded as skipped",
+      "auditorAgentType": "Auditor agent",
+      "auditorAgentTypeDescription": "Agent that audits; the implementer's agent when not set",
+      "sameAgent": "Same as the implementer",
+      "auditorModel": "Auditor model",
+      "auditorModelDescription": "Leave empty to pick a different catalogued model",
+      "hold": "Hold the merge on disagreement",
+      "holdDescription": "An open disagreement opens the merge gate for a person",
+      "policy": "Tightening policy",
+      "policyDescription": "What happens to a stricter rule an auditor proposes",
+      "policies": {
+        "propose": "Ask me",
+        "apply_tightening": "Apply high-severity ones, then ask"
+      },
+      "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+    }
+  },
+  "fleetController": {
+    "title": "Fleet controller",
+    "modeLabel": "Mode: {{mode}}",
+    "mode": {
+      "advisory": "Advisory",
+      "autonomous": "Autonomous"
+    },
+    "actions": {
+      "switch_to_advisory": "Switch to Advisory",
+      "switch_to_autonomous": "Switch to Autonomous",
+      "apply_proposal": "Apply",
+      "lift_hold": "Lift",
+      "clear_plan": "Clear plan"
+    },
+    "nextUp": "Next up",
+    "emptyQueue": "Nothing is queued.",
+    "held": "held",
+    "priority": "priority {{priority}}",
+    "score": "score {{score}}",
+    "holds": "Holds",
+    "noHolds": "No holds.",
+    "holdUntil": "until {{time}}",
+    "proposals": "Proposals",
+    "noProposals": "No proposals waiting.",
+    "recent": "Recent decisions",
+    "noDecisions": "No decisions yet.",
+    "loading": "Loading the fleet controller",
+    "error": "Could not load the fleet controller",
+    "done": "Done",
+    "failed": "The fleet controller could not do that",
+    "badge": "Controller: {{mode}} · {{holds}} holds · {{proposals}} proposals",
+    "kind": {
+      "admission_order": "Admission order",
+      "hold": "Hold",
+      "retry": "Retry",
+      "no_action": "No action"
+    },
+    "status": {
+      "proposed": "Proposed",
+      "applied": "Applied",
+      "stale": "Stale",
+      "rejected": "Rejected",
+      "failed": "Failed",
+      "overridden": "Overridden",
+      "expired": "Expired"
+    },
+    "scope": {
+      "agent_type": "Agent type",
+      "repository": "Repository"
     }
   }
 }

@@ -1,0 +1,9 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: AutomaticApprovalMechanism.yaml
+type: string
+enum:
+  - guardrail_auto_approve
+  - supervisor_autonomous
+  - low_risk_batch
+  - pre_authorized_gate
+description: Which automatic path approved a gate without a person

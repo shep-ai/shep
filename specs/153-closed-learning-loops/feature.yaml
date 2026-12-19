@@ -1,0 +1,55 @@
+feature:
+  id: '153-closed-learning-loops'
+  name: 'closed-learning-loops'
+  number: 153
+  branch: 'feat/153-closed-learning-loops'
+  lifecycle: 'review'
+  createdAt: '2026-12-15T22:02:07Z'
+
+status:
+  phase: 'ready-for-review'
+  progress:
+    completed: 15
+    total: 15
+    percentage: 100
+  currentTask: null
+  lastUpdated: '2026-12-16T01:00:15Z'
+  lastUpdatedBy: 'shep-kit:implement'
+
+validation:
+  lastRun: '2026-12-16T01:00:15Z'
+  gatesPassed:
+    - lint
+    - format
+    - typecheck
+    - test-unit
+    - test-int
+    - build
+    - build-storybook
+    - test-e2e-cli
+    - test-e2e-tui
+  autoFixesApplied: []
+
+tasks:
+  current: null
+  blocked: []
+  failed: []
+
+checkpoints:
+  - phase: 'feature-created'
+    completedAt: '2026-12-15T22:02:07Z'
+    completedBy: 'shep-kit:new-feature-fast'
+  - phase: 'research-complete'
+    completedAt: '2026-12-15T22:08:02Z'
+    completedBy: 'shep-kit:new-feature-fast'
+  - phase: 'plan-complete'
+    completedAt: '2026-12-15T22:08:02Z'
+    completedBy: 'shep-kit:new-feature-fast'
+
+  - phase: 'implementation-complete'
+    completedAt: '2026-12-16T01:00:15Z'
+    completedBy: 'shep-kit:implement'
+
+errors:
+  current: null
+  history: []

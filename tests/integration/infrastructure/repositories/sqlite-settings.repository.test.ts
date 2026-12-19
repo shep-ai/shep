@@ -12,15 +12,24 @@
 import 'reflect-metadata';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import type Database from 'better-sqlite3';
-import { createInMemoryDatabase, tableExists } from '../../../helpers/database.helper.js';
+import {
+  createFileDatabase,
+  createInMemoryDatabase,
+  tableExists,
+} from '../../../helpers/database.helper.js';
 import { runSQLiteMigrations } from '@/infrastructure/persistence/sqlite/migrations.js';
 import { SQLiteSettingsRepository } from '@/infrastructure/repositories/sqlite-settings.repository.js';
 import type { Settings } from '@/domain/generated/output.js';
 import {
+  FleetBreakerTrigger,
   HarnessAdoptionPolicy,
   HarnessRecursion,
   LearningMode,
+  GuardrailTighteningPolicy,
 } from '@/domain/generated/output.js';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { createDefaultSettings } from '@/domain/factories/settings-defaults.factory.js';
 import {
   AgentType,
@@ -619,6 +628,87 @@ describe('SQLiteSettingsRepository', () => {
       expect(reloaded?.learning).toEqual(learning);
     });
 
+    it('round-trips the approval-audit flag and settings, off by default (spec 154)', async () => {
+      const settings = createTestSettings();
+      settings.featureFlags = createDefaultSettings().featureFlags!;
+
+      await repository.initialize(settings);
+      const loaded = await repository.load();
+      expect(loaded?.featureFlags?.approvalAudit).toBe(false);
+      expect(loaded?.approvalAudit).toBeUndefined();
+
+      const approvalAudit = {
+        sampleRate: 0.4,
+        maxAuditsPerDay: 6,
+        holdMergeOnDisagreement: true,
+        tighteningPolicy: GuardrailTighteningPolicy.Propose,
+      };
+      await repository.update({
+        ...loaded!,
+        featureFlags: { ...loaded!.featureFlags!, approvalAudit: true },
+        approvalAudit,
+      });
+      const reloaded = await repository.load();
+      expect(reloaded?.featureFlags?.approvalAudit).toBe(true);
+      expect(reloaded?.approvalAudit).toEqual(approvalAudit);
+    });
+
+    it('round-trips the fleet controller flag, off by default (spec 155)', async () => {
+      const settings = createTestSettings();
+      settings.featureFlags = createDefaultSettings().featureFlags!;
+
+      await repository.initialize(settings);
+      const loaded = await repository.load();
+      expect(loaded?.featureFlags?.fleetController).toBe(false);
+
+      await repository.update({
+        ...loaded!,
+        featureFlags: { ...loaded!.featureFlags!, fleetController: true },
+      });
+      expect((await repository.load())?.featureFlags?.fleetController).toBe(true);
+
+      await repository.update({
+        ...loaded!,
+        featureFlags: { ...loaded!.featureFlags!, fleetController: false },
+      });
+      expect((await repository.load())?.featureFlags?.fleetController).toBe(false);
+    });
+
+    it('clears the auditor agent and model through a save (spec 154)', async () => {
+      await repository.initialize(createTestSettings());
+      const loaded = await repository.load();
+      await repository.update({
+        ...loaded!,
+        approvalAudit: {
+          sampleRate: 0.3,
+          maxAuditsPerDay: 9,
+          auditorAgentType: AgentType.CodexCli,
+          auditorModel: 'model-x',
+          holdMergeOnDisagreement: true,
+          tighteningPolicy: GuardrailTighteningPolicy.Propose,
+        },
+      });
+      const withAuditor = await repository.load();
+      expect(withAuditor?.approvalAudit?.auditorAgentType).toBe(AgentType.CodexCli);
+
+      // The web save path sends a cleared optional field as null (deep merge).
+      await repository.update({
+        ...withAuditor!,
+        approvalAudit: {
+          ...withAuditor!.approvalAudit!,
+          auditorAgentType: null,
+          auditorModel: null,
+        } as unknown as NonNullable<typeof withAuditor>['approvalAudit'],
+      });
+      const cleared = await repository.load();
+      expect(cleared?.approvalAudit).toEqual({
+        sampleRate: 0.3,
+        maxAuditsPerDay: 9,
+        holdMergeOnDisagreement: true,
+        tighteningPolicy: GuardrailTighteningPolicy.Propose,
+      });
+    });
+
     it('keeps an ASPM flag a user already turned on now that the default is off', async () => {
       const settings = createTestSettings();
       settings.featureFlags = { ...createDefaultSettings().featureFlags!, aspm: true };
@@ -661,6 +751,8 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
+        fleetController: false,
       };
 
       await repository.initialize(settings);
@@ -695,6 +787,8 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
+        fleetController: false,
       });
     });
 
@@ -735,6 +829,8 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
+        fleetController: false,
       });
     });
 
@@ -771,6 +867,8 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
+        fleetController: false,
       };
       settings.updatedAt = new Date('2025-01-02T00:00:00Z');
       await repository.update(settings);
@@ -805,6 +903,8 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
+        fleetController: false,
       });
     });
 
@@ -839,6 +939,8 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
+        fleetController: false,
       };
 
       await repository.initialize(settings);
@@ -1223,6 +1325,8 @@ describe('SQLiteSettingsRepository', () => {
         sdlcBoard: false,
         agentCoordination: false,
         selfLearning: false,
+        approvalAudit: false,
+        fleetController: false,
       };
       await repository.initialize(settings);
 
@@ -1515,6 +1619,209 @@ describe('SQLiteSettingsRepository', () => {
       await repository.initialize(settings);
 
       expect((await repository.load())?.workflow.circuitBreakerAutoPauseQueue).toBe(false);
+    });
+  });
+
+  describe('settings that update() used to drop', () => {
+    // These columns were mapped but missing from the INSERT/UPDATE statements,
+    // so a user's change never reached the database (LESSONS: "the repository
+    // SQL must read AND write it").
+
+    it('persists the scheduled-workflow notification toggles through update()', async () => {
+      const settings = createTestSettings();
+      await repository.initialize(settings);
+
+      settings.notifications.events.workflowStarted = false;
+      settings.notifications.events.workflowCompleted = false;
+      settings.notifications.events.workflowFailed = false;
+      await repository.update(settings);
+
+      const events = (await repository.load())?.notifications.events;
+      expect(events?.workflowStarted).toBe(false);
+      expect(events?.workflowCompleted).toBe(false);
+      expect(events?.workflowFailed).toBe(false);
+    });
+
+    it('persists explorationMaxIterations and the scheduledWorkflows flag through update()', async () => {
+      const settings = createTestSettings();
+      await repository.initialize(settings);
+
+      settings.workflow.explorationMaxIterations = 7;
+      settings.featureFlags = {
+        ...createDefaultSettings().featureFlags!,
+        scheduledWorkflows: true,
+      };
+      await repository.update(settings);
+
+      const loaded = await repository.load();
+      expect(loaded?.workflow.explorationMaxIterations).toBe(7);
+      expect(loaded?.featureFlags?.scheduledWorkflows).toBe(true);
+    });
+  });
+
+  describe('workflow.breakerTrip and the fleetBreakerTripped toggle (spec 152)', () => {
+    const trip = {
+      trippedAt: '2026-12-15T10:00:00.000Z',
+      reason: 'Consecutive failure threshold reached (4/4 runs failed in the last 15m)',
+      trigger: FleetBreakerTrigger.ConsecutiveFailures,
+    };
+    const pause = { pausedAt: '2026-12-15T10:00:00.000Z', reason: trip.reason };
+
+    const rawRow = () =>
+      db
+        .prepare(
+          'SELECT workflow_breaker_trip AS trip, workflow_queue_pause AS pause, workflow_breaker_acknowledged_at AS ack FROM settings'
+        )
+        .get() as { trip: string | null; pause: string | null; ack: string | null };
+
+    it('persists the notification toggle through update()', async () => {
+      const settings = createTestSettings();
+      await repository.initialize(settings);
+
+      settings.notifications.events.fleetBreakerTripped = false;
+      await repository.update(settings);
+
+      expect((await repository.load())?.notifications.events.fleetBreakerTripped).toBe(false);
+    });
+
+    it('records a trip, with the pause, when none is open', async () => {
+      await repository.initialize(createTestSettings());
+
+      const won = await repository.recordBreakerTrip({
+        trip,
+        pause,
+        judgedAgainstAcknowledgedAt: undefined,
+      });
+
+      expect(won).toBe(true);
+      const loaded = await repository.load();
+      expect(loaded?.workflow.breakerTrip).toEqual(trip);
+      expect(loaded?.workflow.queuePaused).toEqual(pause);
+    });
+
+    it('records a trip without a pause when none is requested', async () => {
+      await repository.initialize(createTestSettings());
+
+      expect(
+        await repository.recordBreakerTrip({ trip, judgedAgainstAcknowledgedAt: undefined })
+      ).toBe(true);
+
+      const loaded = await repository.load();
+      expect(loaded?.workflow.breakerTrip).toEqual(trip);
+      expect(loaded?.workflow.queuePaused).toBeUndefined();
+    });
+
+    it('records only once while a trip is open', async () => {
+      await repository.initialize(createTestSettings());
+
+      expect(
+        await repository.recordBreakerTrip({ trip, judgedAgainstAcknowledgedAt: undefined })
+      ).toBe(true);
+      expect(
+        await repository.recordBreakerTrip({
+          trip: { ...trip, trippedAt: '2026-12-15T10:01:00.000Z' },
+          judgedAgainstAcknowledgedAt: undefined,
+        })
+      ).toBe(false);
+      expect((await repository.load())?.workflow.breakerTrip?.trippedAt).toBe(trip.trippedAt);
+    });
+
+    it('lets exactly one of two connections to the same file record the trip', async () => {
+      const dir = mkdtempSync(join(tmpdir(), 'shep-breaker-'));
+      const file = join(dir, 'shep.db');
+      const first = createFileDatabase(file);
+      await runSQLiteMigrations(first);
+      const second = createFileDatabase(file);
+      try {
+        const a = new SQLiteSettingsRepository(first);
+        const b = new SQLiteSettingsRepository(second);
+        await a.initialize(createTestSettings());
+
+        const results = await Promise.all([
+          a.recordBreakerTrip({ trip, pause, judgedAgainstAcknowledgedAt: undefined }),
+          b.recordBreakerTrip({ trip, pause, judgedAgainstAcknowledgedAt: undefined }),
+        ]);
+
+        expect(results.filter(Boolean)).toHaveLength(1);
+      } finally {
+        first.close();
+        second.close();
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it('refuses a trip judged against an acknowledgement that has since moved', async () => {
+      // The user resumed after the evaluator read settings: the stale verdict
+      // must not re-park the queue they just released.
+      const settings = createTestSettings();
+      settings.workflow.breakerAcknowledgedAt = new Date('2026-12-15T09:00:00Z');
+      await repository.initialize(settings);
+      settings.workflow.breakerAcknowledgedAt = new Date('2026-12-15T09:30:00Z');
+      await repository.update(settings);
+
+      const won = await repository.recordBreakerTrip({
+        trip,
+        pause,
+        judgedAgainstAcknowledgedAt: '2026-12-15T09:00:00.000Z',
+      });
+
+      expect(won).toBe(false);
+      expect(rawRow()).toMatchObject({ trip: null, pause: null });
+    });
+
+    it('accepts a trip judged against the current acknowledgement', async () => {
+      const settings = createTestSettings();
+      settings.workflow.breakerAcknowledgedAt = new Date('2026-12-15T09:00:00Z');
+      await repository.initialize(settings);
+
+      expect(
+        await repository.recordBreakerTrip({
+          trip,
+          judgedAgainstAcknowledgedAt: (await repository.load())?.workflow.breakerAcknowledgedAt,
+        })
+      ).toBe(true);
+    });
+
+    it('keeps a manual pause and its original reason', async () => {
+      const settings = createTestSettings();
+      settings.workflow.queuePaused = { pausedAt: '2026-12-15T08:00:00.000Z', reason: 'manual' };
+      await repository.initialize(settings);
+
+      expect(
+        await repository.recordBreakerTrip({ trip, pause, judgedAgainstAcknowledgedAt: undefined })
+      ).toBe(true);
+
+      expect((await repository.load())?.workflow.queuePaused).toEqual({
+        pausedAt: '2026-12-15T08:00:00.000Z',
+        reason: 'manual',
+      });
+    });
+
+    it('lets a new trip replace one the user already acknowledged', async () => {
+      const settings = createTestSettings();
+      settings.workflow.breakerTrip = trip;
+      settings.workflow.breakerAcknowledgedAt = new Date('2026-12-15T10:30:00Z');
+      await repository.initialize(settings);
+
+      const next = { ...trip, trippedAt: '2026-12-15T11:00:00.000Z' };
+      expect(
+        await repository.recordBreakerTrip({
+          trip: next,
+          judgedAgainstAcknowledgedAt: '2026-12-15T10:30:00.000Z',
+        })
+      ).toBe(true);
+      expect((await repository.load())?.workflow.breakerTrip).toEqual(next);
+    });
+
+    it('is never overwritten by update() from a settings object read before the trip', async () => {
+      const stale = createTestSettings();
+      await repository.initialize(stale);
+      await repository.recordBreakerTrip({ trip, judgedAgainstAcknowledgedAt: undefined });
+
+      stale.workflow.maxParallelFeatures = 3;
+      await repository.update(stale);
+
+      expect((await repository.load())?.workflow.breakerTrip).toEqual(trip);
     });
   });
 

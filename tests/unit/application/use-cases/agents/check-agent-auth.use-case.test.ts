@@ -7,6 +7,7 @@ import type { IAgentAuthDetectorService } from '@/application/ports/output/servi
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
 import type { Settings } from '@/domain/generated/output.js';
 import { AgentType } from '@/domain/generated/output.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function makeListTools(tool: { id: string; available: boolean; installCommand?: string }) {
   return {
@@ -34,6 +35,7 @@ function makeSettingsRepo(
   load: ISettingsRepository['load'] = vi.fn().mockResolvedValue(null)
 ): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load,
     update: vi.fn().mockResolvedValue(undefined),

@@ -1,10 +1,11 @@
 /**
- * Learned-harness decisions view (spec 150, task-23).
+ * Learned-harness decisions view (spec 150, task-23; spec 153).
  *
- * The harness changes waiting for the user, one selected at a time with its
- * summary and the diff preview core rendered: `a` adopts it, `r` rejects it
- * with optional feedback typed on the status line. Answers are intents; the
- * app sends them through the inbox.
+ * The harness decisions waiting for the user, one selected at a time with its
+ * summary and the diff preview core rendered. On a candidate change `a`
+ * adopts it and `r` rejects it with optional feedback typed on the status
+ * line; on a regressed harness `a` rolls it back and `r` keeps it at once.
+ * Answers are intents; the app sends them through the inbox.
  */
 
 import type { TFunction } from 'i18next';
@@ -14,7 +15,7 @@ import { fit, paint, sanitizeText, stripStyles } from './console-format.js';
 import { NS, SEPARATOR } from './console-labels.js';
 import { padTo } from './console-layout.js';
 import type { ConsoleOverlay, OverlayPrompt } from './console-overlay.js';
-import type { HarnessDecisionItem } from './harness-decisions.js';
+import { declineTakesFeedback, type HarnessDecisionItem } from './harness-decisions.js';
 
 export interface HarnessDecisionsIntents {
   adopt(item: HarnessDecisionItem): void;
@@ -76,7 +77,11 @@ export class HarnessDecisionsView implements ConsoleOverlay {
   }
 
   get hint(): string {
-    return this.t(`${NS}.harness.${this.rejecting ? 'rejectHint' : 'hint'}`);
+    if (this.rejecting) return this.t(`${NS}.harness.rejectHint`);
+    const item = this.selected;
+    return this.t(
+      `${NS}.harness.${item && !declineTakesFeedback(item) ? 'regressionHint' : 'hint'}`
+    );
   }
 
   handleInput(data: string): void {
@@ -93,6 +98,7 @@ export class HarnessDecisionsView implements ConsoleOverlay {
         return;
       case ConsoleKey.Reject:
         if (!item) return;
+        if (!declineTakesFeedback(item)) return this.intents.reject(item, undefined);
         this.rejecting = true;
         this.feedback.setValue('');
         this.feedback.focused = true;

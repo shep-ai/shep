@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "cola en pausa {{duration}}",
-      "breakerTripped": "circuit breaker disparado"
+      "breakerTripped": "circuit breaker disparado",
+      "breakerTrippedAgo": "disyuntor activado hace {{duration}}"
     },
     "strip": {
       "label": "TE NECESITAN",
@@ -234,6 +235,7 @@
       "stop": "detener",
       "resume": "reanudar",
       "releaseQueue": "liberar la cola",
+      "acknowledgeTrip": "confirmar disparo",
       "help": "ayuda",
       "quit": "salir",
       "shell": "shell",
@@ -328,7 +330,8 @@
         "control-center": "Abrir una ventana para cada funcionalidad activa",
         "chat": "Chatear con el agente de la funcionalidad",
         "harness-decisions": "Revisar los cambios aprendidos del harness",
-        "new-feature": "Crear una nueva función"
+        "new-feature": "Crear una nueva función",
+        "fleet-controller": "Gestionar el controlador de la flota"
       }
     },
     "copied": "Id de {{name}} copiado: {{id}}",
@@ -347,6 +350,7 @@
     },
     "release": {
       "confirm": "¿Liberar la cola en pausa? Los nuevos features podrán empezar. (y/n)",
+      "confirmAcknowledge": "¿Confirmar el disparo del disyuntor? Queda cerrado hasta los próximos fallos. (s/n)",
       "done": "Cola liberada — los features en espera pueden empezar"
     },
     "hostStatus": {
@@ -363,7 +367,10 @@
       "adopted": "Cambio del harness adoptado",
       "rejected": "Cambio del harness rechazado",
       "alreadySettled": "Este cambio del harness ya se respondió en otro lugar",
-      "collaborationOff": "Los cambios del harness se responden desde la bandeja de entrada; actívala con: shep settings flags enable collaboration"
+      "collaborationOff": "Los cambios del harness se responden desde la bandeja de entrada; actívala con: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ elegir · a revertir · r conservar · esc volver a las funcionalidades",
+      "rolledBack": "Se revirtió el arnés aprendido",
+      "kept": "Se conservó el arnés aprendido"
     },
     "create": {
       "title": "Nueva función en {{repository}}",
@@ -380,6 +387,34 @@
       "progress": "Creando una función en {{repository}}…",
       "created": "{{name}} creada",
       "queued": "{{name}} creada — en cola en la posición {{position}}"
+    },
+    "fleetController": {
+      "title": "Controlador de la flota",
+      "off": "El controlador de la flota está apagado",
+      "mode": "modo {{mode}}",
+      "nextUp": "A continuación",
+      "emptyQueue": "No hay nada en cola",
+      "held": "retenida",
+      "holds": "Retenciones",
+      "noHolds": "Sin retenciones",
+      "proposals": "Propuestas pendientes: {{count}}",
+      "actions": "Acciones",
+      "action": {
+        "switch_to_advisory": "Pasar a consultivo",
+        "switch_to_autonomous": "Pasar a autónomo",
+        "apply_proposal": "Aplicar propuesta",
+        "lift_hold": "Levantar retención",
+        "clear_plan": "Borrar plan"
+      },
+      "done": {
+        "switch_to_advisory": "Ahora en consultivo",
+        "switch_to_autonomous": "Ahora en autónomo",
+        "apply_proposal": "Propuesta aplicada",
+        "lift_hold": "Retención levantada",
+        "clear_plan": "Plan de admisión borrado"
+      },
+      "hint": "↑↓ elegir · enter ejecutar · esc volver a las funcionalidades",
+      "progress": "Actualizando el controlador de la flota…"
     }
   }
 }

@@ -4,13 +4,23 @@
  * Runs in the worker after the graph settles — completed OR failed — because a
  * graph node never runs on the failure path, and failed runs are the ones most
  * worth learning from. Records how the run did on its learned-harness version,
- * then reflects. Never throws and never changes the run's own status.
+ * checks that version for a regression against its parent (spec 153), then
+ * reflects. Never throws and never changes the run's own status.
  */
 
+import { HarnessRegressionCheckOutcome } from '@/domain/generated/output.js';
 import type { AgentType, CiFixRecord } from '@/domain/generated/output.js';
 import type { RunSignals } from '@/application/use-cases/harness-learning/reflection.types.js';
 import type { ReflectOnFeatureRunUseCase } from '@/application/use-cases/harness-learning/reflect-on-feature-run.use-case.js';
 import type { RecordVersionOutcomeUseCase } from '@/application/use-cases/harness-learning/record-version-outcome.use-case.js';
+import type { CheckHarnessRegressionUseCase } from '@/application/use-cases/harness-learning/check-harness-regression.use-case.js';
+
+/** Check outcomes not worth a log line: nothing happened. */
+const QUIET_CHECKS: ReadonlySet<HarnessRegressionCheckOutcome> = new Set([
+  HarnessRegressionCheckOutcome.Disabled,
+  HarnessRegressionCheckOutcome.NotAdopted,
+  HarnessRegressionCheckOutcome.NotRegressed,
+]);
 
 type State = Record<string, unknown> | undefined;
 
@@ -36,6 +46,7 @@ export function runSignalsFromState(state: State, thrownError?: string): RunSign
 export interface LearnFromRunDeps {
   reflect: Pick<ReflectOnFeatureRunUseCase, 'execute'>;
   recordOutcome: Pick<RecordVersionOutcomeUseCase, 'execute'>;
+  checkRegression: Pick<CheckHarnessRegressionUseCase, 'execute'>;
   log: (message: string) => void;
 }
 
@@ -56,16 +67,8 @@ export async function learnFromRun(
   input: LearnFromRunInput
 ): Promise<void> {
   const signals = runSignalsFromState(input.state, input.thrownError);
-  if (input.versionId) {
-    try {
-      await deps.recordOutcome.execute({
-        versionId: input.versionId,
-        featureId: input.featureId,
-        signals,
-      });
-    } catch (error) {
-      deps.log(`[learned-harness] could not record the outcome: ${String(error)}`);
-    }
+  if (input.versionId && (await recordOutcome(deps, input.versionId, input.featureId, signals))) {
+    await checkRegression(deps, input.versionId, input.agentRunId);
   }
   try {
     const result = await deps.reflect.execute(
@@ -86,5 +89,34 @@ export async function learnFromRun(
     }
   } catch (error) {
     deps.log(`[learned-harness] reflection failed: ${String(error)}`);
+  }
+}
+
+/** Records the run's outcome on its version; false when it could not. */
+async function recordOutcome(
+  deps: LearnFromRunDeps,
+  versionId: string,
+  featureId: string,
+  signals: RunSignals
+): Promise<boolean> {
+  try {
+    await deps.recordOutcome.execute({ versionId, featureId, signals });
+    return true;
+  } catch (error) {
+    deps.log(`[learned-harness] could not record the outcome: ${String(error)}`);
+    return false;
+  }
+}
+
+async function checkRegression(
+  deps: LearnFromRunDeps,
+  versionId: string,
+  agentRunId: string
+): Promise<void> {
+  try {
+    const { outcome } = await deps.checkRegression.execute({ versionId, agentRunId });
+    if (!QUIET_CHECKS.has(outcome)) deps.log(`[learned-harness] regression check: ${outcome}`);
+  } catch (error) {
+    deps.log(`[learned-harness] regression check failed: ${String(error)}`);
   }
 }

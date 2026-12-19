@@ -1,0 +1,7 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetHoldScope.yaml
+type: string
+enum:
+  - agent_type
+  - repository
+description: What a fleet admission hold parks

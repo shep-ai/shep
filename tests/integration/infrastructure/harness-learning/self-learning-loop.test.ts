@@ -186,10 +186,9 @@ describe('Self-learning loop (end to end)', () => {
     // 2. The person answers the inbox decision with Adopt.
     const question = asked[0].questions[0];
     const adoptOption = question.options.find((o) => o.label === 'Adopt')!;
-    const resolved = await new ResolveHarnessDecisionUseCase(adopt, reject).execute(
-      [{ questionId: question.id, optionIds: [adoptOption.id] }],
-      'user:web'
-    );
+    const resolved = await new ResolveHarnessDecisionUseCase(adopt, reject, {
+      execute: async () => false,
+    } as never).execute([{ questionId: question.id, optionIds: [adoptOption.id] }], 'user:web');
     expect(resolved).toBe(true);
     expect((await harnesses.findVersion(candidateId))?.status).toBe(LearnedHarnessStatus.Adopted);
 
@@ -217,7 +216,11 @@ describe('Self-learning loop (end to end)', () => {
     expect(second.calls[0].systemPrompt).toContain('`shep-learned-migrations`');
 
     // 4. Rollback: the run after that gets neither the skill nor the section.
-    const rolledBack = await new RollbackHarnessVersionUseCase(harnesses, telemetry).execute({
+    const rolledBack = await new RollbackHarnessVersionUseCase(
+      harnesses,
+      { settleRegression: async () => undefined } as never,
+      telemetry
+    ).execute({
       repositoryPath: REPO,
     });
     expect(rolledBack.rolledBack).toBe(true);

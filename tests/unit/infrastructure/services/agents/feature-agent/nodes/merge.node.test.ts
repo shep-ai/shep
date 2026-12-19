@@ -35,7 +35,9 @@ const {
   mockParsePrUrl,
   mockCleanupExecute,
   mockSetFeatureLifecycle,
+  mockRecordPreAuthorizedGate,
 } = vi.hoisted(() => ({
+  mockRecordPreAuthorizedGate: vi.fn().mockResolvedValue(undefined),
   mockInterrupt: vi.fn(),
   mockShouldInterrupt: vi.fn().mockReturnValue(false),
   mockGetCompletedPhases: vi.fn().mockReturnValue([]),
@@ -95,6 +97,11 @@ vi.mock('@/infrastructure/services/agents/feature-agent/phase-timing-context.js'
   recordPhaseEnd: mockRecordPhaseEnd,
   recordApprovalWaitStart: mockRecordApprovalWaitStart,
   updatePhasePrompt: vi.fn().mockResolvedValue(undefined),
+}));
+
+// Mock the approval-audit hook (spec 154)
+vi.mock('@/infrastructure/services/agents/feature-agent/approval-audit-context.js', () => ({
+  recordPreAuthorizedGate: mockRecordPreAuthorizedGate,
 }));
 
 // Mock lifecycle context
@@ -345,6 +352,13 @@ describe('createMergeNode (agent-driven)', () => {
       expect(result.prNumber).toBe(42);
     });
 
+    it('records a pre-authorized merge for audit on the auto-merge path (spec 154)', async () => {
+      const node = createMergeNode(deps);
+      const gates = { allowPrd: false, allowPlan: false, allowMerge: true };
+      await node(baseState({ approvalGates: gates }));
+      expect(mockRecordPreAuthorizedGate).toHaveBeenCalledWith('merge', gates);
+    });
+
     it('should use gitPrService.mergePr when PR exists and allowMerge=true', async () => {
       const node = createMergeNode(deps);
       const state = baseState({
@@ -544,7 +558,39 @@ describe('createMergeNode (agent-driven)', () => {
       expect(checkDocsGate).toHaveBeenCalledWith('/tmp/repo', ['src/a.ts']);
       expect(mockInterrupt).toHaveBeenCalledWith(expect.objectContaining({ node: 'merge' }));
       expect(deps.gitPrService.mergePr).not.toHaveBeenCalled();
+      expect(mockRecordPreAuthorizedGate).not.toHaveBeenCalled();
       expect(result.messages?.join('\n') ?? '').toContain('docs/, README.md');
+    });
+
+    it('opens the merge gate while an audit disagreement holds the feature (spec 154)', async () => {
+      const checkAuditHold = vi.fn().mockResolvedValue(true);
+      const node = createMergeNode({ ...deps, checkAuditHold });
+      await node(
+        baseState({
+          openPr: true,
+          prUrl: 'https://github.com/test/repo/pull/42',
+          prNumber: 42,
+          approvalGates: { allowPrd: false, allowPlan: false, allowMerge: true },
+        })
+      );
+      expect(checkAuditHold).toHaveBeenCalled();
+      expect(mockInterrupt).toHaveBeenCalledWith(expect.objectContaining({ node: 'merge' }));
+      expect(deps.gitPrService.mergePr).not.toHaveBeenCalled();
+      expect(mockRecordPreAuthorizedGate).not.toHaveBeenCalled();
+    });
+
+    it('auto-merges as before without an audit hold (spec 154)', async () => {
+      const node = createMergeNode({ ...deps, checkAuditHold: vi.fn().mockResolvedValue(false) });
+      await node(
+        baseState({
+          openPr: true,
+          prUrl: 'https://github.com/test/repo/pull/42',
+          prNumber: 42,
+          approvalGates: { allowPrd: false, allowPlan: false, allowMerge: true },
+        })
+      );
+      expect(mockInterrupt).not.toHaveBeenCalled();
+      expect(deps.gitPrService.mergePr).toHaveBeenCalledWith('/tmp/worktree', 42, 'squash');
     });
 
     it('merges a docs-first change that touched documentation as before (spec 131)', async () => {

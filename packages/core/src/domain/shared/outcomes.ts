@@ -12,6 +12,7 @@
  */
 
 import {
+  OpportunitySource,
   OutcomeVerdict,
   type OpportunityOutcome,
   type Opportunity,
@@ -95,6 +96,11 @@ export function customersToTell(signals: readonly Signal[]): CustomerToTell[] {
   return [...byCustomer.values()];
 }
 
+export interface SourceOutcomes {
+  judged: number;
+  solved: number;
+}
+
 export interface OutcomeCalibration {
   /** Outcomes judged Solved or Persisting. */
   judged: number;
@@ -103,21 +109,49 @@ export interface OutcomeCalibration {
   timed: number;
   /** Actual over estimated review hours across the timed outcomes. */
   hoursRatio?: number;
+  /** Judged and solved outcomes per opportunity source (spec 153). */
+  bySource: Record<OpportunitySource, SourceOutcomes>;
 }
 
 const RATIO_DECIMALS = 100;
 
+/** An opportunity without a recorded source was shaped by a person. */
+export function sourceOf(opportunity: Pick<Opportunity, 'source'>): OpportunitySource {
+  return opportunity.source ?? OpportunitySource.Manual;
+}
+
+function emptyBySource(): Record<OpportunitySource, SourceOutcomes> {
+  return {
+    [OpportunitySource.Manual]: { judged: 0, solved: 0 },
+    [OpportunitySource.Theme]: { judged: 0, solved: 0 },
+    [OpportunitySource.Discovery]: { judged: 0, solved: 0 },
+  };
+}
+
 export function calibrate(
-  entries: readonly { estimatedHours: number; outcome: OpportunityOutcome }[]
+  entries: readonly {
+    estimatedHours: number;
+    outcome: OpportunityOutcome;
+    /** Source of the opportunity; unset counts as Manual. */
+    source?: OpportunitySource;
+  }[]
 ): OutcomeCalibration {
   let judged = 0;
   let solved = 0;
   let timed = 0;
   let estimated = 0;
   let actual = 0;
-  for (const { estimatedHours, outcome } of entries) {
-    if (outcome.verdict !== OutcomeVerdict.Pending) judged += 1;
-    if (outcome.verdict === OutcomeVerdict.Solved) solved += 1;
+  const bySource = emptyBySource();
+  for (const { estimatedHours, outcome, source } of entries) {
+    const bucket = bySource[source ?? OpportunitySource.Manual];
+    if (outcome.verdict !== OutcomeVerdict.Pending) {
+      judged += 1;
+      bucket.judged += 1;
+    }
+    if (outcome.verdict === OutcomeVerdict.Solved) {
+      solved += 1;
+      bucket.solved += 1;
+    }
     if (outcome.actualReviewHours !== undefined && estimatedHours > 0) {
       timed += 1;
       estimated += estimatedHours;
@@ -131,5 +165,6 @@ export function calibrate(
     ...(timed > 0
       ? { hoursRatio: Math.round((actual / estimated) * RATIO_DECIMALS) / RATIO_DECIMALS }
       : {}),
+    bySource,
   };
 }

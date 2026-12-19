@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react';
 import { OpportunityRow } from './opportunity-row';
 import {
   BUILDING,
+  CALIBRATED,
   CHECKOUT,
+  CHECKOUT_CALIBRATED,
   DISCOVERED,
   EXPORT,
   IDEA,
@@ -40,3 +42,8 @@ export const Building: Story = { args: { scored: BUILDING, inLine: true } };
 
 /** Proposed by the discovery agent, with its outline as the brief. */
 export const Discovered: Story = { args: { scored: DISCOVERED, inLine: false } };
+
+/** Spec 153: stored → calibrated estimate, with where the calibration came from. */
+export const Calibrated: Story = {
+  args: { scored: CHECKOUT_CALIBRATED, inLine: true, calibration: CALIBRATED },
+};

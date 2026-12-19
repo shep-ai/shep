@@ -5,6 +5,7 @@ import { SetFeatureFlagUseCase } from '@/application/use-cases/settings/set-feat
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
 import { createDefaultSettings } from '@/domain/factories/settings-defaults.factory.js';
 import { FeatureFlagGroup, type Settings } from '@/domain/generated/output.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 describe('feature flag use cases (spec 135)', () => {
   let stored: Settings | null;
@@ -13,6 +14,7 @@ describe('feature flag use cases (spec 135)', () => {
   beforeEach(() => {
     stored = createDefaultSettings();
     repository = {
+      ...createMockSettingsRepository(),
       initialize: vi.fn(),
       load: vi.fn(async () => stored),
       update: vi.fn(async (s: Settings) => {

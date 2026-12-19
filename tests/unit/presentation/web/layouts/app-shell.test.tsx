@@ -80,6 +80,8 @@ const defaultFlags = {
   sdlcBoard: false,
   agentCoordination: false,
   selfLearning: false,
+  approvalAudit: false,
+  fleetController: false,
 };
 
 function renderShell(children: React.ReactNode) {

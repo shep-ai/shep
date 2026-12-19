@@ -1,0 +1,7 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetBreakerTrigger.yaml
+type: string
+enum:
+  - consecutive_failures
+  - failure_rate
+description: Which fleet circuit breaker threshold tripped

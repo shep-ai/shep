@@ -1,0 +1,55 @@
+feature:
+  id: '152-fleet-breaker-autonomy'
+  name: 'fleet-breaker-autonomy'
+  number: 152
+  branch: 'feat/152-fleet-breaker-autonomy'
+  lifecycle: 'review'
+  createdAt: '2026-12-15T22:02:07Z'
+
+status:
+  phase: 'ready-for-review'
+  progress:
+    completed: 14
+    total: 14
+    percentage: 100
+  currentTask: null
+  lastUpdated: '2026-12-15T23:42:38Z'
+  lastUpdatedBy: 'shep-kit:implement'
+
+validation:
+  lastRun: '2026-12-15T23:42:38Z'
+  gatesPassed:
+    - lint
+    - format
+    - typecheck
+    - test-unit
+    - test-int
+    - build
+    - build-storybook
+    - test-e2e-cli
+    - test-e2e-tui
+  autoFixesApplied: []
+
+tasks:
+  current: null
+  blocked: []
+  failed: []
+
+checkpoints:
+  - phase: 'feature-created'
+    completedAt: '2026-12-15T22:02:07Z'
+    completedBy: 'shep-kit:new-feature-fast'
+  - phase: 'research-complete'
+    completedAt: '2026-12-15T22:09:43Z'
+    completedBy: 'shep-kit:new-feature-fast'
+  - phase: 'plan-complete'
+    completedAt: '2026-12-15T22:09:43Z'
+    completedBy: 'shep-kit:new-feature-fast'
+
+  - phase: 'implementation-complete'
+    completedAt: '2026-12-15T23:42:38Z'
+    completedBy: 'shep-kit:implement'
+
+errors:
+  current: null
+  history: []

@@ -160,3 +160,60 @@ export const REPOSITORIES: LearningRepositoryOption[] = [
   { path: REPO, name: 'shop' },
   { path: '/Users/dev/api', name: 'api' },
 ];
+
+/** Spec 153: the adopted version regressed against its parent and nobody decided yet. */
+export const REGRESSED = version({
+  ...ADOPTED,
+  id: 'r3g4e5f6-regressed',
+  adoptedBy: 'user:web',
+});
+
+export const REGRESSED_HISTORY: HarnessHistory = {
+  repositoryPath: REPO,
+  currentVersionId: REGRESSED.id,
+  versions: [
+    { ...entry(REGRESSED, HarnessVersionTrend.Regressed), relativeChange: 0.32 },
+    entry(version({}), HarnessVersionTrend.NoBaseline),
+  ],
+  lessons: [],
+};
+
+/** Spec 153: a person kept the regressed version. */
+export const KEPT = version({
+  ...REGRESSED,
+  regressionKeptAt: day(6),
+  regressionKeptBy: 'user:web',
+});
+
+export const KEPT_HISTORY: HarnessHistory = {
+  ...REGRESSED_HISTORY,
+  currentVersionId: KEPT.id,
+  versions: [
+    { ...entry(KEPT, HarnessVersionTrend.Regressed), relativeChange: 0.32 },
+    entry(version({}), HarnessVersionTrend.NoBaseline),
+  ],
+};
+
+export const KEPT_DETAIL: HarnessVersionDetail = {
+  version: KEPT,
+  base: version({}),
+  diff: {
+    added: ['skills/migrations/SKILL.md'],
+    removed: [],
+    modified: [],
+    kept: ['guardrails.md'],
+  },
+  diffText: `+ skills/migrations/SKILL.md\n${SKILL}`,
+  edits: [],
+};
+
+/** Spec 153: the policy rolled its own regressed adoption back. */
+export const AUTO_ROLLED_BACK_DETAIL: HarnessVersionDetail = {
+  ...KEPT_DETAIL,
+  version: version({
+    ...REGRESSED,
+    status: LearnedHarnessStatus.RolledBack,
+    adoptedBy: 'policy',
+    statusReason: 'regressed: friction +32% vs parent over 6/5 runs',
+  }),
+};

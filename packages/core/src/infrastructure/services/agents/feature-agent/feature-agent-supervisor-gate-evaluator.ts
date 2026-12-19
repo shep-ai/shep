@@ -42,8 +42,11 @@ import { EvaluateSupervisorDecisionUseCase } from '@/application/use-cases/agent
 import { GetSupervisorPolicyUseCase } from '@/application/use-cases/agents/get-supervisor-policy.use-case.js';
 import { RejectAgentRunUseCase } from '@/application/use-cases/agents/reject-agent-run.use-case.js';
 import { CollectGateMetricsUseCase } from '@/application/use-cases/fleet/collect-gate-metrics.use-case.js';
+import { RecordAutomaticApprovalUseCase } from '@/application/use-cases/approval-audit/record-automatic-approval.use-case.js';
 import { EvaluateGateGuardrailsUseCase } from '@/application/use-cases/fleet/evaluate-gate-guardrails.use-case.js';
 import {
+  AutomaticApprovalMechanism,
+  GuardrailGateType,
   SupervisorAutonomy,
   SupervisorVerdict,
   type SupervisorPolicy,
@@ -103,7 +106,10 @@ export class FeatureAgentSupervisorGateEvaluator {
     @inject(CollectGateMetricsUseCase)
     private readonly collectMetrics: CollectGateMetricsUseCase,
     @inject('ISettingsRepository')
-    private readonly settings: ISettingsRepository
+    private readonly settings: ISettingsRepository,
+    /** Records approvals made without a person for independent audit (spec 154). */
+    @inject(RecordAutomaticApprovalUseCase)
+    private readonly recordApproval?: RecordAutomaticApprovalUseCase
   ) {}
 
   async evaluateForGate(
@@ -159,6 +165,14 @@ export class FeatureAgentSupervisorGateEvaluator {
       const autoResolved =
         effectiveAutonomy === SupervisorAutonomy.autonomous &&
         (await this.applyAutonomousVerdict(input.runId, verdict, supervisorRunId));
+
+      if (autoResolved && verdict === SupervisorVerdict.approve) {
+        await this.recordAutomaticApproval(input, gateId, policy, {
+          mechanism: AutomaticApprovalMechanism.SupervisorAutonomous,
+          actorId: supervisorActor(supervisorRunId).value,
+          supervisorDecisionId: result.decision.id,
+        });
+      }
 
       return {
         evaluated: true,
@@ -229,6 +243,13 @@ export class FeatureAgentSupervisorGateEvaluator {
         undefined,
         supervisorActor(supervisorRunId)
       );
+      if (outcome.approved === true) {
+        await this.recordAutomaticApproval(input, gateId, policy, {
+          mechanism: AutomaticApprovalMechanism.GuardrailAutoApprove,
+          actorId: supervisorActor(supervisorRunId).value,
+          ...(evaluation.ruleId ? { guardrailRuleId: evaluation.ruleId } : {}),
+        });
+      }
       return {
         evaluated: true,
         autoResolved: outcome.approved === true,
@@ -258,6 +279,34 @@ export class FeatureAgentSupervisorGateEvaluator {
     return this.collectMetrics.execute({
       featureId: input.featureId,
       repositoryPath: input.repositoryPath,
+    });
+  }
+
+  /**
+   * Hands an approval that closed without a person to the audit recorder
+   * (spec 154). Only concrete gates are recorded; the recorder itself is a
+   * no-op with the approvalAudit flag off and never throws.
+   */
+  private async recordAutomaticApproval(
+    input: SupervisorGateEvaluationInput,
+    gateId: string,
+    policy: SupervisorPolicy,
+    approval: {
+      mechanism: AutomaticApprovalMechanism;
+      actorId: string;
+      guardrailRuleId?: string;
+      supervisorDecisionId?: string;
+    }
+  ): Promise<void> {
+    if (!this.recordApproval || !isGuardrailGateType(gateId)) return;
+    if (gateId === GuardrailGateType.all) return;
+    await this.recordApproval.execute({
+      featureId: input.featureId,
+      agentRunId: input.runId,
+      gate: gateId,
+      scopeType: policy.scopeType,
+      ...(policy.scopeId !== undefined && { scopeId: policy.scopeId }),
+      ...approval,
     });
   }
 

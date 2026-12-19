@@ -25,6 +25,7 @@ import {
   clampMaxParallelFeatures,
   UNLIMITED_PARALLEL_FEATURES,
 } from '@/domain/shared/parallel-feature-limit.js';
+import { resolveCircuitBreakerSettings } from '@/domain/shared/fleet-breaker.js';
 
 interface WorkflowOptions {
   allowPrd?: true;
@@ -34,6 +35,19 @@ interface WorkflowOptions {
   push?: boolean;
   pr?: boolean;
   maxParallel?: string;
+  breakerAutoPause?: boolean;
+}
+
+/**
+ * Apply `--[no-]breaker-auto-pause` to the workflow settings (spec 152),
+ * spreading so every other workflow field survives (LESSONS: write settings
+ * sub-objects by spreading). Returns the input unchanged when no flag was given.
+ */
+export function applyBreakerAutoPause<W extends { circuitBreakerAutoPauseQueue?: boolean }>(
+  workflow: W,
+  choice: boolean | undefined
+): W {
+  return choice === undefined ? workflow : { ...workflow, circuitBreakerAutoPauseQueue: choice };
 }
 
 /**
@@ -54,6 +68,14 @@ export function createWorkflowCommand(): Command {
       '--max-parallel <n>',
       getCliI18n().t('cli:commands.settings.workflow.maxParallelOption')
     )
+    .option(
+      '--breaker-auto-pause',
+      getCliI18n().t('cli:commands.settings.workflow.breakerAutoPauseOption')
+    )
+    .option(
+      '--no-breaker-auto-pause',
+      getCliI18n().t('cli:commands.settings.workflow.noBreakerAutoPauseOption')
+    )
     .addHelpText(
       'after',
       `
@@ -62,7 +84,8 @@ Examples:
   $ shep settings workflow --allow-prd --push           Set specific flags
   $ shep settings workflow --allow-all --pr             Full autonomous mode
   $ shep settings workflow --max-parallel 3             Run at most 3 features at once
-  $ shep settings workflow --max-parallel 0             No limit (default)`
+  $ shep settings workflow --max-parallel 0             No limit (default)
+  $ shep settings workflow --no-breaker-auto-pause      Report breaker trips without parking the queue`
     )
     .action(async (options: WorkflowOptions) => {
       try {
@@ -73,7 +96,8 @@ Examples:
           options.allowAll !== undefined ||
           options.push !== undefined ||
           options.pr !== undefined ||
-          options.maxParallel !== undefined;
+          options.maxParallel !== undefined ||
+          options.breakerAutoPause !== undefined;
 
         const settings = getSettings();
         let workflowDefaults: WorkflowDefaultsResult;
@@ -132,6 +156,8 @@ Examples:
           );
         }
 
+        settings.workflow = applyBreakerAutoPause(settings.workflow, options.breakerAutoPause);
+
         // Persist
         const useCase = container.resolve(UpdateSettingsUseCase);
         const updatedSettings = await useCase.execute(settings);
@@ -158,6 +184,11 @@ Examples:
           limit === UNLIMITED_PARALLEL_FEATURES
             ? t('cli:commands.settings.workflow.maxParallelUnlimited')
             : t('cli:commands.settings.workflow.maxParallelSet', { limit })
+        );
+        messages.info(
+          resolveCircuitBreakerSettings(settings).autoPauseQueue
+            ? t('cli:commands.settings.workflow.breakerAutoPauseOn')
+            : t('cli:commands.settings.workflow.breakerAutoPauseOff')
         );
       } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error));

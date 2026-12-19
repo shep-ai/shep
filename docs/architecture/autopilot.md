@@ -44,3 +44,9 @@ gate still stops for a person.
 The `dev` agent type answers the investigation, discovery and triage prompts with fixtures built
 from the prompt itself (`executors/dev-structured-answers.ts`), so cited ids are real and pass the
 use cases' checks.
+
+## Approval audit
+
+Gates autopilot pre-authorizes through `fixGates` (including merges) close without a person, so
+with the `approvalAudit` flag on they are recorded and audited; an audit disagreement holds an
+unmerged fix's automatic merge. See [approval-audit.md](./approval-audit.md) (spec 154).

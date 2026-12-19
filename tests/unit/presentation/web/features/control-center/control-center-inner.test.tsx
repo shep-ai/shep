@@ -169,6 +169,8 @@ const flagsWithCollaboration: FeatureFlagsState = {
   sdlcBoard: false,
   agentCoordination: false,
   selfLearning: false,
+  approvalAudit: false,
+  fleetController: false,
 };
 
 const repoNode = {

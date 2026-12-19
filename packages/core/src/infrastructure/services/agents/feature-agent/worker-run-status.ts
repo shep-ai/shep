@@ -116,6 +116,13 @@ export interface RunFailureDeps {
    * the failure is one of the events that frees a slot.
    */
   drainCapacityQueue: () => Promise<unknown>;
+  /**
+   * Judge the fleet circuit breaker (spec 152). Runs after the failure is
+   * recorded and BEFORE the drain: the drain hands this run's slot to the next
+   * queued feature, so a fleet that just crossed the threshold must be parked
+   * first.
+   */
+  evaluateBreaker: () => Promise<unknown>;
   log: WorkerLog;
 }
 
@@ -135,7 +142,7 @@ export async function recordRunFailure(
   deps: RunFailureDeps,
   input: RunFailureInput
 ): Promise<void> {
-  const { runRepository, featureRepository, recordLifecycleEvent, drainCapacityQueue, log } = deps;
+  const { runRepository, featureRepository, recordLifecycleEvent, log } = deps;
   const { runId, featureId, message, failedAt } = input;
 
   // undefined = the write threw, so the outcome is unknown; the run did fail.
@@ -178,19 +185,27 @@ export async function recordRunFailure(
   }
   log('Run marked as failed');
 
-  await drainCapacityQueueAfterFailure(drainCapacityQueue, log);
+  await evaluateBreakerThenDrain(deps, log);
 }
 
 /**
- * Admit queued features now that a failed run has released its slot.
- * Best-effort: the dashboard's state-side drain retries on its next load.
+ * After a run failed: judge the fleet circuit breaker, then admit queued
+ * features into the slot the failure released. The one ordering both worker
+ * failure paths share (spec 152). Each step is best-effort and isolated: a
+ * breaker error must not strand the queue, and the dashboard's state-side
+ * drain retries a failed drain on its next load.
  */
-export async function drainCapacityQueueAfterFailure(
-  drainCapacityQueue: () => Promise<unknown>,
+export async function evaluateBreakerThenDrain(
+  deps: Pick<RunFailureDeps, 'evaluateBreaker' | 'drainCapacityQueue'>,
   log: WorkerLog
 ): Promise<void> {
   try {
-    await drainCapacityQueue();
+    await deps.evaluateBreaker();
+  } catch (breakerErr) {
+    log(`Failed to evaluate the fleet circuit breaker: ${errorMessage(breakerErr)}`);
+  }
+  try {
+    await deps.drainCapacityQueue();
   } catch (drainErr) {
     log(`Failed to drain the capacity queue after the failure: ${errorMessage(drainErr)}`);
   }

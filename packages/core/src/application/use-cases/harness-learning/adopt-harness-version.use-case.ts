@@ -14,8 +14,10 @@ import {
   LearnedHarnessStatus,
   MemoryCategory,
   TelemetryEvent,
+  type LearnedHarnessVersion,
 } from '../../../domain/generated/output.js';
 import { memoryFacts } from '../../../domain/harness-learning/harness-decision.js';
+import { POLICY_ACTOR } from '../../../domain/harness-learning/adoption-policy.js';
 import { MEMORY_PATH } from '../../../domain/harness-learning/harness-surfaces.js';
 import type { ILearnedHarnessRepository } from '../../ports/output/repositories/learned-harness-repository.interface.js';
 import type { ITelemetry } from '../../ports/output/services/telemetry.interface.js';
@@ -24,9 +26,10 @@ import { HarnessDecisionSettler } from './harness-decision-settler.js';
 import { resolveHarnessVersion } from './resolve-harness-version.js';
 
 const MEMORY_KEY_PREFIX = 'learned-';
-/** The actor recorded when the adoption policy, not a person, adopts a version. */
-export const POLICY_ACTOR = 'policy';
+export { POLICY_ACTOR };
 const MEMORY_KEY_HASH_CHARS = 12;
+/** How a replaced version's pending regression question is closed. */
+const SUPERSEDED_OUTCOME = 'Superseded';
 
 export interface AdoptHarnessVersionInput {
   versionId: string;
@@ -55,7 +58,9 @@ export class AdoptHarnessVersionUseCase {
     if (version.status === LearnedHarnessStatus.Adopted) {
       return { adopted: true, reason: 'already adopted', memoryFactsRecorded: 0 };
     }
-    await this.harnesses.adopt(version.id);
+    const replaced = await this.currentAt(version);
+    await this.harnesses.adopt(version.id, input.actor);
+    if (replaced) await this.settler.settleRegression(replaced, SUPERSEDED_OUTCOME, input.actor);
 
     const facts = memoryFacts(version.components.find((c) => c.path === MEMORY_PATH)?.content);
     const { recorded } = facts.length
@@ -77,5 +82,18 @@ export class AdoptHarnessVersionUseCase {
       byPolicy: input.actor === POLICY_ACTOR,
     });
     return { adopted: true, memoryFactsRecorded: recorded };
+  }
+
+  /** The version adopted at the same placement, which this adoption replaces. */
+  private async currentAt(version: LearnedHarnessVersion): Promise<LearnedHarnessVersion | null> {
+    const versions = await this.harnesses.listVersions(version.repositoryPath);
+    return (
+      versions.find(
+        (v) =>
+          v.id !== version.id &&
+          v.status === LearnedHarnessStatus.Adopted &&
+          v.scope === version.scope
+      ) ?? null
+    );
   }
 }

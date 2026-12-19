@@ -1,0 +1,8 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: AuditorIndependence.yaml
+type: string
+enum:
+  - different_agent
+  - different_model
+  - fresh_context
+description: How independent the auditor actually was from the implementer

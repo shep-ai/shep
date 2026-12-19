@@ -4,6 +4,7 @@ import { CompleteOnboardingUseCase } from '@/application/use-cases/settings/comp
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
 import type { Settings } from '@/domain/generated/output.js';
 import { AgentType, AgentAuthMethod, EditorType, TerminalType } from '@/domain/generated/output.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function createTestSettings(overrides: Partial<Settings> = {}): Settings {
   return {
@@ -69,6 +70,7 @@ describe('CompleteOnboardingUseCase', () => {
 
   beforeEach(() => {
     mockRepository = {
+      ...createMockSettingsRepository(),
       initialize: vi.fn(),
       load: vi.fn(),
       update: vi.fn(),

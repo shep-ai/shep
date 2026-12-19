@@ -100,6 +100,24 @@ describe('renderBanner', () => {
     expect(banner).not.toContain('release');
   });
 
+  it('shows how long ago a recorded trip happened (spec 152)', () => {
+    const banner = plain(
+      renderBanner(
+        snapshotOf({
+          ...trippedOnly,
+          breakerTrip: {
+            trippedAt: new Date('2026-10-24T11:50:00Z'),
+            reason: 'Consecutive failure threshold reached (4/4)',
+          },
+        }),
+        t
+      )
+    );
+
+    expect(banner).toContain('breaker tripped 10m ago');
+    expect(banner).toContain('Consecutive failure threshold reached (4/4)');
+  });
+
   it('keeps the banner to one sanitised line', () => {
     const banner = plain(
       renderBanner(

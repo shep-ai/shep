@@ -20,3 +20,24 @@ export function optionalDate(value: number | null): Date | null {
 
 /** Only the non-null entries of `fields`, so optional properties stay absent. */
 export { defined } from '../../../../domain/shared/defined.js';
+
+/** A string array as JSON text, or NULL when it is unset. */
+export function optionalJsonArray(value: readonly string[] | undefined): string | null {
+  return value === undefined ? null : JSON.stringify(value);
+}
+
+/**
+ * The string array of a JSON text column, or null when it is NULL or does not
+ * hold an array of strings — a damaged cell reads as unset, never as a throw.
+ */
+export function stringArrayFromJson(value: string | null): string[] | null {
+  if (value === null) return null;
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+}

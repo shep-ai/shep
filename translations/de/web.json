@@ -26,7 +26,8 @@
       "harness": "Agent-Harness",
       "selfLearning": "Selbstlernen",
       "telemetry": "Nutzungsmetriken",
-      "a2a": "Agenten verbinden"
+      "a2a": "Agenten verbinden",
+      "approvalAudit": "Freigabe-Audit"
     },
     "language": {
       "title": "Sprache",
@@ -86,6 +87,8 @@
       "defaultModeDescription": "Standardmodus für neue Features, die über CLI oder Web-UI erstellt werden",
       "maxParallelFeatures": "Maximal parallele Features",
       "maxParallelFeaturesDescription": "Maximale Anzahl Features, die gleichzeitig einen Agenten ausführen. 0 bedeutet unbegrenzt. Weitere Features werden eingereiht und starten automatisch, sobald ein Platz frei wird.",
+      "breakerAutoPause": "Warteschlange anhalten, wenn der Schutzschalter auslöst",
+      "breakerAutoPauseDescription": "Wenn zu viele Agentenläufe fehlschlagen, wird neue Arbeit geparkt, bis Sie fortsetzen. Aus: die Auslösung wird nur gemeldet.",
       "decisionTimeout": "Frist für Fragen",
       "decisionTimeoutDescription": "Wie lange ein Hintergrund-Agent auf deine Antwort wartet, bevor er mit seiner empfohlenen Option fortfährt.",
       "modeRegular": "Standard",
@@ -222,7 +225,8 @@
       "inAppDescription": "Benachrichtigungen innerhalb der Shep-UI",
       "subsections": {
         "agentEvents": "Agent-Ereignisse",
-        "pullRequestEvents": "Pull-Request-Ereignisse"
+        "pullRequestEvents": "Pull-Request-Ereignisse",
+        "fleetEvents": "Flotten-Ereignisse"
       },
       "events": {
         "agentStarted": "Agent gestartet",
@@ -235,7 +239,8 @@
         "prClosed": "PR geschlossen",
         "prChecksPassed": "PR-Prüfungen bestanden",
         "prChecksFailed": "PR-Prüfungen fehlgeschlagen",
-        "prBlocked": "PR blockiert"
+        "prBlocked": "PR blockiert",
+        "fleetBreakerTripped": "Schutzschalter ausgelöst"
       },
       "failedToSave": "Benachrichtigungseinstellungen konnten nicht gespeichert werden",
       "hint": "In-App-Toast-Benachrichtigungen halten Sie auf dem Laufenden. Passen Sie genau an, welche Agenten-Lebenszyklus-Ereignisse eine Benachrichtigung auslösen.",
@@ -305,6 +310,10 @@
       "agentCoordinationDescription": "Wenn zwei aktive Features dieselben Dateien ändern, entscheidet ein Agent, ob eines auf das andere wartet",
       "selfLearning": "Selbstlernender Harness",
       "selfLearningDescription": "Shep lernt aus jedem Feature-Lauf und schlägt bessere Anweisungen, Skills und Skripte für seine Agenten vor. Du bestätigst jede Änderung",
+      "approvalAudit": "Freigabe-Audit",
+      "approvalAuditDescription": "Eine Stichprobe von Freigaben ohne Person von einem unabhängigen Prüfer nachprüfen lassen und den Merge anhalten, wenn er widerspricht",
+      "fleetController": "Flottensteuerung",
+      "fleetControllerDescription": "Ein Agent ordnet wartende Features, hält einen fehlschlagenden Agententyp oder ein Repository eine Zeit lang zurück und startet abgestürzte Läufe neu, innerhalb fester Grenzen. Du kannst jede Entscheidung aufheben",
       "groupPlatform": "Plattform",
       "groupSoftwareFactory": "Software-Fabrik",
       "groupExperimental": "Experimentell",
@@ -538,7 +547,8 @@
     "incidents": "Incidents",
     "factory": "Fabrik",
     "chat": "Chat",
-    "agentActivity": "Agentenaktivität"
+    "agentActivity": "Agentenaktivität",
+    "audits": "Freigabe-Audits"
   },
   "sidebar": {
     "features": "Features",
@@ -1657,7 +1667,8 @@
       "waiting_one": "{{count}} angenommene Wette wartet auf Kapazität",
       "waiting_few": "{{count}} angenommene Wetten warten auf Kapazität",
       "waiting_many": "{{count}} angenommene Wetten warten auf Kapazität",
-      "waiting_other": "{{count}} angenommene Wetten warten auf Kapazität"
+      "waiting_other": "{{count}} angenommene Wetten warten auf Kapazität",
+      "raw": "{{raw}} h wie geschätzt, vor der Kalibrierung aus Ergebnissen"
     },
     "row": {
       "inLine": "In der Linie dieser Woche",
@@ -1678,7 +1689,8 @@
         "urgent_many": "{{count}} dringend",
         "urgent_other": "{{count}} dringend",
         "revenue": "{{revenue}}/Monat"
-      }
+      },
+      "calibrated": "Kalibriert aus {{timed}} ausgelieferten Ergebnissen: gespeicherte Schätzung → kalibriert"
     },
     "status": {
       "Proposed": "Vorgeschlagen",
@@ -1741,7 +1753,8 @@
       "urgency": "Dringlichkeit",
       "strategic": "Strategisch",
       "weeklyReviewHours": "Review-Std./Woche",
-      "save": "Speichern"
+      "save": "Speichern",
+      "calibrate": "Schätzungen aus Ergebnissen kalibrieren"
     },
     "themes": {
       "title": "Themen in unverknüpften Signalen",
@@ -1798,7 +1811,11 @@
         "Pending": "Ausstehend",
         "Solved": "Gelöst",
         "Persisting": "Besteht fort"
-      }
+      },
+      "estimateApplied": "Das Board kalibriert Schätzungen aus diesen Ergebnissen: Review-Stunden ×{{hoursFactor}}",
+      "estimateNeeds": "Kalibrierung braucht Ergebnisse mit Review-Stunden: {{timed}} von {{min}}",
+      "estimateNeutral": "Schätzungen passen zu den Ergebnissen; nichts zu kalibrieren",
+      "estimateOff": "Kalibrierung aus Ergebnissen ist für diesen Space aus"
     }
   },
   "incidents": {
@@ -2204,7 +2221,8 @@
       "improved": "Verbessert",
       "unchanged": "Unverändert",
       "insufficient-data": "Noch zu wenige Läufe",
-      "no-baseline": "Keine frühere Version zum Vergleich"
+      "no-baseline": "Keine frühere Version zum Vergleich",
+      "kept": "behalten"
     },
     "status": {
       "candidate": "Kandidat",
@@ -2236,7 +2254,8 @@
       "edits": "Warum jede Änderung gemacht wurde",
       "feedbackPlaceholder": "Optional: Warum du ablehnst (Shep liest das beim nächsten Mal)",
       "adopt": "Übernehmen",
-      "reject": "Ablehnen"
+      "reject": "Ablehnen",
+      "kept": "Trotz Verschlechterung behalten von {{by}} am {{date}}"
     },
     "verdict": {
       "helped": "Geholfen",
@@ -2252,6 +2271,135 @@
       "high": "Hohe Sicherheit",
       "medium": "Mittlere Sicherheit",
       "low": "Geringe Sicherheit"
+    },
+    "keep": "Behalten",
+    "kept": "Aktuelle Version behalten"
+  },
+  "audits": {
+    "title": "Freigabe-Audits",
+    "description": "Ein unabhängiger Prüfer prüft Freigaben nach, die ohne Person erfolgten. Ein Widerspruch hält den Merge an, bis Sie nachsehen.",
+    "loading": "Wird geladen…",
+    "empty": "Noch keine Freigaben geprüft.",
+    "summary": {
+      "title": "Letzte {{days}} Tage",
+      "empty": "Noch nichts wurde ohne Person freigegeben.",
+      "rate": "Widerspruchsrate",
+      "audited": "Geprüft",
+      "coverage": "Abdeckung",
+      "skipped": "Übersprungen",
+      "holds": "Angehaltene Merges",
+      "independence": "Prüfer: {{agent}} anderer Agent, {{model}} anderes Modell, {{fresh}} nur frischer Kontext"
+    },
+    "filters": {
+      "label": "Prüfungen filtern",
+      "all": "Alle",
+      "disagreements": "Widersprüche"
+    },
+    "fields": {
+      "gate": "Gate",
+      "mechanism": "Freigegeben durch",
+      "approved": "Freigegeben am",
+      "status": "Status",
+      "verdict": "Urteil",
+      "severity": "Schweregrad",
+      "independence": "Unabhängigkeit",
+      "evidence": "Diff aus",
+      "resolution": "Erledigung",
+      "findings": "Befunde",
+      "proposal": "Vorgeschlagene Verschärfung"
+    },
+    "detail": {
+      "title": "Prüfung {{id}}",
+      "holds": "Dieser Widerspruch hält den automatischen Merge des Features an.",
+      "noFindings": "Keine Befunde."
+    },
+    "actions": {
+      "acknowledge": "Zur Kenntnis nehmen",
+      "dismiss": "Verwerfen",
+      "apply": "Verschärfung anwenden",
+      "revert": "Zurücksetzen",
+      "run": "Prüfung jetzt ausführen"
+    },
+    "done": {
+      "acknowledge": "Prüfung zur Kenntnis genommen",
+      "dismiss": "Widerspruch verworfen",
+      "apply": "Verschärfung angewendet",
+      "revert": "Regeln zurückgesetzt",
+      "run": "Prüfung abgeschlossen"
+    },
+    "factoryCard": "Audit-Widersprüche",
+    "settings": {
+      "title": "Freigabe-Audit",
+      "description": "Wie Freigaben ohne Person nachgeprüft werden",
+      "sampleRate": "Stichprobenrate",
+      "sampleRateDescription": "Anteil der Freigaben außerhalb von Merge-Gates und autonomen Supervisor-Freigaben, der geprüft wird (0 bis 1)",
+      "maxAuditsPerDay": "Prüfungen pro Tag",
+      "maxAuditsPerDayDescription": "Höchstens so viele Prüfungen in 24 Stunden; der Rest wird als übersprungen erfasst",
+      "auditorAgentType": "Prüfer-Agent",
+      "auditorAgentTypeDescription": "Agent, der prüft; ohne Angabe der Agent der Umsetzung",
+      "sameAgent": "Wie bei der Umsetzung",
+      "auditorModel": "Prüfer-Modell",
+      "auditorModelDescription": "Leer lassen, um ein anderes Modell aus dem Katalog zu wählen",
+      "hold": "Merge bei Widerspruch anhalten",
+      "holdDescription": "Ein offener Widerspruch öffnet das Merge-Gate für eine Person",
+      "policy": "Verschärfungsrichtlinie",
+      "policyDescription": "Was mit einer strengeren Regel passiert, die ein Prüfer vorschlägt",
+      "policies": {
+        "propose": "Mich fragen",
+        "apply_tightening": "Schwerwiegende anwenden, dann fragen"
+      },
+      "hint": "Prüfungen laufen im Daemon und blockieren den freigegebenen Lauf nie. Unter Feature-Flags einschalten."
+    }
+  },
+  "fleetController": {
+    "title": "Flotten-Controller",
+    "modeLabel": "Modus: {{mode}}",
+    "mode": {
+      "advisory": "Beratend",
+      "autonomous": "Autonom"
+    },
+    "actions": {
+      "switch_to_advisory": "Zu beratend wechseln",
+      "switch_to_autonomous": "Zu autonom wechseln",
+      "apply_proposal": "Übernehmen",
+      "lift_hold": "Aufheben",
+      "clear_plan": "Plan verwerfen"
+    },
+    "nextUp": "Als Nächstes",
+    "emptyQueue": "Nichts in der Warteschlange.",
+    "held": "gesperrt",
+    "priority": "Priorität {{priority}}",
+    "score": "Wert {{score}}",
+    "holds": "Sperren",
+    "noHolds": "Keine Sperren.",
+    "holdUntil": "bis {{time}}",
+    "proposals": "Vorschläge",
+    "noProposals": "Keine offenen Vorschläge.",
+    "recent": "Letzte Entscheidungen",
+    "noDecisions": "Noch keine Entscheidungen.",
+    "loading": "Flotten-Controller wird geladen",
+    "error": "Der Flotten-Controller konnte nicht geladen werden",
+    "done": "Erledigt",
+    "failed": "Der Flotten-Controller konnte das nicht ausführen",
+    "badge": "Controller: {{mode}} · {{holds}} Sperren · {{proposals}} Vorschläge",
+    "kind": {
+      "admission_order": "Zulassungsreihenfolge",
+      "hold": "Sperre",
+      "retry": "Wiederholung",
+      "no_action": "Keine Aktion"
+    },
+    "status": {
+      "proposed": "Vorgeschlagen",
+      "applied": "Übernommen",
+      "stale": "Veraltet",
+      "rejected": "Abgelehnt",
+      "failed": "Fehlgeschlagen",
+      "overridden": "Überstimmt",
+      "expired": "Abgelaufen"
+    },
+    "scope": {
+      "agent_type": "Agententyp",
+      "repository": "Repository"
     }
   }
 }

@@ -129,7 +129,9 @@ function renderStatus(frame: ConsoleFrame, t: TFunction, width: number): string 
         frame.mode === ConsoleMode.ConfirmStop
           ? t(`${NS}.stop.confirm`, { name })
           : frame.mode === ConsoleMode.ConfirmReleaseQueue
-            ? t(`${NS}.release.confirm`)
+            ? frame.snapshot?.fleet.queuePause
+              ? t(`${NS}.release.confirm`)
+              : t(`${NS}.release.confirmAcknowledge`)
             : undefined,
       busy: frame.busy,
       refreshError: frame.refreshError,
@@ -152,6 +154,7 @@ function renderHint(frame: ConsoleFrame, t: TFunction): string {
   if (frame.overlay) return paint.muted(` ${frame.overlay.hint}`);
   return renderKeyBar(frame.roster.selected, t, {
     releaseQueue: frame.snapshot?.fleet.queuePause !== undefined,
+    acknowledgeTrip: frame.snapshot?.fleet.breakerTrip !== undefined,
     harnessDecisions: frame.harnessDecisions,
     newFeature: frame.newFeature,
   });

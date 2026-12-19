@@ -14,6 +14,9 @@ properties:
   queuePaused:
     $ref: FleetQueuePause.yaml
     description: Present while the fleet admission queue is parked, absent while it is draining
+  breakerTrip:
+    $ref: FleetBreakerTrip.yaml
+    description: The recorded breaker trip, present only while it is open (recorded after the last acknowledgement)
   activeTriageCount:
     type: integer
     minimum: -2147483648

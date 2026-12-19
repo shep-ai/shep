@@ -83,6 +83,15 @@ model LearnedHarnessVersion extends BaseEntity {
 
   @doc("Feedback given when the candidate was rejected, or why it was rolled back")
   statusReason?: string;
+
+  @doc("Who adopted it: policy, or the person's actor id; unset on versions adopted before spec 153, which count as a person's")
+  adoptedBy?: string;
+
+  @doc("When a person chose to keep it despite a regression against its parent")
+  regressionKeptAt?: utcDateTime;
+
+  @doc("Who kept it despite the regression")
+  regressionKeptBy?: string;
 }
 
 @doc("What one harness edit did, recorded by the reflector")

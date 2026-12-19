@@ -11,6 +11,7 @@ import {
 import { TrackOutcomesUseCase } from '@/application/use-cases/outcomes/track-outcomes.use-case.js';
 import { ManageOutcomesUseCase } from '@/application/use-cases/outcomes/manage-outcomes.use-case.js';
 import { OUTCOME_WINDOW_DAYS } from '@/domain/shared/outcomes.js';
+import { loadSpaceCalibration } from '@/application/use-cases/outcomes/space-calibration.js';
 import { ACME, opportunityWorld } from '../opportunities/opportunity.fixtures.js';
 import { InMemoryOutcomes, workItemsIn } from '../../../../helpers/outcome-repositories.mock.js';
 
@@ -168,6 +169,9 @@ describe('Outcomes (spec 130)', () => {
     const listed = await manage.list('acme');
     if (!listed.ok) throw new Error(listed.error);
     expect(listed.outcomes.map((v) => v.opportunity.id)).toEqual(['opp-done']);
-    expect(listed.calibration).toEqual({ judged: 0, solved: 0, timed: 1, hoursRatio: 1.5 });
+    expect(listed.estimate).toEqual(
+      (await loadSpaceCalibration(outcomes, world.opportunities, ACME.id)).estimate
+    );
+    expect(listed.calibration).toMatchObject({ judged: 0, solved: 0, timed: 1, hoursRatio: 1.5 });
   });
 });

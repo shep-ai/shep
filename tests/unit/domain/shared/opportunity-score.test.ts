@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import {
   DEFAULT_OPPORTUNITY_WEIGHTS,
+  MAX_REVIEW_HOURS,
   MIN_REVIEW_HOURS,
   drawLine,
   evidenceOf,
   rankOpportunities,
   scoreOpportunity,
 } from '@/domain/shared/opportunity-score.js';
+import { NO_CALIBRATION, type EstimateCalibration } from '@/domain/shared/estimate-calibration.js';
 import {
+  OpportunitySource,
   OpportunityStatus,
   SignalKind,
   type Opportunity,
@@ -121,5 +124,100 @@ describe('drawLine', () => {
     expect(line.waiting.map((s) => s.opportunity.id)).toEqual(['too-big']);
     expect(line.usedHours).toBe(9);
     expect(line.capacityHours).toBe(10);
+  });
+});
+
+describe('calibrated scoring (spec 153)', () => {
+  function calibration(over: Partial<EstimateCalibration> = {}): EstimateCalibration {
+    return {
+      ...NO_CALIBRATION,
+      confidenceFactorBySource: { ...NO_CALIBRATION.confidenceFactorBySource },
+      applied: true,
+      ...over,
+    };
+  }
+
+  function board(cal?: EstimateCalibration) {
+    const scored = [
+      scoreOpportunity(
+        opportunity('building', { status: OpportunityStatus.Building, reviewHours: 3 }),
+        [],
+        WEIGHTS,
+        cal
+      ),
+      scoreOpportunity(
+        opportunity('best', { reviewHours: 4 }),
+        [signal(), signal(), signal()],
+        WEIGHTS,
+        cal
+      ),
+      scoreOpportunity(
+        opportunity('too-big', { reviewHours: 6 }),
+        [signal(), signal()],
+        WEIGHTS,
+        cal
+      ),
+      scoreOpportunity(opportunity('small', { reviewHours: 2 }), [signal()], WEIGHTS, cal),
+    ];
+    return { scored, line: drawLine(scored, 10) };
+  }
+
+  it('changes nothing without calibration or with NO_CALIBRATION', () => {
+    const plain = board();
+    const neutral = board(NO_CALIBRATION);
+    expect(neutral.scored.map((s) => s.score)).toEqual(plain.scored.map((s) => s.score));
+    expect(neutral.line.inLine.map((s) => s.opportunity.id)).toEqual(
+      plain.line.inLine.map((s) => s.opportunity.id)
+    );
+    expect(neutral.line.usedHours).toBe(plain.line.usedHours);
+    expect(plain.line.rawUsedHours).toBe(plain.line.usedHours);
+    expect(plain.scored[1]?.estimate).toEqual({
+      reviewHours: 4,
+      confidence: 1,
+      calibratedReviewHours: 4,
+      calibratedConfidence: 1,
+    });
+  });
+
+  it('fills the line until calibrated hours reach capacity', () => {
+    const { line } = board(calibration({ hoursFactor: 2 }));
+    // building 3h → 6h; best 4h → 8h no longer fits beside it; small 2h → 4h does.
+    expect(line.inLine.map((s) => s.opportunity.id)).toEqual(['building', 'small']);
+    expect(line.waiting.map((s) => s.opportunity.id)).toEqual(['best', 'too-big']);
+    expect(line.usedHours).toBe(10);
+    expect(line.rawUsedHours).toBe(5);
+  });
+
+  it('caps calibrated hours at the largest estimate and confidence at 1', () => {
+    const scored = scoreOpportunity(
+      opportunity('huge', { reviewHours: 150, confidence: 0.9 }),
+      [signal()],
+      WEIGHTS,
+      calibration({
+        hoursFactor: 3,
+        confidenceFactorBySource: { ...NO_CALIBRATION.confidenceFactorBySource, Manual: 1.5 },
+      })
+    );
+    expect(scored.estimate.calibratedReviewHours).toBe(MAX_REVIEW_HOURS);
+    expect(scored.estimate.calibratedConfidence).toBe(1);
+  });
+
+  it('ranks a Discovery bet below an equal Manual one when Discovery solves less', () => {
+    const cal = calibration({
+      confidenceFactorBySource: {
+        ...NO_CALIBRATION.confidenceFactorBySource,
+        [OpportunitySource.Discovery]: 0.6,
+      },
+    });
+    const ranked = rankOpportunities([
+      scoreOpportunity(
+        opportunity('found', { source: OpportunitySource.Discovery, confidence: 0.8 }),
+        [signal()],
+        WEIGHTS,
+        cal
+      ),
+      scoreOpportunity(opportunity('shaped', { confidence: 0.8 }), [signal()], WEIGHTS, cal),
+    ]);
+    expect(ranked.map((s) => s.opportunity.id)).toEqual(['shaped', 'found']);
   });
 });

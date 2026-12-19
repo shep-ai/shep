@@ -26,7 +26,7 @@
  * read as a clean one.
  */
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -42,16 +42,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from '@/components/ui/drawer';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { FleetConfirmDialog } from './fleet-confirm-dialog';
 import { approveFeature } from '@/app/actions/approve-feature';
 import { batchApproveFeatures } from '@/app/actions/batch-approve-features';
 import { retryFailedFleetFeatures } from '@/app/actions/retry-failed-fleet-features';
@@ -94,6 +85,8 @@ export interface FleetTriageDrawerProps {
   onRefresh?: () => void;
   /** True while a refresh is in flight. */
   refreshing?: boolean;
+  /** The fleet controller section (spec 155), shown above the feed when its flag is on. */
+  controller?: ReactNode;
   className?: string;
 }
 
@@ -143,6 +136,7 @@ export function FleetTriageDrawer({
   loading = false,
   onRefresh,
   refreshing = false,
+  controller,
   className,
 }: FleetTriageDrawerProps) {
   /** Feature ids with an approval in flight, so each row disables only itself. */
@@ -321,6 +315,7 @@ export function FleetTriageDrawer({
         </DrawerHeader>
 
         <div className="flex-1 space-y-3 overflow-y-auto px-4 pb-2">
+          {controller}
           {loading ? (
             <div role="status" aria-label="Loading fleet triage" aria-busy="true">
               {Array.from({ length: SKELETON_ROWS }, (_, index) => (
@@ -464,74 +459,29 @@ export function FleetTriageDrawer({
           </DrawerClose>
         </DrawerFooter>
 
-        <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-          <AlertDialogContent data-testid="fleet-triage-approve-all-dialog">
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                Approve {p1Gates.length} P1 feature{p1Gates.length === 1 ? '' : 's'}?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                Each approval resumes its agent run and cannot be undone from here. Features that
-                cannot be approved are reported individually and do not block the rest.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel
-                disabled={batchPending}
-                data-testid="fleet-triage-approve-all-cancel"
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(event) => {
-                  // Keep the dialog up while the batch runs so its in-flight
-                  // state is visible; `handleApproveAll` closes it when done.
-                  event.preventDefault();
-                  void handleApproveAll();
-                }}
-                disabled={batchPending}
-                data-testid="fleet-triage-approve-all-confirm"
-              >
-                {batchPending ? 'Approving…' : 'Approve all'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <FleetConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title={`Approve ${p1Gates.length} P1 feature${p1Gates.length === 1 ? '' : 's'}?`}
+          description="Each approval resumes its agent run and cannot be undone from here. Features that cannot be approved are reported individually and do not block the rest."
+          confirmLabel="Approve all"
+          pendingLabel="Approving…"
+          pending={batchPending}
+          onConfirm={() => void handleApproveAll()}
+          testId="fleet-triage-approve-all"
+        />
 
-        <AlertDialog open={retryConfirmOpen} onOpenChange={setRetryConfirmOpen}>
-          <AlertDialogContent data-testid="fleet-triage-retry-all-dialog">
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                Retry {retryable.length} failed feature{retryable.length === 1 ? '' : 's'}?
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                Each retry starts a new agent run for that feature. Runs you stopped on purpose are
-                included, and a feature that cannot be restarted is reported individually without
-                blocking the rest.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel
-                disabled={retryBatchPending}
-                data-testid="fleet-triage-retry-all-cancel"
-              >
-                Cancel
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={(event) => {
-                  // Keep the dialog up while the batch runs so its in-flight
-                  // state is visible; `handleRetryAll` closes it when done.
-                  event.preventDefault();
-                  void handleRetryAll();
-                }}
-                disabled={retryBatchPending}
-                data-testid="fleet-triage-retry-all-confirm"
-              >
-                {retryBatchPending ? 'Retrying…' : 'Retry all'}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        <FleetConfirmDialog
+          open={retryConfirmOpen}
+          onOpenChange={setRetryConfirmOpen}
+          title={`Retry ${retryable.length} failed feature${retryable.length === 1 ? '' : 's'}?`}
+          description="Each retry starts a new agent run for that feature. Runs you stopped on purpose are included, and a feature that cannot be restarted is reported individually without blocking the rest."
+          confirmLabel="Retry all"
+          pendingLabel="Retrying…"
+          pending={retryBatchPending}
+          onConfirm={() => void handleRetryAll()}
+          testId="fleet-triage-retry-all"
+        />
       </DrawerContent>
     </Drawer>
   );

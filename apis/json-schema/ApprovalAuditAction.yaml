@@ -1,0 +1,9 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: ApprovalAuditAction.yaml
+type: string
+enum:
+  - acknowledge
+  - dismiss
+  - apply
+  - revert
+description: What a person (or the inbox) can do with an audit

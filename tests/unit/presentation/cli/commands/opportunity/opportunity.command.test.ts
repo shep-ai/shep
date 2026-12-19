@@ -55,6 +55,12 @@ const BET = {
 };
 const SCORED = {
   opportunity: BET,
+  estimate: {
+    reviewHours: 4,
+    confidence: 0.5,
+    calibratedReviewHours: 4,
+    calibratedConfidence: 0.5,
+  },
   evidence: { signals: 2, customers: 2, revenueAtStake: 4000, urgentSignals: 1 },
   value: 13,
   score: 1.625,
@@ -168,7 +174,7 @@ describe('shep signal / shep opportunity', () => {
       board: {
         space: { id: 's', name: 'Acme', slug: 'acme' },
         ranked: [SCORED],
-        line: { inLine: [SCORED], waiting: [], usedHours: 4, capacityHours: 20 },
+        line: { inLine: [SCORED], waiting: [], usedHours: 4, rawUsedHours: 4, capacityHours: 20 },
         unlinkedSignals: [{ id: 'x' }],
         decided: [],
       },
@@ -179,6 +185,55 @@ describe('shep signal / shep opportunity', () => {
     expect(out).toContain('4 of 20');
     expect(out).toContain('▶');
     expect(out).toContain('Signals not linked to an opportunity yet: 1');
+    expect(out).not.toContain('→');
+  });
+
+  it('prints stored → calibrated hours when the board calibrated estimates (spec 153)', async () => {
+    const calibrated = {
+      ...SCORED,
+      estimate: { ...SCORED.estimate, calibratedReviewHours: 6.4, calibratedConfidence: 0.4 },
+    };
+    board.execute.mockResolvedValue({
+      ok: true,
+      board: {
+        space: { id: 's', name: 'Acme', slug: 'acme' },
+        ranked: [calibrated],
+        line: {
+          inLine: [calibrated],
+          waiting: [],
+          usedHours: 6.4,
+          rawUsedHours: 4,
+          capacityHours: 20,
+        },
+        unlinkedSignals: [],
+        decided: [],
+      },
+    });
+    const out = await run('opportunity', 'ls');
+    expect(out).toContain('4 → 6.4');
+    expect(out).toContain('4 → 6.4 of 20');
+
+    opportunities.show.mockResolvedValue({ ok: true, detail: { ...calibrated, signals: [] } });
+    const shown = await run('opportunity', 'show', 'opp-1');
+    expect(shown).toContain('4 → 6.4');
+    expect(shown).toContain('0.5 → 0.4');
+  });
+
+  it('turns calibration off and on for a space (spec 153)', async () => {
+    const current = {
+      spaceId: 's',
+      reach: 1,
+      revenue: 2,
+      urgency: 3,
+      strategic: 5,
+      weeklyReviewHours: 20,
+    };
+    weights.set.mockResolvedValue({ ok: true, weights: { ...current, calibrateEstimates: false } });
+    const out = await run('opportunity', 'weights', '--no-calibrate');
+    expect(weights.set).toHaveBeenCalledWith(undefined, { calibrateEstimates: false });
+    expect(out).toContain('Calibration from outcomes: off');
+    await run('opportunity', 'weights', '--calibrate');
+    expect(weights.set).toHaveBeenLastCalledWith(undefined, { calibrateEstimates: true });
   });
 
   it('links signals and decides', async () => {

@@ -9,6 +9,12 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { GetFleetOverviewUseCase } from '@/application/use-cases/fleet/get-fleet-overview.use-case.js';
 import type { IFleetRepository } from '@/application/ports/output/repositories/fleet-repository.interface.js';
 import type { FleetOverview } from '@/domain/generated/output.js';
+import { createMockFleetRepository } from '../../../../helpers/fleet-repository.mock.js';
+import {
+  createMockSettingsRepository,
+  type MockSettingsRepository,
+} from '../../../../helpers/settings-repository.mock.js';
+import { FleetBreakerTrigger } from '@/domain/generated/output.js';
 
 /** The overview every test starts from; individual cases override counts. */
 function overview(overrides: Partial<FleetOverview> = {}): FleetOverview {
@@ -33,34 +39,21 @@ function overview(overrides: Partial<FleetOverview> = {}): FleetOverview {
 describe('GetFleetOverviewUseCase', () => {
   let useCase: GetFleetOverviewUseCase;
   let mockFleetRepo: IFleetRepository;
-  let queuePause: { execute: ReturnType<typeof vi.fn> };
-  let settingsRepo: { load: ReturnType<typeof vi.fn> };
+  let settingsRepo: MockSettingsRepository;
 
   beforeEach(() => {
     mockFleetRepo = {
+      ...createMockFleetRepository(),
       getOverview: vi.fn(),
       listTriageItems: vi.fn(),
       getConsecutiveFailures: vi.fn(),
       getRollingFailureRate: vi.fn(),
     };
-    queuePause = { execute: vi.fn().mockResolvedValue(undefined) };
-    settingsRepo = { load: vi.fn().mockResolvedValue({ workflow: {} }) };
-    useCase = new GetFleetOverviewUseCase(
-      mockFleetRepo,
-      settingsRepo as never,
-      queuePause as never
-    );
+    settingsRepo = createMockSettingsRepository({
+      load: vi.fn().mockResolvedValue({ workflow: {} }),
+    });
+    useCase = new GetFleetOverviewUseCase(mockFleetRepo, settingsRepo);
   });
-
-  /**
-   * The auto-pause ships OFF, so a trip only parks the queue on an install that
-   * has opted in. Every suite that exercises the pause asks for it explicitly,
-   * exactly as an opted-in install would — a suite that leaned on the default
-   * would quietly stop testing the pause the moment the default changed.
-   */
-  const withAutoPauseQueue = () => {
-    settingsRepo.load.mockResolvedValue({ workflow: { circuitBreakerAutoPauseQueue: true } });
-  };
 
   it('should return overview with normal circuit breaker state when failures are below threshold', async () => {
     const baseOverview: FleetOverview = {
@@ -188,150 +181,6 @@ describe('GetFleetOverviewUseCase', () => {
     expect(mockFleetRepo.getRollingFailureRate).toHaveBeenCalledWith(undefined, 15, undefined);
   });
 
-  /**
-   * The RFC promise this closes: "auto-pauses the feature admission queue when
-   * consecutive failures exceed threshold". Before this, the trip was reported
-   * as a badge and nothing stopped.
-   */
-  describe('auto-pausing the admission queue on trip', () => {
-    // Opted in explicitly: parking on a trip is no longer the shipped default.
-    beforeEach(withAutoPauseQueue);
-
-    const tripByConsecutiveFailures = () => {
-      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
-      vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(4);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 5,
-        failedCount: 4,
-        failureRatePercent: 80,
-      });
-    };
-
-    it('pauses the queue when the breaker trips', async () => {
-      tripByConsecutiveFailures();
-
-      await useCase.execute();
-
-      expect(queuePause.execute).toHaveBeenCalledWith({
-        paused: true,
-        reason: expect.stringContaining('Consecutive failure threshold reached (4/4'),
-      });
-    });
-
-    it('pauses the queue when the breaker trips on the rolling failure rate', async () => {
-      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
-      vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(2);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 6,
-        failedCount: 3,
-        failureRatePercent: 50,
-      });
-
-      await useCase.execute();
-
-      expect(queuePause.execute).toHaveBeenCalledWith({
-        paused: true,
-        reason: expect.stringContaining('Failure rate threshold exceeded'),
-      });
-    });
-
-    it('leaves the queue alone while the breaker is normal', async () => {
-      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
-      vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(1);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 10,
-        failedCount: 1,
-        failureRatePercent: 10,
-      });
-
-      await useCase.execute();
-
-      expect(queuePause.execute).not.toHaveBeenCalled();
-    });
-
-    it('does not treat a sub-threshold failure rate as a trip, however bad the ratio', async () => {
-      // One failure out of one run is a 100% rate and a meaningless sample; the
-      // minimum sample size exists precisely so a single failure cannot park the
-      // whole fleet.
-      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
-      vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(1);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 1,
-        failedCount: 1,
-        failureRatePercent: 100,
-      });
-
-      const result = await useCase.execute();
-
-      expect(result.circuitBreakerTripped).toBe(false);
-      expect(queuePause.execute).not.toHaveBeenCalled();
-    });
-
-    it('reports the trip even when pausing the queue fails', async () => {
-      // A paused-queue write that cannot land must not turn a successful status
-      // read into an error: the user still needs to see that the breaker is
-      // tripped. The dashboard sweep re-reads and tries the pause again.
-      tripByConsecutiveFailures();
-      queuePause.execute.mockRejectedValue(new Error('settings write failed'));
-
-      const result = await useCase.execute();
-
-      expect(result.circuitBreakerTripped).toBe(true);
-      expect(result.circuitBreakerReason).toContain('Consecutive failure threshold reached');
-    });
-  });
-
-  /**
-   * The shipped default, and the reason the switch exists. The web dashboard's
-   * own reads are the most common thing that trips the breaker, and it has no
-   * way to release a pause — so a default that parked the queue would strand a
-   * web user with no way out (`LESSONS.md`, "No CLI-Only Flows in the Web UI").
-   * The switch stays off until the web resume surface lands.
-   */
-  describe('the auto-pause switch ships off', () => {
-    const trip = () => {
-      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
-      vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(4);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 5,
-        failedCount: 4,
-        failureRatePercent: 80,
-      });
-    };
-
-    it('reports the trip without parking when the install has never chosen', async () => {
-      trip();
-
-      const result = await useCase.execute();
-
-      // The trip is still surfaced — only the pause is withheld.
-      expect(result.circuitBreakerTripped).toBe(true);
-      expect(queuePause.execute).not.toHaveBeenCalled();
-    });
-
-    it('treats an explicit false exactly like never having chosen', async () => {
-      trip();
-      settingsRepo.load.mockResolvedValue({ workflow: { circuitBreakerAutoPauseQueue: false } });
-
-      const result = await useCase.execute();
-
-      expect(result.circuitBreakerTripped).toBe(true);
-      expect(queuePause.execute).not.toHaveBeenCalled();
-    });
-
-    it('parks the queue once an install opts in', async () => {
-      trip();
-      withAutoPauseQueue();
-
-      await useCase.execute();
-
-      expect(queuePause.execute).toHaveBeenCalledWith({
-        paused: true,
-        reason: expect.stringContaining('Consecutive failure threshold reached (4/4'),
-      });
-    });
-  });
-
   describe('reporting the pause', () => {
     const quietBreaker = () => {
       vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
@@ -364,54 +213,6 @@ describe('GetFleetOverviewUseCase', () => {
 
       const result = await useCase.execute();
 
-      expect(result.queuePaused).toBeUndefined();
-    });
-  });
-
-  /**
-   * The maintainer's finding: `overview.queuePaused` was assigned BEFORE the
-   * pause was written, so the very read that parked the queue reported TRIPPED
-   * with no PAUSED line. The user only discovered the queue was parked on some
-   * later read — and `docs/cli/commands.md` documented a state the tripping read
-   * could never produce.
-   */
-  describe('the tripping read reports the pause it just wrote', () => {
-    beforeEach(withAutoPauseQueue);
-
-    it('includes the pause on the read that trips the breaker', async () => {
-      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
-      vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(4);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 5,
-        failedCount: 4,
-        failureRatePercent: 80,
-      });
-      const pause = {
-        pausedAt: '2026-03-01T12:00:00Z',
-        reason: 'Consecutive failure threshold reached',
-      };
-      queuePause.execute.mockResolvedValue(pause);
-
-      const result = await useCase.execute();
-
-      expect(result.circuitBreakerTripped).toBe(true);
-      expect(result.queuePaused).toEqual(pause);
-    });
-
-    it('reports no pause when the pause write failed', async () => {
-      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
-      vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(4);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 5,
-        failedCount: 4,
-        failureRatePercent: 80,
-      });
-      queuePause.execute.mockRejectedValue(new Error('settings write failed'));
-
-      const result = await useCase.execute();
-
-      // Still reports the trip, and honestly reports that nothing was parked.
-      expect(result.circuitBreakerTripped).toBe(true);
       expect(result.queuePaused).toBeUndefined();
     });
   });
@@ -475,43 +276,66 @@ describe('GetFleetOverviewUseCase', () => {
   });
 
   /**
-   * The maintainer's finding: `shep fleet status --repo <path>` judged one
-   * repository but wrote a GLOBAL pause, so one repo's failures parked every
-   * repo.
+   * Spec 152: the breaker has a single automatic writer
+   * (`EvaluateFleetBreakerUseCase`). A read that wrote made every dashboard
+   * render a settings writer — and the breaker only ran when someone looked.
    */
-  describe('a scoped read reports the trip without parking the fleet', () => {
-    // Opted in, so the scope guard is what stops the write — not the switch
-    // being off, which would make this suite pass for the wrong reason.
-    beforeEach(withAutoPauseQueue);
-
-    it('does not write a pause when a repository scope is supplied', async () => {
+  describe('the overview never writes', () => {
+    const tripping = () => {
       vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
       vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(4);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 5,
-        failedCount: 4,
-        failureRatePercent: 80,
-      });
+    };
+
+    it('reports a live trip without writing, even with auto-pause on', async () => {
+      tripping();
+      settingsRepo.load.mockResolvedValue({ workflow: { circuitBreakerAutoPauseQueue: true } });
+
+      const result = await useCase.execute();
+
+      expect(result.circuitBreakerTripped).toBe(true);
+      expect(result.circuitBreakerReason).toContain('Consecutive failure threshold reached (4/4');
+      expect(settingsRepo.update).not.toHaveBeenCalled();
+      expect(settingsRepo.recordBreakerTrip).not.toHaveBeenCalled();
+    });
+
+    it('reports a scoped trip without writing', async () => {
+      tripping();
 
       const result = await useCase.execute('/repo/alpha');
 
       expect(result.circuitBreakerTripped).toBe(true);
-      expect(queuePause.execute).not.toHaveBeenCalled();
-      expect(result.queuePaused).toBeUndefined();
+      expect(settingsRepo.update).not.toHaveBeenCalled();
+      expect(settingsRepo.recordBreakerTrip).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reporting the recorded trip (spec 152)', () => {
+    const trip = {
+      trippedAt: '2026-12-15T10:00:00.000Z',
+      reason: 'Consecutive failure threshold reached (4/4 runs failed in the last 15m)',
+      trigger: FleetBreakerTrigger.ConsecutiveFailures,
+    };
+
+    beforeEach(() => {
+      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
     });
 
-    it('still parks the fleet on the unscoped read', async () => {
-      vi.mocked(mockFleetRepo.getOverview).mockResolvedValue(overview());
-      vi.mocked(mockFleetRepo.getConsecutiveFailures).mockResolvedValue(4);
-      vi.mocked(mockFleetRepo.getRollingFailureRate).mockResolvedValue({
-        totalCompleted: 5,
-        failedCount: 4,
-        failureRatePercent: 80,
+    it('reports an open trip', async () => {
+      settingsRepo.load.mockResolvedValue({ workflow: { breakerTrip: trip } });
+
+      expect((await useCase.execute()).breakerTrip).toEqual(trip);
+    });
+
+    it('omits a trip the user already acknowledged', async () => {
+      settingsRepo.load.mockResolvedValue({
+        workflow: { breakerTrip: trip, breakerAcknowledgedAt: '2026-12-15T10:05:00.000Z' },
       });
 
-      await useCase.execute();
+      expect((await useCase.execute()).breakerTrip).toBeUndefined();
+    });
 
-      expect(queuePause.execute).toHaveBeenCalledOnce();
+    it('omits the trip when none was recorded', async () => {
+      expect((await useCase.execute()).breakerTrip).toBeUndefined();
     });
   });
 });

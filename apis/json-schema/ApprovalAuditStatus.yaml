@@ -1,0 +1,10 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: ApprovalAuditStatus.yaml
+type: string
+enum:
+  - not_sampled
+  - pending
+  - running
+  - completed
+  - skipped
+description: Lifecycle of one approval audit

@@ -18,6 +18,7 @@
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { resolve } from 'node:path';
+import { takeDevServerTurn } from './dev-server-queue.js';
 
 /**
  * Handle to a running CLI server process
@@ -47,6 +48,17 @@ const FORCE_KILL_TIMEOUT = 5_000;
 const SERVER_READY_PATTERN = /Server ready at http:\/\/localhost:(\d+)/;
 
 /**
+ * Next.js allows one `next dev` per project directory. The e2e files that start
+ * `shep ui` run in parallel, so a start that loses that race exits with this
+ * message. Starts made through this helper queue fairly (dev-server-queue.ts);
+ * this retry only covers a dev server started some other way.
+ */
+const DEV_SERVER_BUSY_PATTERN = /Another next dev server is already running/;
+
+/** Pause between starts while another file's dev server holds the directory. */
+const DEV_SERVER_BUSY_RETRY_MS = 2_000;
+
+/**
  * Start a CLI server process (e.g., `shep ui`) and wait for it to be ready.
  *
  * Spawns the CLI via tsx, monitors stdout for the "Server ready" message,
@@ -68,8 +80,40 @@ export async function startCliServer(
   args = '',
   options?: { timeout?: number; env?: Record<string, string> }
 ): Promise<ServerProcess> {
-  const timeout = options?.timeout ?? DEFAULT_STARTUP_TIMEOUT;
+  const deadline = Date.now() + (options?.timeout ?? DEFAULT_STARTUP_TIMEOUT);
+  // Wait our turn among the e2e files that start a dev server (fair queue), and
+  // hold it until this server stops.
+  const release = await takeDevServerTurn(PROJECT_ROOT, deadline);
+  for (;;) {
+    try {
+      const server = await startCliServerOnce(args, deadline - Date.now(), options?.env);
+      return {
+        ...server,
+        stop: async () => {
+          try {
+            await server.stop();
+          } finally {
+            release();
+          }
+        },
+      };
+    } catch (error) {
+      // A dev server started outside this helper can still hold the directory.
+      const busy = error instanceof Error && DEV_SERVER_BUSY_PATTERN.test(error.message);
+      if (!busy || Date.now() + DEV_SERVER_BUSY_RETRY_MS >= deadline) {
+        release();
+        throw error;
+      }
+      await new Promise((wait) => setTimeout(wait, DEV_SERVER_BUSY_RETRY_MS));
+    }
+  }
+}
 
+async function startCliServerOnce(
+  args: string,
+  timeout: number,
+  env: Record<string, string> | undefined
+): Promise<ServerProcess> {
   const command = 'npx';
   const commandArgs = [
     'tsx',
@@ -85,7 +129,7 @@ export async function startCliServer(
     cwd: PROJECT_ROOT,
     env: {
       ...process.env,
-      ...options?.env,
+      ...env,
       // Strip ANSI codes for consistent output parsing
       NO_COLOR: '1',
       FORCE_COLOR: '0',

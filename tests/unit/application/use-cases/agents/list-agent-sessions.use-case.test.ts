@@ -12,9 +12,11 @@ import type { IAgentSessionRepository } from '@/application/ports/output/agents/
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
 import type { AgentSession, Settings } from '@/domain/generated/output.js';
 import { AgentType } from '@/domain/generated/output.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function makeSettingsRepo(agentType = 'claude-code'): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue({ agent: { type: agentType } } as unknown as Settings),
     update: vi.fn().mockResolvedValue(undefined),

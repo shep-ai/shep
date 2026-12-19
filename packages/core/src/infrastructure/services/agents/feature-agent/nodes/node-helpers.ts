@@ -27,6 +27,7 @@ import {
   recordApprovalWaitStart,
   getPhaseTimingRunId,
 } from '../phase-timing-context.js';
+import { recordPreAuthorizedGate } from '../approval-audit-context.js';
 import { updateNodeLifecycle } from '../lifecycle-context.js';
 import { getLogPrefix, setCurrentPhase } from '../log-context.js';
 import { COMMIT_CO_AUTHOR } from './prompts/pr-branding.js';
@@ -723,6 +724,10 @@ export function executeNode(
           result: result.result.slice(0, 500),
           message: `Node "${nodeName}" completed. Approve to continue.`,
         });
+      } else {
+        // The user's gates let this phase continue without stopping: an
+        // approval without a person, recorded for independent audit (spec 154).
+        await recordPreAuthorizedGate(nodeName, state.approvalGates);
       }
 
       return nodeResult;

@@ -78,7 +78,11 @@
         "failed": "Workflow-Standardeinstellungen konnten nicht konfiguriert werden",
         "maxParallelOption": "Maximale Anzahl Features, die gleichzeitig einen Agenten ausführen (0 = unbegrenzt)",
         "maxParallelUnlimited": "Keine Begrenzung paralleler Features",
-        "maxParallelSet": "Es laufen höchstens {{limit}} Features parallel"
+        "maxParallelSet": "Es laufen höchstens {{limit}} Features parallel",
+        "breakerAutoPauseOption": "Aufnahmewarteschlange anhalten, wenn der Flotten-Schutzschalter auslöst (Standard)",
+        "noBreakerAutoPauseOption": "Auslösungen melden, ohne die Aufnahmewarteschlange anzuhalten",
+        "breakerAutoPauseOn": "Automatisches Anhalten: an — eine Auslösung parkt die Aufnahmewarteschlange",
+        "breakerAutoPauseOff": "Automatisches Anhalten: aus — eine Auslösung wird gemeldet, die Warteschlange läuft weiter"
       },
       "language": {
         "description": "Anzeigesprache konfigurieren",
@@ -1651,7 +1655,12 @@
         "urgencyOption": "Wert je dringendem Signal",
         "strategicOption": "Zusatzwert für eine strategische Wette",
         "capacityOption": "Stunden menschlichen Reviews pro Woche",
-        "current": "Reichweite {{reach}} · Umsatz {{revenue}} · Dringlichkeit {{urgency}} · strategisch {{strategic}} · Kapazität {{capacity}} Std./Woche"
+        "current": "Reichweite {{reach}} · Umsatz {{revenue}} · Dringlichkeit {{urgency}} · strategisch {{strategic}} · Kapazität {{capacity}} Std./Woche",
+        "calibrateOption": "Schätzungen aus Ergebnissen kalibrieren (Standard)",
+        "noCalibrateOption": "Nur mit gespeicherten Schätzungen bewerten",
+        "calibration": "Kalibrierung aus Ergebnissen: {{state}}",
+        "calibrationOn": "an",
+        "calibrationOff": "aus"
       },
       "evidenceParts": {
         "signals_one": "{{count}} Signal",
@@ -1849,7 +1858,10 @@
         "hours": "Tatsächliche Review-Stunden sind {{ratio}}× die Schätzungen ({{timed}} erfasst)",
         "noHours": "Noch keine tatsächlichen Review-Stunden erfasst",
         "solved": "{{solved}} von {{judged}} beurteilten Ergebnissen gelöst",
-        "noVerdicts": "Noch keine Ergebnisse beurteilt"
+        "noVerdicts": "Noch keine Ergebnisse beurteilt",
+        "applied": "Schätzungen werden kalibriert: Review-Stunden ×{{hoursFactor}}",
+        "needs": "Kalibrierung braucht Ergebnisse mit Review-Stunden: {{timed}} von {{min}}",
+        "neutral": "Schätzungen passen zu den Ergebnissen"
       }
     },
     "autopilot": {
@@ -2034,14 +2046,18 @@
         "parent": "Vorgänger",
         "sourceFeature": "Gelernt aus Feature",
         "notes": "Notizen",
-        "reason": "Grund"
+        "reason": "Grund",
+        "adoptedBy": "Übernommen von",
+        "kept": "Behalten",
+        "keptValue": "von {{by}} am {{date}}, trotz Verschlechterung"
       },
       "status": {
         "description": "Den gelernten Harness anzeigen, mit dem dieses Repository läuft",
         "title": "Gelernter Harness",
         "none": "Nichts ist übernommen — dieses Repository läuft mit dem Basis-Harness.",
         "candidates": "Kandidaten, die auf Prüfung warten: {{count}} — siehe `shep learn history`",
-        "noCandidates": "Keine Kandidaten warten auf Prüfung."
+        "noCandidates": "Keine Kandidaten warten auf Prüfung.",
+        "regressed": "Die aktuelle Version hat sich gegenüber der vorherigen verschlechtert — mit `shep learn rollback` zurücksetzen oder mit `shep learn keep` behalten"
       },
       "history": {
         "description": "Gelernte Harness-Versionen mit ihren Ergebnismetriken auflisten, neueste zuerst",
@@ -2060,7 +2076,8 @@
           "merged": "GEMERGT",
           "ciFixes": "CI-FIXES",
           "trend": "TREND"
-        }
+        },
+        "kept": "{{trend}} (behalten)"
       },
       "show": {
         "description": "Eine Version anzeigen: Komponenten, Bewertungen der Änderungen und Diff zum Vorgänger",
@@ -2163,6 +2180,117 @@
           "overBudget": "Budget überschritten",
           "failed": "Fehlgeschlagen"
         }
+      },
+      "keep": {
+        "description": "Die übernommene Harness dieses Repositorys trotz Verschlechterung behalten",
+        "kept": "{{id}} trotz Verschlechterung behalten",
+        "refused": "Nichts behalten: {{reason}}"
+      }
+    },
+    "audits": {
+      "description": "Unabhängige Prüfung von Freigaben ohne Person",
+      "failed": "Der Befehl zur Freigabeprüfung ist fehlgeschlagen",
+      "idArg": "Prüfungs-ID oder ihr Anfang",
+      "notFound": "Keine Freigabeprüfung passt zu {{id}}",
+      "none": "Keine Freigabeprüfungen gefunden.",
+      "proposes": "schlägt vor:",
+      "yes": "ja",
+      "showTitle": "Freigabeprüfung {{id}}",
+      "resolved": "Prüfung {{id}} ist jetzt {{resolution}}",
+      "summaryValue": "Freigabeprüfungen: {{disagreed}} von {{audited}} widersprachen ({{rate}}) in {{days}} Tagen; {{held}} Merges angehalten",
+      "summaryNone": "Freigabeprüfungen: nichts geprüft in {{days}} Tagen",
+      "summaryLabel": "Freigabeprüfungen",
+      "fields": {
+        "feature": "Feature",
+        "gate": "Gate",
+        "mechanism": "Freigegeben durch",
+        "approved": "Freigegeben am",
+        "status": "Status",
+        "verdict": "Urteil",
+        "severity": "Schweregrad",
+        "independence": "Unabhängigkeit",
+        "evidence": "Diff aus",
+        "proposal": "Vorschlag",
+        "resolution": "Erledigung",
+        "holdsMerge": "Hält den Merge an",
+        "findings": "Befunde"
+      },
+      "list": {
+        "description": "Freigabeprüfungen auflisten, neueste zuerst",
+        "disagreementsOption": "Nur Widersprüche",
+        "featureOption": "Nur dieses Feature",
+        "mechanismOption": "Nur dieser Freigabeweg",
+        "badMechanism": "--mechanism muss einer dieser Werte sein: {{values}}"
+      },
+      "show": {
+        "description": "Eine Freigabeprüfung mit ihren Befunden anzeigen"
+      },
+      "ack": {
+        "description": "Eine Prüfung zur Kenntnis nehmen und ihren Merge-Halt lösen"
+      },
+      "dismiss": {
+        "description": "Den Widerspruch einer Prüfung verwerfen und ihren Merge-Halt lösen"
+      },
+      "apply": {
+        "description": "Die vorgeschlagene Guardrail-Verschärfung einer Prüfung anwenden"
+      },
+      "revert": {
+        "description": "Eine angewendete Verschärfung auf die genauen vorherigen Regeln zurücksetzen"
+      },
+      "run": {
+        "description": "Eine Prüfung jetzt ausführen oder alle fälligen",
+        "cannotRun": "Prüfung {{id}} kann jetzt nicht laufen (unbekannt, läuft, bereits erledigt oder das Flag ist aus)",
+        "ranOne": "Prüfung {{id}}: {{verdict}}",
+        "ranDue": "{{audited}} Prüfungen ausgeführt; {{skipped}} über dem Tagesbudget übersprungen"
+      }
+    },
+    "fleetController": {
+      "description": "Der agentengesteuerte Flotten-Controller: Zulassungsreihenfolge, Sperren und Wiederholungen",
+      "failed": "Der Befehl für den Flotten-Controller ist fehlgeschlagen",
+      "idArg": "ID eines Vorschlags oder einer Sperre, oder ihr Anfang",
+      "title": "Flotten-Controller",
+      "off": "(aus — schalte das Flag fleetController ein)",
+      "bounds": "Entscheidet höchstens alle {{minDecisionIntervalMinutes}} Min. · verschiebt ein Feature höchstens {{maxPositionShift}} Plätze nach hinten · lässt alles, was {{maxQueueWaitMinutes}} Min. wartet, zuerst zu · sperrt höchstens {{holdMaxMinutes}} Min. · wiederholt {{maxRetriesPerTick}} pro Entscheidung, {{maxAutoRetriesPerFeature}} pro Lauf",
+      "nextUp": "Als Nächstes",
+      "emptyQueue": "Nichts in der Warteschlange.",
+      "holds": "Sperren",
+      "proposals": "Vorschläge",
+      "recent": "Letzte Entscheidungen",
+      "none": "Keine.",
+      "held": "gesperrt",
+      "priority": "Priorität {{priority}}",
+      "score": "Wert {{score}}",
+      "until": "noch {{minutes}} Min.",
+      "applyHint": "Übernehmen mit: shep fleet controller apply {{id}}",
+      "statusLine": "Flotten-Controller: {{mode}} · {{holds}} Sperren · {{proposals}} Vorschläge · {{plan}}",
+      "planAge": "Plan {{minutes}} Min. alt",
+      "noPlan": "Ankunftsreihenfolge",
+      "show": {
+        "description": "Modus, nächste Reihenfolge, Sperren, Vorschläge und letzte Entscheidungen des Controllers anzeigen"
+      },
+      "set": {
+        "description": "Modus und Grenzen des Controllers festlegen",
+        "modeOption": "advisory (nur vorschlagen) oder autonomous (durchsetzen)",
+        "boundOption": "Neuer Wert für {{bound}}",
+        "badMode": "--mode muss einer der Werte sein: {{values}}",
+        "saved": "Flotten-Controller gespeichert ({{mode}})"
+      },
+      "apply": {
+        "description": "Einen Vorschlag aus dem Modus Advisory übernehmen",
+        "done": "Vorschlag {{id}} übernommen"
+      },
+      "lift": {
+        "description": "Eine Sperre aufheben; die Entscheidung dahinter wird als überstimmt markiert",
+        "done": "Sperre {{id}} aufgehoben"
+      },
+      "clearPlan": {
+        "description": "Den aktiven Zulassungsplan verwerfen; es gilt wieder die Ankunftsreihenfolge",
+        "done": "Zulassungsplan verworfen"
+      },
+      "decisions": {
+        "description": "Die Entscheidungen des Controllers auflisten, neueste zuerst",
+        "limitOption": "Wie viele aufgelistet werden (Standard 20)",
+        "badLimit": "--limit muss eine ganze Zahl ab 1 sein"
       }
     }
   },

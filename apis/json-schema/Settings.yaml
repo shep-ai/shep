@@ -63,6 +63,9 @@ properties:
   learning:
     $ref: LearningConfig.yaml
     description: Self-learning harness settings (optional, defaults applied at runtime)
+  approvalAudit:
+    $ref: ApprovalAuditConfig.yaml
+    description: Independent approval audit settings (optional, defaults applied at runtime)
 required:
   - models
   - user

@@ -28,9 +28,9 @@ export function isSessionActive(session: SessionSummary): boolean {
   return Date.now() - new Date(session.lastMessageAt).getTime() < ACTIVE_THRESHOLD_MS;
 }
 
-export function formatRelativeTime(dateStr: string): string {
+export function formatRelativeTime(dateStr: string, now: Date = new Date()): string {
   const date = new Date(dateStr);
-  const diffMs = Date.now() - date.getTime();
+  const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60_000);
   const diffHours = Math.floor(diffMs / 3_600_000);
   const diffDays = Math.floor(diffMs / 86_400_000);

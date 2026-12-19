@@ -21,6 +21,8 @@ Guides for using Shep AI CLI effectively.
 | [discovery.md](./discovery.md)                                       | Let an agent shape the next bets        |
 | [incidents.md](./incidents.md)                                       | Triage and fix production problems     |
 | [autopilot.md](./autopilot.md)                                       | Let a space run on autopilot           |
+| [approval-audit.md](./approval-audit.md)                             | Re-check approvals made without you    |
+| [fleet-controller.md](./fleet-controller.md)                         | Let an agent manage the fleet          |
 | [bug-loop.md](./bug-loop.md)                                         | Investigate and fix bugs                |
 | [pr-comments.md](./pr-comments.md)                                   | Review comments on shep's pull requests |
 

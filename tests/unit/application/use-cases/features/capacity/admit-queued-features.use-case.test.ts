@@ -337,4 +337,59 @@ describe('AdmitQueuedFeaturesUseCase', () => {
       expect((await useCase.execute()).admittedFeatureIds).toEqual([]);
     });
   });
+
+  describe('fleet controller order (spec 155)', () => {
+    function withOrdering(order: (q: Feature[]) => { order: Feature[]; held: Feature[] }) {
+      const ordering = { order: vi.fn(async (q: Feature[]) => order(q)) };
+      return {
+        ordering,
+        useCase: new AdmitQueuedFeaturesUseCase(
+          featureRepo as never,
+          capacity as never,
+          spawnFeatureAgent as never,
+          ordering
+        ),
+      };
+    }
+
+    it('admits in the order the admission policy returns', async () => {
+      featureRepo.listQueued.mockResolvedValue([
+        queuedFeature('first', 30),
+        queuedFeature('second', 20),
+        queuedFeature('third', 10),
+      ]);
+      capacity.getLimit.mockResolvedValue(2);
+      const { useCase: ordered } = withOrdering((q) => ({ order: [q[2], q[0], q[1]], held: [] }));
+
+      expect((await ordered.execute()).admittedFeatureIds).toEqual(['third', 'first']);
+    });
+
+    it('leaves held features queued without spending a slot on them', async () => {
+      featureRepo.listQueued.mockResolvedValue([
+        queuedFeature('held', 30),
+        queuedFeature('free', 20),
+      ]);
+      capacity.getLimit.mockResolvedValue(1);
+      const { useCase: ordered } = withOrdering((q) => ({ order: [q[1]], held: [q[0]] }));
+
+      expect((await ordered.execute()).admittedFeatureIds).toEqual(['free']);
+      expect(capacity.claimSlot).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps arrival order when no admission policy is supplied (regression lock)', async () => {
+      featureRepo.listQueued.mockResolvedValue([
+        queuedFeature('first', 30),
+        queuedFeature('second', 20),
+      ]);
+      expect((await useCase.execute()).admittedFeatureIds).toEqual(['first', 'second']);
+    });
+
+    it('does not ask the policy while the fleet is paused', async () => {
+      capacity.isPaused = vi.fn().mockResolvedValue(true);
+      featureRepo.listQueued.mockResolvedValue([queuedFeature('first', 30)]);
+      const { ordering, useCase: ordered } = withOrdering((q) => ({ order: q, held: [] }));
+      await ordered.execute();
+      expect(ordering.order).not.toHaveBeenCalled();
+    });
+  });
 });
