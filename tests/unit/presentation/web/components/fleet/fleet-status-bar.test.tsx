@@ -165,8 +165,15 @@ describe('FleetStatusBar', () => {
       render(<FleetStatusBar counts={COUNTS} breakerTrip={TRIP} now={NOW} />);
 
       const badge = screen.getByTestId('fleet-breaker-trip');
-      expect(badge).toHaveTextContent('tripped 5m ago');
+      expect(badge).toHaveTextContent('breaker tripped 5m ago');
       expect(badge).toHaveAttribute('title', expect.stringContaining('Consecutive failure'));
+    });
+
+    it('shows one breaker badge when the live state and the recorded trip agree', () => {
+      render(<FleetStatusBar counts={COUNTS} circuitBreakerTripped breakerTrip={TRIP} now={NOW} />);
+
+      expect(screen.queryByTestId('fleet-circuit-breaker')).not.toBeInTheDocument();
+      expect(screen.getByTestId('fleet-breaker-trip')).toHaveTextContent('breaker tripped 5m ago');
     });
 
     it('offers Acknowledge for an open trip when the queue is not paused', async () => {

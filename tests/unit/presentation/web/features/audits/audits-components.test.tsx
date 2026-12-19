@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AuditSummaryCard } from '@/components/features/audits/audit-summary-card';
 import { AuditDetailSheet } from '@/components/features/audits/audit-detail-sheet';
+import { AuditsPageClient } from '@/components/features/audits/audits-page-client';
 import {
   AGREEMENT,
   DISAGREEMENT,
@@ -10,6 +11,12 @@ import {
   SUMMARY,
 } from '@/components/features/audits/audit-fixtures';
 import { ApprovalAuditAction } from '@shepai/core/domain/generated/output';
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('@/app/actions/approval-audits', () => ({
+  resolveApprovalAudit: vi.fn(),
+  runApprovalAudit: vi.fn(),
+}));
 
 describe('AuditSummaryCard (spec 154)', () => {
   it('shows the disagreement rate, coverage and holds', () => {
@@ -41,6 +48,15 @@ describe('AuditDetailSheet (spec 154)', () => {
     expect(screen.queryByTestId(`audit-action-${ApprovalAuditAction.Revert}`)).toBeNull();
   });
 
+  it('shows readable labels, never raw enum values', () => {
+    render(<AuditDetailSheet audit={DISAGREEMENT} onAction={vi.fn()} onClose={vi.fn()} />);
+    const text = screen.getByTestId('audit-detail-sheet').textContent ?? '';
+    expect(text).toContain('Guardrail auto-approve');
+    expect(text).toContain('Disagrees');
+    expect(text).toContain('Checkpoint at approval');
+    expect(text).not.toMatch(/guardrail_auto_approve|different_model|fresh_context|completed/);
+  });
+
   it('offers no apply without a proposal, and run-now for an unaudited approval', () => {
     const onRun = vi.fn();
     const { rerender } = render(
@@ -52,5 +68,16 @@ describe('AuditDetailSheet (spec 154)', () => {
     );
     fireEvent.click(screen.getByTestId('audit-run'));
     expect(onRun).toHaveBeenCalledWith(PENDING);
+  });
+});
+
+describe('AuditsPageClient (spec 154)', () => {
+  it('labels each row instead of printing raw enum values', () => {
+    render(<AuditsPageClient rows={[DISAGREEMENT]} summary={SUMMARY} />);
+    const row = screen.getByTestId(`audit-row-${DISAGREEMENT.id.slice(0, 8)}`);
+    expect(row.textContent).toContain('Merge');
+    expect(row.textContent).toContain('Disagrees');
+    expect(row.textContent).toContain('Open');
+    expect(row.textContent).not.toMatch(/disagree(?!s)|\bopen\b/);
   });
 });

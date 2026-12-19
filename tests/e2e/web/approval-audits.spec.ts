@@ -65,7 +65,7 @@ test.describe('Approval audits page (spec 154)', () => {
       await page.goto('/audits');
       await expect(page.getByTestId('audit-summary-card')).toBeVisible();
       const row = page.getByTestId(`audit-row-${id.slice(0, 8)}`);
-      await expect(row).toContainText('disagree');
+      await expect(row).toContainText('Disagrees');
       await row.click();
       const sheet = page.getByTestId('audit-detail-sheet');
       await expect(sheet.getByTestId('audit-findings')).toContainText(
@@ -73,7 +73,7 @@ test.describe('Approval audits page (spec 154)', () => {
       );
       await expect(sheet.getByTestId('audit-proposal')).toContainText('require passing CI');
       await sheet.getByTestId('audit-action-dismiss').click();
-      await expect(row).toContainText('dismissed');
+      await expect(row).toContainText('Dismissed');
       await expect(page.getByTestId('audit-summary-card')).toBeVisible();
       await expect(page.getByTestId('audits-filter-disagreements')).toBeVisible();
       expect(resolution(db, id)).toEqual({ resolution: 'dismissed', holds_merge: 0 });

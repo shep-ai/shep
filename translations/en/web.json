@@ -2349,6 +2349,53 @@
         "apply_tightening": "Apply high-severity ones, then ask"
       },
       "hint": "Audits run in the daemon and never block the approved run. Turn this on in Feature flags."
+    },
+    "values": {
+      "gate": {
+        "prd": "Requirements",
+        "plan": "Plan",
+        "merge": "Merge",
+        "all": "All gates"
+      },
+      "mechanism": {
+        "guardrail_auto_approve": "Guardrail auto-approve",
+        "supervisor_autonomous": "Autonomous supervisor",
+        "low_risk_batch": "Low-risk batch approval",
+        "pre_authorized_gate": "Pre-authorized gate"
+      },
+      "status": {
+        "not_sampled": "Not sampled",
+        "pending": "Pending",
+        "running": "Running",
+        "completed": "Completed",
+        "skipped": "Skipped"
+      },
+      "verdict": {
+        "agree": "Agrees",
+        "disagree": "Disagrees",
+        "inconclusive": "Inconclusive"
+      },
+      "severity": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "independence": {
+        "different_agent": "Different agent",
+        "different_model": "Different model",
+        "fresh_context": "Fresh context only"
+      },
+      "evidence": {
+        "checkpoint": "Checkpoint at approval",
+        "live_worktree": "Live worktree"
+      },
+      "resolution": {
+        "open": "Open",
+        "acknowledged": "Acknowledged",
+        "applied": "Applied",
+        "dismissed": "Dismissed",
+        "reverted": "Reverted"
+      }
     }
   },
   "fleetController": {

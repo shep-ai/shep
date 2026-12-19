@@ -16,7 +16,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { shortId, type AuditRow } from './audit-types';
+import { auditValueKey, shortId, type AuditRow, type AuditValueField } from './audit-types';
 
 export interface AuditDetailSheetProps {
   audit: AuditRow | null;
@@ -41,6 +41,8 @@ export function AuditDetailSheet({
         <span className="text-right">{value}</span>
       </div>
     );
+  const label = (field: AuditValueField, value: string | undefined) =>
+    value === undefined ? undefined : t(auditValueKey(field, value));
   return (
     <Sheet open={audit !== null} onOpenChange={(open) => (!open ? onClose() : undefined)}>
       <SheetContent className="w-full overflow-y-auto sm:max-w-lg" data-testid="audit-detail-sheet">
@@ -51,15 +53,15 @@ export function AuditDetailSheet({
               <SheetDescription>{audit.featureName ?? audit.featureId}</SheetDescription>
             </SheetHeader>
             <div className="space-y-2 px-4">
-              {row('gate', audit.gate)}
-              {row('mechanism', audit.mechanism)}
+              {row('gate', label('gate', audit.gate))}
+              {row('mechanism', label('mechanism', audit.mechanism))}
               {row('approved', new Date(audit.approvedAt).toLocaleString())}
-              {row('status', audit.status)}
-              {row('verdict', audit.verdict)}
-              {row('severity', audit.severity)}
-              {row('independence', audit.independence)}
-              {row('evidence', audit.evidenceSource)}
-              {row('resolution', audit.resolution)}
+              {row('status', label('status', audit.status))}
+              {row('verdict', label('verdict', audit.verdict))}
+              {row('severity', label('severity', audit.severity))}
+              {row('independence', label('independence', audit.independence))}
+              {row('evidence', label('evidence', audit.evidenceSource))}
+              {row('resolution', label('resolution', audit.resolution))}
               {audit.holdsMerge ? (
                 <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="audit-holds">
                   {t('audits.detail.holds')}

@@ -145,7 +145,8 @@ describe('ManageFleetControllerUseCase', () => {
     expect(view.activePlan?.id).toBe('plan');
     expect(view.activeHolds.map((h) => h.id)).toEqual(['h']);
     expect(view.proposals.map((p) => p.id)).toEqual(['prop']);
-    expect(view.recentDecisions.map((d) => d.id)).toEqual(['prop', 'plan']);
+    // An open proposal is listed once, under proposals, not again as recent.
+    expect(view.recentDecisions.map((d) => d.id)).toEqual(['plan']);
   });
 
   it('lists the queue in admission order with names, value hints and held markers', async () => {

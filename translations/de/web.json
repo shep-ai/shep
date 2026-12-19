@@ -2349,6 +2349,53 @@
         "apply_tightening": "Schwerwiegende anwenden, dann fragen"
       },
       "hint": "Prüfungen laufen im Daemon und blockieren den freigegebenen Lauf nie. Unter Feature-Flags einschalten."
+    },
+    "values": {
+      "gate": {
+        "prd": "Anforderungen",
+        "plan": "Plan",
+        "merge": "Merge",
+        "all": "Alle Gates"
+      },
+      "mechanism": {
+        "guardrail_auto_approve": "Automatische Freigabe per Guardrail",
+        "supervisor_autonomous": "Autonomer Supervisor",
+        "low_risk_batch": "Sammelfreigabe mit geringem Risiko",
+        "pre_authorized_gate": "Vorab freigegebenes Gate"
+      },
+      "status": {
+        "not_sampled": "Nicht ausgewählt",
+        "pending": "Ausstehend",
+        "running": "Läuft",
+        "completed": "Abgeschlossen",
+        "skipped": "Übersprungen"
+      },
+      "verdict": {
+        "agree": "Stimmt zu",
+        "disagree": "Widerspricht",
+        "inconclusive": "Ohne Ergebnis"
+      },
+      "severity": {
+        "low": "Niedrig",
+        "medium": "Mittel",
+        "high": "Hoch"
+      },
+      "independence": {
+        "different_agent": "Anderer Agent",
+        "different_model": "Anderes Modell",
+        "fresh_context": "Nur neuer Kontext"
+      },
+      "evidence": {
+        "checkpoint": "Checkpoint bei Freigabe",
+        "live_worktree": "Aktueller Worktree"
+      },
+      "resolution": {
+        "open": "Offen",
+        "acknowledged": "Zur Kenntnis genommen",
+        "applied": "Angewendet",
+        "dismissed": "Verworfen",
+        "reverted": "Zurückgenommen"
+      }
     }
   },
   "fleetController": {

@@ -11,6 +11,7 @@ import type { FleetControllerSnapshot } from './fleet-controller-types';
 
 const AT = '2026-12-16T12:00:00.000Z';
 const LATER = '2026-12-16T12:45:00.000Z';
+const EARLIER = '2026-12-16T11:20:00.000Z';
 
 export const ADVISORY_WITH_PROPOSALS: FleetControllerSnapshot = {
   mode: FleetControllerMode.Advisory,
@@ -35,13 +36,14 @@ export const ADVISORY_WITH_PROPOSALS: FleetControllerSnapshot = {
       createdAt: AT,
     },
   ],
+  // Open proposals are listed only under proposals (ManageFleetControllerUseCase.get).
   recent: [
     {
-      id: 'prop-1',
-      kind: FleetControlDecisionKind.AdmissionOrder,
-      status: FleetControlDecisionStatus.Proposed,
-      rationale: 'The urgent login fix should start before the charts.',
-      createdAt: AT,
+      id: 'dec-retry',
+      kind: FleetControlDecisionKind.Retry,
+      status: FleetControlDecisionStatus.Rejected,
+      rationale: 'Retry the crashed export run; its last failure was a network timeout.',
+      createdAt: EARLIER,
     },
   ],
   actions: [

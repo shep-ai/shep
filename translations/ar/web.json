@@ -2349,6 +2349,53 @@
         "apply_tightening": "طبّق الخطيرة ثم اسأل"
       },
       "hint": "يعمل التدقيق في الخادم الخلفي ولا يوقف أبدًا التشغيل الذي تمت الموافقة عليه. فعّله من Feature flags."
+    },
+    "values": {
+      "gate": {
+        "prd": "المتطلبات",
+        "plan": "الخطة",
+        "merge": "الدمج",
+        "all": "كل البوابات"
+      },
+      "mechanism": {
+        "guardrail_auto_approve": "موافقة تلقائية وفق قاعدة",
+        "supervisor_autonomous": "مشرف مستقل",
+        "low_risk_batch": "موافقة جماعية منخفضة المخاطر",
+        "pre_authorized_gate": "بوابة مأذونة مسبقًا"
+      },
+      "status": {
+        "not_sampled": "لم تُختر للتدقيق",
+        "pending": "قيد الانتظار",
+        "running": "قيد التشغيل",
+        "completed": "مكتمل",
+        "skipped": "تم تخطيه"
+      },
+      "verdict": {
+        "agree": "يوافق",
+        "disagree": "لا يوافق",
+        "inconclusive": "غير حاسم"
+      },
+      "severity": {
+        "low": "منخفضة",
+        "medium": "متوسطة",
+        "high": "عالية"
+      },
+      "independence": {
+        "different_agent": "وكيل مختلف",
+        "different_model": "نموذج مختلف",
+        "fresh_context": "سياق جديد فقط"
+      },
+      "evidence": {
+        "checkpoint": "نقطة حفظ عند الموافقة",
+        "live_worktree": "Worktree الحالية"
+      },
+      "resolution": {
+        "open": "مفتوح",
+        "acknowledged": "تم الاطلاع",
+        "applied": "مطبّق",
+        "dismissed": "مرفوض",
+        "reverted": "تم التراجع"
+      }
     }
   },
   "fleetController": {

@@ -8,7 +8,12 @@ import {
   OPTIONS,
   THEMES,
 } from './opportunities-fixtures';
-import { CALIBRATION, PENDING_OUTCOME, SOLVED_OUTCOME } from './outcomes-fixtures';
+import {
+  CALIBRATING_OUTCOMES,
+  CALIBRATION,
+  PENDING_OUTCOME,
+  SOLVED_OUTCOME,
+} from './outcomes-fixtures';
 
 const meta: Meta<typeof OpportunitiesPageClient> = {
   title: 'Features/Opportunities/OpportunitiesPageClient',
@@ -52,6 +57,6 @@ export const Calibrated: Story = {
     themes: THEMES,
     feedbackKeys: FEEDBACK_KEYS,
     latestDiscovery: DISCOVERY_RUN,
-    outcomes: { outcomes: [PENDING_OUTCOME, SOLVED_OUTCOME], calibration: CALIBRATION },
+    outcomes: { outcomes: [PENDING_OUTCOME, SOLVED_OUTCOME], calibration: CALIBRATING_OUTCOMES },
   },
 };

@@ -40,6 +40,22 @@ export interface AuditRow {
 
 export type AuditSummary = ApprovalAuditSummary;
 
+/** The audit fields whose stored value has a readable label under `audits.values`. */
+export type AuditValueField =
+  | 'gate'
+  | 'mechanism'
+  | 'status'
+  | 'verdict'
+  | 'severity'
+  | 'independence'
+  | 'evidence'
+  | 'resolution';
+
+/** Translation key for a stored audit value, so no surface prints a raw enum value. */
+export function auditValueKey(field: AuditValueField, value: string): string {
+  return `audits.values.${field}.${value}`;
+}
+
 export const SHORT_ID_LENGTH = 8;
 export const PERCENT = 100;
 

@@ -127,7 +127,7 @@ function BreakerTrip({
         title={`${trip.reason} — release with Resume, or Acknowledge once you have looked`}
         data-testid="fleet-breaker-trip"
       >
-        tripped {formatRelativeTime(String(trip.trippedAt), now)}
+        breaker tripped {formatRelativeTime(String(trip.trippedAt), now)}
       </Badge>
       {onAcknowledge ? (
         <Button
@@ -290,7 +290,9 @@ export function FleetStatusBar({
       />
       <Chip label="failed" value={counts.failed} tone="danger" testId="fleet-count-failed" />
 
-      {circuitBreakerTripped ? (
+      {/* The recorded trip already says the breaker tripped, and when; the live badge
+          only covers a trip that has not been recorded yet. */}
+      {circuitBreakerTripped && !breakerTrip ? (
         <Badge
           variant="destructive"
           className="text-[10px]"

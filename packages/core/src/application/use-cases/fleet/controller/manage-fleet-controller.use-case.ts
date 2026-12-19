@@ -102,13 +102,15 @@ export class ManageFleetControllerUseCase {
     ]);
     const activePlan = await this.activePlan(now);
     const open = proposals.filter((p) => OPEN(p, now));
+    const openIds = new Set(open.map((p) => p.id));
     const view = {
       enabled,
       policy,
       ...(activePlan && { activePlan }),
       activeHolds,
       proposals: open,
-      recentDecisions,
+      // Open proposals are already listed above; recent holds everything else.
+      recentDecisions: recentDecisions.filter((d) => !openIds.has(d.id)),
     };
     return {
       ...view,

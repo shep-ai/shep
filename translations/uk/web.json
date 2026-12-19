@@ -2349,6 +2349,53 @@
         "apply_tightening": "Застосовувати серйозні, потім питати"
       },
       "hint": "Аудити виконуються в демоні й ніколи не блокують схвалений запуск. Увімкніть у Feature flags."
+    },
+    "values": {
+      "gate": {
+        "prd": "Вимоги",
+        "plan": "План",
+        "merge": "Злиття",
+        "all": "Усі етапи"
+      },
+      "mechanism": {
+        "guardrail_auto_approve": "Автосхвалення за правилом",
+        "supervisor_autonomous": "Автономний супервізор",
+        "low_risk_batch": "Пакетне схвалення з низьким ризиком",
+        "pre_authorized_gate": "Заздалегідь дозволений етап"
+      },
+      "status": {
+        "not_sampled": "Не вибрано",
+        "pending": "Очікує",
+        "running": "Виконується",
+        "completed": "Завершено",
+        "skipped": "Пропущено"
+      },
+      "verdict": {
+        "agree": "Погоджується",
+        "disagree": "Не погоджується",
+        "inconclusive": "Без висновку"
+      },
+      "severity": {
+        "low": "Низька",
+        "medium": "Середня",
+        "high": "Висока"
+      },
+      "independence": {
+        "different_agent": "Інший агент",
+        "different_model": "Інша модель",
+        "fresh_context": "Лише новий контекст"
+      },
+      "evidence": {
+        "checkpoint": "Контрольна точка під час схвалення",
+        "live_worktree": "Поточний worktree"
+      },
+      "resolution": {
+        "open": "Відкрито",
+        "acknowledged": "Взято до відома",
+        "applied": "Застосовано",
+        "dismissed": "Відхилено",
+        "reverted": "Скасовано"
+      }
     }
   },
   "fleetController": {

@@ -21,7 +21,7 @@ import { resolveApprovalAudit, runApprovalAudit } from '@/app/actions/approval-a
 import type { ActionOutcome } from '@/lib/action-outcome';
 import { AuditSummaryCard } from './audit-summary-card';
 import { AuditDetailSheet } from './audit-detail-sheet';
-import { shortId, type AuditRow, type AuditSummary } from './audit-types';
+import { auditValueKey, shortId, type AuditRow, type AuditSummary } from './audit-types';
 
 export interface AuditsPageClientProps {
   rows: readonly AuditRow[];
@@ -108,7 +108,7 @@ export function AuditsPageClient({
                 onClick={() => setSelectedId(row.id)}
               >
                 <span className="font-mono text-xs">{shortId(row.id)}</span>
-                <span className="w-12">{row.gate}</span>
+                <span className="w-24">{t(auditValueKey('gate', row.gate))}</span>
                 <span className="text-muted-foreground flex-1 truncate">
                   {row.featureName ?? row.featureId}
                 </span>
@@ -119,10 +119,12 @@ export function AuditsPageClient({
                       : 'text-muted-foreground'
                   }
                 >
-                  {row.verdict ?? row.status}
+                  {row.verdict
+                    ? t(auditValueKey('verdict', row.verdict))
+                    : t(auditValueKey('status', row.status))}
                 </span>
                 <span className="text-muted-foreground w-24 text-right text-xs">
-                  {row.resolution}
+                  {t(auditValueKey('resolution', row.resolution))}
                 </span>
               </button>
             </li>

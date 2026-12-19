@@ -2349,6 +2349,53 @@
         "apply_tightening": "להחיל חמורות ואז לשאול"
       },
       "hint": "ביקורות רצות ב-daemon ולעולם אינן חוסמות את ההרצה שאושרה. מפעילים ב-Feature flags."
+    },
+    "values": {
+      "gate": {
+        "prd": "דרישות",
+        "plan": "תוכנית",
+        "merge": "מיזוג",
+        "all": "כל השערים"
+      },
+      "mechanism": {
+        "guardrail_auto_approve": "אישור אוטומטי לפי כלל",
+        "supervisor_autonomous": "מפקח אוטונומי",
+        "low_risk_batch": "אישור מרוכז בסיכון נמוך",
+        "pre_authorized_gate": "שער שאושר מראש"
+      },
+      "status": {
+        "not_sampled": "לא נדגם",
+        "pending": "ממתין",
+        "running": "רץ",
+        "completed": "הושלם",
+        "skipped": "דולג"
+      },
+      "verdict": {
+        "agree": "מסכים",
+        "disagree": "לא מסכים",
+        "inconclusive": "לא חד־משמעי"
+      },
+      "severity": {
+        "low": "נמוכה",
+        "medium": "בינונית",
+        "high": "גבוהה"
+      },
+      "independence": {
+        "different_agent": "סוכן אחר",
+        "different_model": "מודל אחר",
+        "fresh_context": "הקשר חדש בלבד"
+      },
+      "evidence": {
+        "checkpoint": "נקודת שמירה בזמן האישור",
+        "live_worktree": "Worktree נוכחי"
+      },
+      "resolution": {
+        "open": "פתוח",
+        "acknowledged": "נלקח לידיעה",
+        "applied": "הוחל",
+        "dismissed": "נדחה",
+        "reverted": "בוטל"
+      }
     }
   },
   "fleetController": {

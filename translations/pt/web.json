@@ -2349,6 +2349,53 @@
         "apply_tightening": "Aplicar as graves e depois perguntar"
       },
       "hint": "As auditorias rodam no daemon e nunca bloqueiam a execução aprovada. Ative em Feature flags."
+    },
+    "values": {
+      "gate": {
+        "prd": "Requisitos",
+        "plan": "Plano",
+        "merge": "Merge",
+        "all": "Todos os portões"
+      },
+      "mechanism": {
+        "guardrail_auto_approve": "Aprovação automática por regra",
+        "supervisor_autonomous": "Supervisor autônomo",
+        "low_risk_batch": "Aprovação em lote de baixo risco",
+        "pre_authorized_gate": "Portão pré-autorizado"
+      },
+      "status": {
+        "not_sampled": "Não amostrada",
+        "pending": "Pendente",
+        "running": "Em execução",
+        "completed": "Concluída",
+        "skipped": "Ignorada"
+      },
+      "verdict": {
+        "agree": "Concorda",
+        "disagree": "Discorda",
+        "inconclusive": "Inconclusivo"
+      },
+      "severity": {
+        "low": "Baixa",
+        "medium": "Média",
+        "high": "Alta"
+      },
+      "independence": {
+        "different_agent": "Outro agente",
+        "different_model": "Outro modelo",
+        "fresh_context": "Apenas contexto novo"
+      },
+      "evidence": {
+        "checkpoint": "Checkpoint na aprovação",
+        "live_worktree": "Worktree atual"
+      },
+      "resolution": {
+        "open": "Aberta",
+        "acknowledged": "Reconhecida",
+        "applied": "Aplicada",
+        "dismissed": "Descartada",
+        "reverted": "Revertida"
+      }
     }
   },
   "fleetController": {

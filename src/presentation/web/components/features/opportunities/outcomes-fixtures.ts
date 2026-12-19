@@ -67,6 +67,23 @@ export const CALIBRATION: OutcomeCalibration = {
   },
 };
 
+/**
+ * Enough recorded outcomes to calibrate (spec 153): five timed at 1.6× their
+ * estimates, and Manual bets solved less often than the space as a whole.
+ * `estimateCalibration` turns these into the board's `CALIBRATED`.
+ */
+export const CALIBRATING_OUTCOMES: OutcomeCalibration = {
+  judged: 6,
+  solved: 3,
+  timed: 5,
+  hoursRatio: 1.6,
+  bySource: {
+    [OpportunitySource.Manual]: { judged: 5, solved: 2 },
+    [OpportunitySource.Theme]: { judged: 0, solved: 0 },
+    [OpportunitySource.Discovery]: { judged: 1, solved: 1 },
+  },
+};
+
 /** A space with nothing judged yet. */
 export const EMPTY_CALIBRATION: OutcomeCalibration = {
   judged: 0,

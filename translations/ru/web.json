@@ -2349,6 +2349,53 @@
         "apply_tightening": "Применять серьёзные, затем спрашивать"
       },
       "hint": "Аудиты выполняются в демоне и никогда не блокируют одобренный запуск. Включите в Feature flags."
+    },
+    "values": {
+      "gate": {
+        "prd": "Требования",
+        "plan": "План",
+        "merge": "Слияние",
+        "all": "Все этапы"
+      },
+      "mechanism": {
+        "guardrail_auto_approve": "Автоодобрение по правилу",
+        "supervisor_autonomous": "Автономный супервизор",
+        "low_risk_batch": "Пакетное одобрение с низким риском",
+        "pre_authorized_gate": "Заранее разрешённый этап"
+      },
+      "status": {
+        "not_sampled": "Не выбрано",
+        "pending": "Ожидает",
+        "running": "Выполняется",
+        "completed": "Завершено",
+        "skipped": "Пропущено"
+      },
+      "verdict": {
+        "agree": "Согласен",
+        "disagree": "Не согласен",
+        "inconclusive": "Без вывода"
+      },
+      "severity": {
+        "low": "Низкая",
+        "medium": "Средняя",
+        "high": "Высокая"
+      },
+      "independence": {
+        "different_agent": "Другой агент",
+        "different_model": "Другая модель",
+        "fresh_context": "Только новый контекст"
+      },
+      "evidence": {
+        "checkpoint": "Контрольная точка при одобрении",
+        "live_worktree": "Текущий worktree"
+      },
+      "resolution": {
+        "open": "Открыто",
+        "acknowledged": "Принято к сведению",
+        "applied": "Применено",
+        "dismissed": "Отклонено",
+        "reverted": "Отменено"
+      }
     }
   },
   "fleetController": {

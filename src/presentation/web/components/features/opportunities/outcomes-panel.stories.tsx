@@ -3,6 +3,7 @@ import { OutcomesPanel } from './outcomes-panel';
 import { runInStory } from './opportunities-fixtures';
 import { CALIBRATED } from './opportunities-fixtures';
 import {
+  CALIBRATING_OUTCOMES,
   CALIBRATION,
   EMPTY_CALIBRATION,
   PENDING_OUTCOME,
@@ -31,7 +32,7 @@ export const NothingShipped: Story = {
 
 /** Spec 153: the board calibrates its estimates from these outcomes. */
 export const Calibrating: Story = {
-  args: { outcomes: [SOLVED_OUTCOME], calibration: CALIBRATION, estimate: CALIBRATED },
+  args: { outcomes: [SOLVED_OUTCOME], calibration: CALIBRATING_OUTCOMES, estimate: CALIBRATED },
 };
 
 /** Spec 153: too few outcomes with review hours to calibrate yet. */
