@@ -3637,3 +3637,18 @@ before it had finished drawing the error, Shep stopped it at once, and the quest
 screen that ended mid-word ("Mock model re"). The PR's runs were slower and passed. When an
 agent reports words of its own (an error, a block), quote them, not only the screen; and a
 real-CLI test that passed once on a runner has not proven its timing.
+
+## Clearing an advisory that only a new major fixes: move the consumer, not just the override
+
+Dependabot's API is closed to the session, so `pnpm audit` stood in for it (54 advisories).
+Four fixes needed a new major, and a blanket override would have broken consumers that tests
+never load: TypeSpec 1.17 imports `tar/extract`, which tar 8 dropped; node-gyp 12 pipes into a
+stream-style `tar.extract()` that tar 8 removed; `@electron/asar` 3 wraps `promisify(glob)`,
+which hangs on glob ≥ 9 instead of failing. Rules: for each consumer a major override reaches,
+grep its call sites against the new API; move it to a release that already depends on the
+fixed major (TypeSpec 1.19, `@electron/rebuild>node-gyp` 13) and `pnpm patch` only when no
+such release exists. Scope overrides to the vulnerable range (`minimatch@>=7.0.0 <11.0.8`); a
+blanket `"minimatch": "^7.x"` dragged every v3/v5 consumer into the vulnerable major. Marking a
+peer optional with `packageExtensions` doesn't drop it from the lockfile: delete its snapshots
+and re-install. `pnpm tsp:compile` writes `output.ts` unformatted, so run `pnpm generate`
+before reading the diff.
