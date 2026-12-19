@@ -4,6 +4,41 @@
   </a>
 </p>
 
+# 🚀 Shep [v1.253.5](/compare/v1.253.4...v1.253.5) · _2026-12-19_
+
+> _No user-facing changes_ — purely internal upkeep to keep the codebase tidy between feature releases.
+
+
+
+### 🐛 Bug Fixes
+
+* **deps:** clear all 54 dependency security advisories ([#966](https://github.com/shep-ai/shep/issues/966)) ([f520a50](https://github.com/shep-ai/shep/commit/f520a50f8d9ddfb05cf6bed8651e2f6d8dc4b308))
+
+
+## 📦 Install or update
+
+```bash
+# upgrade an existing install
+npm i -g @shepai/cli@1.253.5
+
+# or run instantly without installing
+npx @shepai/cli@latest
+```
+
+## 💬 Join the community
+
+[💬 **Discord**](https://discord.gg/ES6tdVFfur) · [📖 **Docs**](https://github.com/shep-ai/shep#readme) · [⭐ **Star on GitHub**](https://github.com/shep-ai/shep) · [🐛 **Report an issue**](https://github.com/shep-ai/shep/issues)
+
+---
+
+<sub>🤖 Released autonomously by Shep — built by parallel AI agents working in isolated git worktrees. Try it: `npx @shepai/cli`</sub>
+
+<p align="center">
+  <a href="https://github.com/shep-ai/shep">
+    <img src="https://raw.githubusercontent.com/shep-ai/shep/main/docs/screenshots/shep-card.jpg" alt="Shep — run multiple AI agents in parallel" width="720" />
+  </a>
+</p>
+
 # 🚀 Shep [v1.253.4](/compare/v1.253.3...v1.253.4) · _2026-12-11_
 
 > _No user-facing changes_ — just the routine version bump and release machinery turning over quietly.
