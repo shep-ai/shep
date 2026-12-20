@@ -9,6 +9,7 @@
 
 import type { Settings } from '@/domain/generated/output.js';
 import { colors } from './colors.js';
+import { resolveCircuitBreakerSettings } from '@/domain/shared/fleet-breaker.js';
 import pc from 'picocolors';
 
 /** Shown when no effort is configured: the agent CLI uses its own default. */
@@ -51,6 +52,15 @@ export class TableFormatter {
       ...TableFormatter.section('Environment', [
         ['Editor', s.environment.defaultEditor],
         ['Shell', s.environment.shellPreference],
+      ])
+    );
+
+    // Fleet (spec 152): the effective breaker auto-pause, default applied
+    const chosen = s.workflow?.circuitBreakerAutoPauseQueue;
+    const autoPause = resolveCircuitBreakerSettings(s).autoPauseQueue ? 'on' : 'off';
+    lines.push(
+      ...TableFormatter.section('Fleet Breaker', [
+        ['Auto-pause', chosen === undefined ? `${autoPause} (default)` : autoPause],
       ])
     );
 

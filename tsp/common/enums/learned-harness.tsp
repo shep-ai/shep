@@ -226,3 +226,30 @@ enum HarnessImproverStage {
   @doc("Record what each edit did and at most one transferable lesson")
   Experience: "experience",
 }
+
+@doc("What the regression check did with a learned-harness version after a run (spec 153)")
+enum HarnessRegressionCheckOutcome {
+  @doc("Self-learning is off")
+  Disabled: "disabled",
+
+  @doc("The version is not the adopted one")
+  NotAdopted: "not-adopted",
+
+  @doc("The version has not regressed against its parent (any pending question is settled)")
+  NotRegressed: "not-regressed",
+
+  @doc("A person already chose to keep the regressed version")
+  Kept: "kept",
+
+  @doc("The policy rolled the version back to its parent")
+  RolledBack: "rolled-back",
+
+  @doc("A person was asked to roll back or keep (no question when collaboration is off)")
+  Asked: "asked",
+
+  @doc("A person was already asked and has not answered")
+  AlreadyAsked: "already-asked",
+
+  @doc("The check could not finish; nothing changed")
+  Failed: "failed",
+}

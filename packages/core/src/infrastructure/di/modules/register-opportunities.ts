@@ -1,6 +1,10 @@
 /**
  * Signals and opportunities (spec 126): repositories and use cases, plus
  * string-token aliases for web server actions.
+ *
+ * The outcome repository (spec 130) is registered here too: the board and an
+ * opportunity's detail calibrate their estimates from outcomes (spec 153), so
+ * every container that resolves an opportunity use case needs it.
  */
 
 import type { DependencyContainer } from 'tsyringe';
@@ -16,6 +20,8 @@ import {
   SQLiteOpportunityWeightsRepository,
   SQLiteSignalRepository,
 } from '../../repositories/sqlite-opportunity.repository.js';
+import type { IOutcomeRepository } from '../../../application/ports/output/repositories/outcome-repository.interface.js';
+import { SQLiteOutcomeRepository } from '../../repositories/sqlite-outcome.repository.js';
 
 import { ManageSignalsUseCase } from '../../../application/use-cases/opportunities/manage-signals.use-case.js';
 import { ManageOpportunitiesUseCase } from '../../../application/use-cases/opportunities/manage-opportunities.use-case.js';
@@ -33,6 +39,9 @@ export function registerOpportunities(container: DependencyContainer): void {
   container.register<IOpportunityWeightsRepository>('IOpportunityWeightsRepository', {
     useFactory: (c) =>
       new SQLiteOpportunityWeightsRepository(c.resolve<Database.Database>('Database')),
+  });
+  container.register<IOutcomeRepository>('IOutcomeRepository', {
+    useFactory: (c) => new SQLiteOutcomeRepository(c.resolve<Database.Database>('Database')),
   });
 
   container.registerSingleton(ManageSignalsUseCase);

@@ -16,6 +16,7 @@ import type { ISettingsRepository } from '@/application/ports/output/repositorie
 import type { Settings } from '@/domain/generated/output.js';
 import { AgentMessageKind } from '@/domain/generated/output.js';
 import { PeerAddressingForbiddenError } from '@/domain/errors/peer-addressing-forbidden.error.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function makeBus(overrides: Partial<IAgentMessageBus> = {}): IAgentMessageBus {
   return {
@@ -28,6 +29,7 @@ function makeBus(overrides: Partial<IAgentMessageBus> = {}): IAgentMessageBus {
 
 function makeSettingsRepo(collaboration: boolean): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue({
       featureFlags: { collaboration },

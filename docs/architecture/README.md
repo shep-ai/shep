@@ -22,6 +22,8 @@ This directory contains documentation about Shep AI CLI's system architecture an
 | [outcomes.md](./outcomes.md)                     | Ship tracking, outcome verdicts, telling customers       |
 | [docs-first.md](./docs-first.md)                 | Docs-first policy, phase instructions and the merge gate |
 | [autopilot.md](./autopilot.md)                   | Autopilot passes and factory status                      |
+| [approval-audit.md](./approval-audit.md)         | Independent audit of approvals made without a person      |
+| [fleet-controller.md](./fleet-controller.md)     | Agent-owned fleet control: admission order, holds, retries |
 | [bug-loop.md](./bug-loop.md)                     | Investigations, ranked hypotheses and test-first fixes    |
 | [pr-comment-loop.md](./pr-comment-loop.md)       | Review comments read, addressed and answered              |
 

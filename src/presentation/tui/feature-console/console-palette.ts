@@ -21,6 +21,8 @@ export interface PaletteContext {
   harnessDecisions?: number;
   /** The console can create features (spec 150). */
   newFeature?: boolean;
+  /** The fleet controller overlay is offered (spec 155). */
+  fleetController?: boolean;
 }
 
 export interface PaletteEntry {
@@ -53,6 +55,7 @@ const COMMANDS: readonly { key: ConsoleKey; chord: string; when: Availability }[
   { key: ConsoleKey.Stop, chord: 's', when: offers(FeatureConsoleAction.Stop) },
   { key: ConsoleKey.Resume, chord: 'R', when: offers(FeatureConsoleAction.Resume) },
   { key: ConsoleKey.HarnessDecisions, chord: 'd', when: (c) => (c.harnessDecisions ?? 0) > 0 },
+  { key: ConsoleKey.FleetController, chord: 'm', when: (c) => c.fleetController === true },
   { key: ConsoleKey.Chat, chord: 'o', when: hasRow },
   { key: ConsoleKey.Shell, chord: 't', when: hasRow },
   { key: ConsoleKey.ShellWindow, chord: 'T', when: hasRow },

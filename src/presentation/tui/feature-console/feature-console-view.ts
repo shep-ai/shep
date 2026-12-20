@@ -145,6 +145,7 @@ export class FeatureConsoleView implements Component {
               filterActive: this.roster.query.trim() !== '',
               harnessDecisions: this.harnessCount,
               newFeature: this.deps.newFeature === true,
+              fleetController: this.deps.fleetController === true,
             },
             this.deps.t
           )
@@ -180,10 +181,10 @@ export class FeatureConsoleView implements Component {
         if (this.offers(FeatureConsoleAction.Stop)) this.mode = ConsoleMode.ConfirmStop;
         return;
       case ConsoleKey.ReleaseQueue:
-        // Offered only while a pause is in force: the console cannot park the
-        // queue, and an unpause with nothing to unpause should not fire on a
-        // stray key press.
-        if (this.queuePaused) this.mode = ConsoleMode.ConfirmReleaseQueue;
+        // Offered only while a pause is in force or a recorded trip is open
+        // (spec 152): the console cannot park the queue, and a release with
+        // nothing to release should not fire on a stray key press.
+        if (this.queuePaused || this.breakerTripOpen) this.mode = ConsoleMode.ConfirmReleaseQueue;
         return;
       default:
         return this.runKey(key);
@@ -197,9 +198,12 @@ export class FeatureConsoleView implements Component {
     if (key === ConsoleKey.CopyId && row) return this.deps.intents.copyId(row);
     if (key === ConsoleKey.ControlCenter) return this.deps.intents.openControlCenter();
     if (key === ConsoleKey.Chat && row) return this.openChat(row);
-    const { harness, create } = this.overlays;
+    const { harness, create, controller } = this.overlays;
     if (key === ConsoleKey.HarnessDecisions && this.deps.harnessDecisions) {
       return this.openOverlay(harness, () => harness.open());
+    }
+    if (key === ConsoleKey.FleetController && this.deps.fleetController) {
+      return this.openOverlay(controller, () => controller.open());
     }
     if (key === ConsoleKey.NewFeature && row && this.deps.newFeature) {
       return this.openOverlay(create, () =>
@@ -251,6 +255,11 @@ export class FeatureConsoleView implements Component {
 
   private get queuePaused(): boolean {
     return this.snapshot?.fleet.queuePause !== undefined;
+  }
+
+  /** The overview reports a trip only while it is open, so presence is enough. */
+  private get breakerTripOpen(): boolean {
+    return this.snapshot?.fleet.breakerTrip !== undefined;
   }
 
   private offers(action: FeatureConsoleAction): boolean {

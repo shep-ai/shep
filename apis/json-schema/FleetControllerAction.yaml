@@ -1,0 +1,10 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetControllerAction.yaml
+type: string
+enum:
+  - switch_to_advisory
+  - switch_to_autonomous
+  - apply_proposal
+  - lift_hold
+  - clear_plan
+description: An action a person can take on the fleet controller, offered alike by the CLI, web and TUI

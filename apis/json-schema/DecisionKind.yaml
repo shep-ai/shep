@@ -8,4 +8,6 @@ enum:
   - agent_ask
   - legacy
   - harness_change
+  - harness_regression
+  - guardrail_tightening
 description: Which producer raised a decision

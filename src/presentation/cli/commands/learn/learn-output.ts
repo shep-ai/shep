@@ -23,6 +23,8 @@ export const FAILED = `${LEARN}.failed`;
 /** Who the CLI acts as when it changes a version. */
 export const CLI_ACTOR = 'user:cli';
 
+export { examples, fail } from '../command-result.js';
+
 const SHORT_ID_LENGTH = 8;
 const ISO_DAY_LENGTH = 10;
 const PERCENT = 100;
@@ -123,9 +125,6 @@ export function printJson(value: unknown): void {
 }
 
 /** An `Examples:` help block (checked by the CLI help-examples test). */
-export function examples(...lines: string[]): string {
-  return `\nExamples:\n${lines.map((line) => `  $ ${line}`).join('\n')}`;
-}
 
 export interface JsonOption {
   json?: boolean;
@@ -144,7 +143,3 @@ export function withRepoOption(cmd: Command): Command {
 export const repositoryPathOf = (options: RepoOption): string => resolveCliPath(options.repo);
 
 /** Print an error and set exit code 1. */
-export function fail(text: string): void {
-  messages.error(text);
-  process.exitCode = 1;
-}

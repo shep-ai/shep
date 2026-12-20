@@ -4,6 +4,7 @@
  * Tests for the clean text-based settings display.
  */
 
+import { stripVTControlCharacters } from 'node:util';
 import { describe, it, expect } from 'vitest';
 
 import { TableFormatter } from '../../../../../src/presentation/cli/ui/tables.js';
@@ -91,6 +92,27 @@ describe('TableFormatter', () => {
 
       expect(result).not.toContain('sk-secret-key');
       expect(result).toContain('••••••••');
+    });
+  });
+
+  describe('fleet section (spec 152)', () => {
+    it('shows the breaker auto-pause as on by default', () => {
+      // CI forces colour, so match the visible text rather than the styled string.
+      const result = stripVTControlCharacters(
+        TableFormatter.createSettingsTable(createDefaultSettings())
+      );
+
+      expect(result).toContain('Fleet Breaker');
+      expect(result).toMatch(/Auto-pause\s+on \(default\)/);
+    });
+
+    it('shows an explicit off', () => {
+      const settings = createDefaultSettings();
+      settings.workflow.circuitBreakerAutoPauseQueue = false;
+
+      expect(stripVTControlCharacters(TableFormatter.createSettingsTable(settings))).toMatch(
+        /Auto-pause\s+off$/m
+      );
     });
   });
 });

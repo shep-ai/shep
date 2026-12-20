@@ -25,6 +25,7 @@ import {
 } from '@/domain/generated/output.js';
 import { DECISION_DEADLINE_ACTOR } from '@/domain/shared/decision-deadline.js';
 import { toDurationBucket } from '@/domain/shared/telemetry/telemetry-delivery.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 const MINUTE = 60_000;
 
@@ -36,6 +37,7 @@ function defaultedEvents(telemetry: { record: ReturnType<typeof vi.fn> }): unkno
 
 function settingsRepo(collaboration: boolean, timeoutMinutes?: number): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn(),
     load: vi.fn().mockResolvedValue({
       featureFlags: { collaboration },

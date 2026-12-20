@@ -32,6 +32,7 @@ import { ConsoleAttention, type ConsoleAttentionDeps } from './console-attention
 import { ConsoleChat, type ConsoleChatDeps } from './console-chat.js';
 import type { ConsoleExplore, CreateConsoleFeature } from './console-create.js';
 import type { HarnessDecisionDeps } from './harness-decisions.js';
+import type { FleetControllerDeps } from './console-fleet-controller.js';
 
 /** How often the console re-reads every feature. */
 export const DEFAULT_REFRESH_INTERVAL_MS = 2000;
@@ -39,7 +40,10 @@ export const DEFAULT_REFRESH_INTERVAL_MS = 2000;
 const LOG_TAIL_LINES = 200;
 const TERMINATION_SIGNALS = ['SIGTERM', 'SIGHUP'] as const;
 
-export interface FeatureConsoleAppDeps extends ConsoleChatDeps, Partial<HarnessDecisionDeps> {
+export interface FeatureConsoleAppDeps
+  extends ConsoleChatDeps,
+    Partial<HarnessDecisionDeps>,
+    Partial<FleetControllerDeps> {
   t: TFunction;
   terminal: Terminal;
   loadSnapshot: () => Promise<FeatureConsoleSnapshot>;
@@ -92,7 +96,11 @@ export function runFeatureConsole(deps: FeatureConsoleAppDeps): Promise<void> {
     let latest: FeatureConsoleSnapshot | undefined;
     const controlCenter = new ControlCenter(deps);
     // The view offers neither without its dependency; the fallbacks only satisfy the types.
-    const { answerHarnessDecision: answerHarness = notOffered, createFeature = notOffered } = deps;
+    const {
+      answerHarnessDecision: answerHarness = notOffered,
+      createFeature = notOffered,
+      performFleetController = notOffered,
+    } = deps;
     const attention = new ConsoleAttention({
       ...deps,
       setTitle: (title) => deps.terminal.setTitle(title),
@@ -121,6 +129,10 @@ export function runFeatureConsole(deps: FeatureConsoleAppDeps): Promise<void> {
       answerChat: (row, answers) => void chat.answer(row.featureId, answers),
       answerHarnessDecision: (item, answer) =>
         void settle(deps.t('tui:console.harness.progress'), () => answerHarness(item, answer)),
+      performFleetController: (item) =>
+        void settle(deps.t('tui:console.fleetController.progress'), () =>
+          performFleetController(item)
+        ),
       createFeature: (input) =>
         void settle(
           deps.t('tui:console.create.progress', { repository: input.repositoryPath }),
@@ -135,6 +147,7 @@ export function runFeatureConsole(deps: FeatureConsoleAppDeps): Promise<void> {
       rows: () => deps.terminal.rows,
       intents,
       harnessDecisions: Boolean(deps.loadHarnessDecisions && deps.answerHarnessDecision),
+      fleetController: Boolean(deps.loadFleetController && deps.performFleetController),
       newFeature: deps.createFeature !== undefined,
       ...(deps.explore && { explore: deps.explore }),
     });
@@ -155,6 +168,9 @@ export function runFeatureConsole(deps: FeatureConsoleAppDeps): Promise<void> {
         await controlCenter.sync(snapshot).catch(() => undefined);
         if (deps.loadHarnessDecisions) {
           view.overlays.harness.setItems(await deps.loadHarnessDecisions());
+        }
+        if (deps.loadFleetController) {
+          view.overlays.controller.setView(await deps.loadFleetController());
         }
       } catch (error) {
         view.setRefreshError(messageOf(error));

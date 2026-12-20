@@ -21,6 +21,7 @@ import type {
   Settings,
 } from '../../../../../packages/core/src/domain/generated/output.js';
 import type { ISettingsRepository } from '../../../../../packages/core/src/application/ports/output/repositories/settings.repository.interface.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function createMockSettingsRepo(securityConfig?: Partial<SecurityConfig>): ISettingsRepository {
   const settings = {
@@ -34,6 +35,7 @@ function createMockSettingsRepo(securityConfig?: Partial<SecurityConfig>): ISett
   } as Settings;
 
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn(),
     load: vi.fn().mockResolvedValue(settings),
     update: vi.fn(),

@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "תור ההמתנה מושהה {{duration}}",
-      "breakerTripped": "מפסק ההגנה הופעל"
+      "breakerTripped": "מפסק ההגנה הופעל",
+      "breakerTrippedAgo": "מפסק הזרם הופעל לפני {{duration}}"
     },
     "strip": {
       "label": "ממתין לך",
@@ -234,6 +235,7 @@
       "stop": "עצירה",
       "resume": "המשך",
       "releaseQueue": "שחרור התור",
+      "acknowledgeTrip": "אשר הפעלה",
       "help": "עזרה",
       "quit": "יציאה",
       "shell": "מעטפת",
@@ -328,7 +330,8 @@
         "control-center": "פתיחת חלון לכל פיצ'ר פעיל",
         "chat": "צ'אט עם הסוכן של הפיצ'ר",
         "harness-decisions": "סקירת שינויי harness שנלמדו",
-        "new-feature": "יצירת פיצ'ר חדש"
+        "new-feature": "יצירת פיצ'ר חדש",
+        "fleet-controller": "ניהול בקר הצי"
       }
     },
     "copied": "המזהה של {{name}} הועתק: {{id}}",
@@ -347,6 +350,7 @@
     },
     "release": {
       "confirm": "לשחרר את התור המושהה? פיצ'רים חדשים יוכלו להתחיל. (y/n)",
+      "confirmAcknowledge": "לאשר את הפעלת מפסק הזרם? היא נסגרת עד לכשלים הבאים. (y/n)",
       "done": "התור שוחרר — פיצ'רים ממתינים יוכלו להתחיל"
     },
     "hostStatus": {
@@ -363,7 +367,10 @@
       "adopted": "שינוי ה-harness אומץ",
       "rejected": "שינוי ה-harness נדחה",
       "alreadySettled": "כבר ענו על שינוי ה-harness הזה במקום אחר",
-      "collaborationOff": "עונים על שינויי harness דרך תיבת הדואר הנכנס; הפעילו אותה עם: shep settings flags enable collaboration"
+      "collaborationOff": "עונים על שינויי harness דרך תיבת הדואר הנכנס; הפעילו אותה עם: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ בחירה · a החזרה אחורה · r השארה · esc חזרה לפיצ׳רים",
+      "rolledBack": "הרתמה הנלמדת הוחזרה אחורה",
+      "kept": "הרתמה הנלמדת נשארה"
     },
     "create": {
       "title": "פיצ'ר חדש ב-{{repository}}",
@@ -380,6 +387,34 @@
       "progress": "יוצר פיצ'ר ב-{{repository}}…",
       "created": "{{name}} נוצר",
       "queued": "{{name}} נוצר — בתור במקום {{position}}"
+    },
+    "fleetController": {
+      "title": "בקר הצי",
+      "off": "בקר הצי כבוי",
+      "mode": "מצב {{mode}}",
+      "nextUp": "הבאים בתור",
+      "emptyQueue": "אין דבר בתור",
+      "held": "עצור",
+      "holds": "עצירות",
+      "noHolds": "אין עצירות",
+      "proposals": "הצעות ממתינות: {{count}}",
+      "actions": "פעולות",
+      "action": {
+        "switch_to_advisory": "מעבר למצב מייעץ",
+        "switch_to_autonomous": "מעבר למצב אוטונומי",
+        "apply_proposal": "החלת ההצעה",
+        "lift_hold": "הסרת העצירה",
+        "clear_plan": "ניקוי התוכנית"
+      },
+      "done": {
+        "switch_to_advisory": "עבר למצב מייעץ",
+        "switch_to_autonomous": "עבר למצב אוטונומי",
+        "apply_proposal": "ההצעה הוחלה",
+        "lift_hold": "העצירה הוסרה",
+        "clear_plan": "תוכנית הקבלה נוקתה"
+      },
+      "hint": "↑↓ בחירה · enter ביצוע · esc חזרה לפיצ'רים",
+      "progress": "מעדכן את בקר הצי…"
     }
   }
 }

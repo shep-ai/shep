@@ -18,9 +18,11 @@ import {
 import type { Settings } from '@/domain/generated/output.js';
 import {
   AgentEffort,
+  FleetBreakerTrigger,
   HarnessAdoptionPolicy,
   HarnessRecursion,
   LearningMode,
+  GuardrailTighteningPolicy,
 } from '@/domain/generated/output.js';
 import { createDefaultSettings } from '@/domain/factories/settings-defaults.factory.js';
 import {
@@ -81,6 +83,7 @@ function createTestSettings(overrides: Partial<Settings> = {}): Settings {
         workflowStarted: true,
         workflowCompleted: true,
         workflowFailed: true,
+        fleetBreakerTripped: true,
       },
     },
     workflow: {
@@ -162,6 +165,8 @@ function createTestRow(overrides: Partial<SettingsRow> = {}): SettingsRow {
     workflow_queue_pause: null,
     workflow_breaker_acknowledged_at: null,
     workflow_circuit_breaker_auto_pause_queue: null,
+    workflow_breaker_trip: null,
+    notif_evt_fleet_breaker_tripped: 1,
     ci_max_fix_attempts: null,
     workflow_decision_default_timeout_minutes: null,
     ci_watch_timeout_ms: null,
@@ -465,6 +470,7 @@ describe('Settings Mapper', () => {
             workflowStarted: false,
             workflowCompleted: false,
             workflowFailed: false,
+            fleetBreakerTripped: false,
           },
         },
       });
@@ -500,6 +506,7 @@ describe('Settings Mapper', () => {
           workflowStarted: true,
           workflowCompleted: true,
           workflowFailed: true,
+          fleetBreakerTripped: true,
         },
       });
     });
@@ -1621,6 +1628,58 @@ describe('Settings Mapper', () => {
     });
   });
 
+  describe('autonomous fleet controller (spec 155)', () => {
+    it('maps fleetController to feature_flag_fleet_controller both ways', () => {
+      const base = createDefaultSettings().featureFlags!;
+      for (const value of [true, false]) {
+        const row = toDatabase(
+          createTestSettings({ featureFlags: { ...base, fleetController: value } })
+        );
+        expect(row.feature_flag_fleet_controller).toBe(value ? 1 : 0);
+        expect(fromDatabase(row).featureFlags?.fleetController).toBe(value);
+      }
+    });
+
+    it('reads a database row from before migration 181 as off', () => {
+      const row = toDatabase(createTestSettings());
+      delete row.feature_flag_fleet_controller;
+      expect(fromDatabase(row).featureFlags?.fleetController).toBe(false);
+    });
+  });
+
+  describe('independent approval audit (spec 154)', () => {
+    it('maps approvalAudit to feature_flag_approval_audit both ways', () => {
+      const base = createDefaultSettings().featureFlags!;
+      for (const value of [true, false]) {
+        const row = toDatabase(
+          createTestSettings({ featureFlags: { ...base, approvalAudit: value } })
+        );
+        expect(row.feature_flag_approval_audit).toBe(value ? 1 : 0);
+        expect(fromDatabase(row).featureFlags?.approvalAudit).toBe(value);
+      }
+    });
+
+    it('stores the audit settings as JSON and reads them back resolved', () => {
+      const approvalAudit = {
+        sampleRate: 0.5,
+        maxAuditsPerDay: 7,
+        auditorAgentType: AgentType.Cursor,
+        auditorModel: 'model-x',
+        holdMergeOnDisagreement: false,
+        tighteningPolicy: GuardrailTighteningPolicy.ApplyTightening,
+      };
+      const row = toDatabase(createTestSettings({ approvalAudit }));
+      expect(JSON.parse(row.approval_audit_config!)).toEqual(approvalAudit);
+      expect(fromDatabase(row).approvalAudit).toEqual(approvalAudit);
+    });
+
+    it('leaves the audit settings undefined when never configured', () => {
+      const row = toDatabase(createTestSettings({ approvalAudit: undefined }));
+      expect(row.approval_audit_config).toBeNull();
+      expect(fromDatabase(row).approvalAudit).toBeUndefined();
+    });
+  });
+
   describe('legacy supply-chain flag column (folded into ASPM, spec 135)', () => {
     it('no longer writes feature_flag_supply_chain_security', () => {
       const row = toDatabase(createTestSettings()) as unknown as Record<string, unknown>;
@@ -1873,6 +1932,65 @@ describe('Settings Mapper', () => {
       const stored = fromDatabase(toDatabase(withChoice(true)));
 
       expect(stored.workflow.circuitBreakerAutoPauseQueue).toBe(true);
+    });
+  });
+
+  describe('fleet breaker trip (spec 152)', () => {
+    const trip = {
+      trippedAt: '2026-12-15T10:00:00.000Z',
+      reason: 'Consecutive failure threshold reached (4/4 runs failed in the last 15m)',
+      trigger: FleetBreakerTrigger.ConsecutiveFailures,
+    };
+
+    it('writes the trip as JSON with an ISO timestamp', () => {
+      const settings = createTestSettings({
+        workflow: {
+          ...createTestSettings().workflow,
+          breakerTrip: { ...trip, trippedAt: new Date(trip.trippedAt) },
+        },
+      });
+
+      expect(JSON.parse(toDatabase(settings).workflow_breaker_trip as string)).toEqual(trip);
+    });
+
+    it('writes NULL when no trip was recorded', () => {
+      expect(toDatabase(createTestSettings()).workflow_breaker_trip).toBeNull();
+    });
+
+    it('reads the trip back from the column', () => {
+      const row = createTestRow({ workflow_breaker_trip: JSON.stringify(trip) });
+
+      expect(fromDatabase(row).workflow.breakerTrip).toEqual(trip);
+    });
+
+    it('leaves the trip absent for NULL or unreadable JSON', () => {
+      expect(fromDatabase(createTestRow()).workflow.breakerTrip).toBeUndefined();
+      expect(
+        fromDatabase(createTestRow({ workflow_breaker_trip: '{not json' })).workflow.breakerTrip
+      ).toBeUndefined();
+      expect(
+        fromDatabase(createTestRow({ workflow_breaker_trip: JSON.stringify({ reason: 'x' }) }))
+          .workflow.breakerTrip
+      ).toBeUndefined();
+    });
+
+    it('round-trips the fleetBreakerTripped notification toggle', () => {
+      const off = createTestSettings();
+      off.notifications.events.fleetBreakerTripped = false;
+
+      expect(toDatabase(off).notif_evt_fleet_breaker_tripped).toBe(0);
+      expect(fromDatabase(toDatabase(off)).notifications.events.fleetBreakerTripped).toBe(false);
+      expect(
+        fromDatabase(createTestRow({ notif_evt_fleet_breaker_tripped: 1 })).notifications.events
+          .fleetBreakerTripped
+      ).toBe(true);
+    });
+
+    it('treats a missing toggle as on (default on)', () => {
+      const settings = createTestSettings();
+      delete settings.notifications.events.fleetBreakerTripped;
+
+      expect(toDatabase(settings).notif_evt_fleet_breaker_tripped).toBe(1);
     });
   });
 });

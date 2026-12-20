@@ -112,3 +112,6 @@ import "./contributor-onboarding-output.tsp";
 
 // Fleet control plane guardrails (spec 111)
 import "./fleet-guardrails.tsp";
+
+// Independent audit of approvals made without a person (spec 154)
+import "./approval-audit.tsp";

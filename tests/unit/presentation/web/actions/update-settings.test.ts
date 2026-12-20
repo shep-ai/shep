@@ -67,6 +67,28 @@ describe('updateSettingsAction server action', () => {
     expect(persistedSettings.agent.authMethod).toBe(defaults.agent.authMethod);
   });
 
+  it('clears an optional approval-audit field sent as null (spec 154)', async () => {
+    mockLoadExecute.mockResolvedValue({
+      ...defaults,
+      approvalAudit: {
+        sampleRate: 0.2,
+        maxAuditsPerDay: 20,
+        auditorAgentType: 'codex-cli',
+        auditorModel: 'model-x',
+        holdMergeOnDisagreement: true,
+        tighteningPolicy: 'propose',
+      },
+    });
+    const result = await updateSettingsAction({
+      approvalAudit: { auditorAgentType: null, auditorModel: null },
+    } as any);
+    expect(result.success).toBe(true);
+    const persisted = mockUpdateExecute.mock.calls[0][0];
+    expect(persisted.approvalAudit.auditorAgentType).toBeNull();
+    expect(persisted.approvalAudit.auditorModel).toBeNull();
+    expect(persisted.approvalAudit.sampleRate).toBe(0.2);
+  });
+
   it('updates the in-memory singleton after persistence', async () => {
     await updateSettingsAction({ system: { logLevel: 'debug' } });
 

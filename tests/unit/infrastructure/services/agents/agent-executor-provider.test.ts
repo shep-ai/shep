@@ -4,6 +4,7 @@ import { AgentExecutorProvider } from '@/infrastructure/services/agents/common/a
 import type { IAgentExecutorFactory } from '@/application/ports/output/agents/agent-executor-factory.interface.js';
 import type { IAgentExecutor } from '@/application/ports/output/agents/agent-executor.interface.js';
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 describe('AgentExecutorProvider', () => {
   let provider: AgentExecutorProvider;
@@ -35,6 +36,7 @@ describe('AgentExecutorProvider', () => {
       resolveAdaptiveModelPlan: vi.fn((_a: unknown, m: string) => ({ high: m, medium: m, low: m })),
     };
     mockSettingsRepo = {
+      ...createMockSettingsRepository(),
       load: vi.fn().mockResolvedValue(defaultSettings),
       initialize: vi.fn(),
       update: vi.fn(),

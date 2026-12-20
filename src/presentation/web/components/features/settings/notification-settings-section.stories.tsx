@@ -28,6 +28,7 @@ const allEvents = {
   workflowStarted: true,
   workflowCompleted: true,
   workflowFailed: true,
+  fleetBreakerTripped: true,
 };
 
 const noEvents = {
@@ -45,6 +46,7 @@ const noEvents = {
   workflowStarted: false,
   workflowCompleted: false,
   workflowFailed: false,
+  fleetBreakerTripped: false,
 };
 
 export const Default: Story = {
@@ -76,6 +78,18 @@ export const AllDisabled: Story = {
       browser: { enabled: false },
       desktop: { enabled: false },
       events: noEvents,
+    },
+  },
+};
+
+/** Every event on except the fleet circuit breaker trip (spec 152). */
+export const FleetBreakerMuted: Story = {
+  args: {
+    notifications: {
+      inApp: { enabled: true },
+      browser: { enabled: false },
+      desktop: { enabled: false },
+      events: { ...allEvents, fleetBreakerTripped: false },
     },
   },
 };

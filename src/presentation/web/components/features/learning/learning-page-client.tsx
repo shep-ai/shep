@@ -13,7 +13,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { adoptHarnessVersion, rejectHarnessVersion, rollbackHarness } from '@/app/actions/learning';
+import {
+  adoptHarnessVersion,
+  keepHarnessVersion,
+  rejectHarnessVersion,
+  rollbackHarness,
+} from '@/app/actions/learning';
+import { awaitsRegressionDecision } from '@shepai/core/domain/harness-learning/regression-policy';
 import type { ActionOutcome } from '@/lib/action-outcome';
 import { HarnessVersionList } from './harness-version-list';
 import { HarnessVersionDetailView } from './harness-version-detail';
@@ -36,7 +42,8 @@ export interface LearningPageClientProps {
 /**
  * The Learning page (spec 150): a repository's learned-harness versions with
  * their outcome metrics and regression flags, one version's diff and edit
- * verdicts, the lessons learned, and adopt / reject / rollback.
+ * verdicts, the lessons learned, and adopt / reject / rollback. A regressed
+ * current version can also be kept (spec 153).
  */
 export function LearningPageClient({
   repositories,
@@ -49,6 +56,8 @@ export function LearningPageClient({
   const [isPending, startTransition] = useTransition();
   const [confirmRollback, setConfirmRollback] = useState(false);
   const repo = history?.repositoryPath;
+  const current = history?.versions.find((e) => e.version.id === history.currentVersionId);
+  const canKeep = current ? awaitsRegressionDecision(current.trend, current.version) : false;
 
   function run(action: () => Promise<ActionOutcome>, done: string) {
     startTransition(async () => {
@@ -128,17 +137,29 @@ export function LearningPageClient({
                   </Button>
                 </span>
               ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="ml-auto"
-                  disabled={isPending}
-                  data-testid="learning-rollback"
-                  onClick={() => setConfirmRollback(true)}
-                >
-                  <Undo2 className="mr-1 h-3.5 w-3.5" />
-                  {t('learning.rollback')}
-                </Button>
+                <span className="ml-auto flex items-center gap-2">
+                  {canKeep ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={isPending}
+                      data-testid="learning-keep"
+                      onClick={() => run(() => keepHarnessVersion(repo), t('learning.kept'))}
+                    >
+                      {t('learning.keep')}
+                    </Button>
+                  ) : null}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={isPending}
+                    data-testid="learning-rollback"
+                    onClick={() => setConfirmRollback(true)}
+                  >
+                    <Undo2 className="mr-1 h-3.5 w-3.5" />
+                    {t('learning.rollback')}
+                  </Button>
+                </span>
               )
             ) : null}
           </div>

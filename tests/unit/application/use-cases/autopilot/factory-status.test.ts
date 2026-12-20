@@ -11,7 +11,7 @@ import { GetFactoryStatusUseCase } from '@/application/use-cases/autopilot/get-f
 
 const SPACE = { id: 'space-acme', name: 'Acme', slug: 'acme' };
 
-function useCase(boardOk = true) {
+function useCase(boardOk = true, auditSummary?: unknown) {
   const board = {
     execute: vi.fn(async () =>
       boardOk
@@ -111,7 +111,8 @@ function useCase(boardOk = true) {
       autopilot as never,
       features as never,
       agentRuns as never,
-      spaceContext as never
+      spaceContext as never,
+      { execute: vi.fn(async () => auditSummary) } as never
     ),
   };
 }
@@ -133,6 +134,16 @@ describe('GetFactoryStatusUseCase (spec 132)', () => {
       customersToTell: 2,
       autopilot: { policy: { fillLine: true }, isDefault: false, lastRun: { id: 'run-2' } },
     });
+  });
+
+  it('adds the approval-audit summary of the space when the flag is on (spec 154)', async () => {
+    const summary = { audited: 4, disagreed: 1, disagreementRate: 0.25 };
+    const result = await useCase(true, summary).status.execute('acme');
+    if (!result.ok) throw new Error(result.error);
+    expect(result.status.approvalAudit).toEqual(summary);
+    const off = await useCase(true, undefined).status.execute('acme');
+    if (!off.ok) throw new Error(off.error);
+    expect(off.status).not.toHaveProperty('approvalAudit');
   });
 
   it('passes on an unknown space', async () => {

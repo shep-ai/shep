@@ -70,6 +70,14 @@ export function HarnessVersionDetailView({
             {t('learning.detail.reason', { reason: version.statusReason })}
           </p>
         ) : null}
+        {version.regressionKeptAt ? (
+          <p className="text-muted-foreground text-xs" data-testid="harness-kept">
+            {t('learning.detail.kept', {
+              by: version.regressionKeptBy ?? '',
+              date: new Date(version.regressionKeptAt).toLocaleDateString(),
+            })}
+          </p>
+        ) : null}
       </header>
 
       {runsCode ? (

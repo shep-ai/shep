@@ -43,6 +43,7 @@ import {
   GovernanceFindingCategory,
   type IGitHubRepositoryService,
 } from '@/application/ports/output/services/github-repository-service.interface.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function createMockPolicy(mode: SecurityMode): EffectivePolicySnapshot {
   return {
@@ -77,6 +78,7 @@ function createMockEventRepo(): ISecurityEventRepository {
 
 function createMockSettingsRepo(): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue({
       id: 'test',

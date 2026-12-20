@@ -54,6 +54,8 @@ import { parseCommitHash, parsePrUrl } from './merge-output-parser.js';
 import { runCiWatchFixLoop } from './ci-watch-fix-loop.js';
 import { ciStatusBlocksAutoMerge } from './ci-helpers.js';
 import { docsBlockAutoMerge, type CheckDocsGate } from './docs-gate.js';
+import { recordPreAuthorizedGate } from '../../approval-audit-context.js';
+import { auditBlocksAutoMerge, type CheckAuditHold } from './audit-gate.js';
 import { getSettings } from '@/infrastructure/services/settings.service.js';
 import type { CleanupFeatureWorktreeUseCase } from '@/application/use-cases/features/cleanup-feature-worktree.use-case.js';
 import type { IGitForkService } from '@/application/ports/output/services/git-fork-service.interface.js';
@@ -115,6 +117,11 @@ export interface MergeNodeDeps {
    * auto-merge as far as documentation goes. Optional — absent, no gate.
    */
   checkDocsGate?: CheckDocsGate;
+  /**
+   * The approval-audit hold (spec 154): whether an audit disagreement holds
+   * this feature's automatic merge. Optional — absent, no hold.
+   */
+  checkAuditHold?: CheckAuditHold;
   /** Records pr.opened / pr.merged (spec 133). */
   telemetry: ITelemetry;
 }
@@ -200,6 +207,8 @@ export function createMergeNode(deps: MergeNodeDeps) {
       let ciBlocksAutoMerge = false;
       // Set when a docs-first space's change touched no documentation (spec 131).
       let docsBlocksAutoMerge = false;
+      // Set while an approval-audit disagreement holds the feature (spec 154).
+      let auditHoldsAutoMerge = false;
 
       let ciFixAttempts = state.ciFixAttempts ?? 0;
       let ciFixHistory = state.ciFixHistory ?? [];
@@ -338,6 +347,13 @@ export function createMergeNode(deps: MergeNodeDeps) {
           log,
         });
 
+        auditHoldsAutoMerge = await auditBlocksAutoMerge({
+          ...(deps.checkAuditHold ? { checkAuditHold: deps.checkAuditHold } : {}),
+          featureId: state.featureId,
+          messages,
+          log,
+        });
+
         // --- Persist lifecycle + PR data before approval gate ---
         // Setting lifecycle to Review serves as the resume detection marker
         // (replaces feature.yaml completedPhases which dirtied the worktree).
@@ -371,7 +387,8 @@ export function createMergeNode(deps: MergeNodeDeps) {
         if (
           shouldInterrupt('merge', state.approvalGates) ||
           ciBlocksAutoMerge ||
-          docsBlocksAutoMerge
+          docsBlocksAutoMerge ||
+          auditHoldsAutoMerge
         ) {
           if (ciBlocksAutoMerge) {
             log.info(`CI status is ${ciStatus} — escalating to the human merge gate`);
@@ -547,10 +564,17 @@ export function createMergeNode(deps: MergeNodeDeps) {
       };
 
       const userApprovedMerge = isResumeAfterInterrupt && state._approvalAction !== 'rejected';
-      if (
-        (state.approvalGates?.allowMerge && !ciBlocksAutoMerge && !docsBlocksAutoMerge) ||
-        userApprovedMerge
-      ) {
+      const autoMerge =
+        state.approvalGates?.allowMerge === true &&
+        !ciBlocksAutoMerge &&
+        !docsBlocksAutoMerge &&
+        !auditHoldsAutoMerge;
+      if (autoMerge && !userApprovedMerge) {
+        // The user's gates merge without a person: recorded for independent
+        // audit (spec 154). A no-op unless the worker registered a recorder.
+        await recordPreAuthorizedGate('merge', state.approvalGates);
+      }
+      if (autoMerge || userApprovedMerge) {
         if (prUrl && prNumber) {
           // PR exists: merge via GitHub API directly — no agent or local merge needed.
           // This will fail if the PR is not in a mergeable state (checks pending, reviews needed).

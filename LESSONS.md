@@ -1,5 +1,66 @@
 # Lessons Learned
 
+## A retry loop around an exclusive resource is not a queue
+
+Two e2e files start `shep ui` from source, and Next.js allows one `next dev` per directory. A
+2-second busy-retry (spec 152) let `ui.test.ts`, which restarts its server back to back, win
+every gap; `feat-activity.test.ts` spent its whole 240 s budget losing and failed with "Server
+failed to start within 3170ms". Waiters for a shared exclusive resource need a fair queue
+(`tests/helpers/cli/dev-server-queue.ts`: oldest ticket runs, dead owners are dropped), not
+polling. The other holder was worse: `daemon-lifecycle.test.ts`'s "daemon was NOT running"
+upgrade suite let `shep upgrade` start a daemon on port 4050 and only deleted its SHEP_HOME, so
+every e2e run leaked a `next dev` that outlived the run. After any e2e run, `ps` for `_serve`;
+a test that makes the CLI start a daemon must kill it in its cleanup.
+
+## A TypeSpec change can leave new `apis/json-schema/` files out of the commit
+
+The pre-commit hook runs `pnpm generate` and `git add apis/json-schema/`, but files it creates
+for a NEW model or enum stayed untracked after the commit (spec 155, three times). After any
+`.tsp` change, run `git status` once the commit lands and fold untracked
+`apis/json-schema/*.yaml` into it.
+
+## A deep-merged settings patch cannot clear an optional field by leaving it out
+
+`updateSettingsAction` deep-merges the patch into the stored settings and skips `undefined`, so
+a settings section that "unsets" an optional field (the approval auditor agent, spec 154) by
+omitting it silently keeps the old value. Send the cleared key as `null` and make the config
+resolver read `null` as "not set" (`resolveApprovalAuditConfig` drops it); test the clear path,
+not only the set path.
+
+## A new port on a use case must be registered by the module that registers the use case
+
+Spec 153 gave `GetOpportunityBoardUseCase` and `ManageOpportunitiesUseCase` the
+`IOutcomeRepository` port. Unit tests and the full container were green, but four integration
+tests that build a container from `registerOpportunities` alone (discovery, feedback, incidents,
+opportunity loop) failed: the token was registered only by `registerOutcomes`. When a use case
+gains a port owned by another module, register the port in the module that registers the use case
+(once — move it, don't copy it), then run `pnpm test:int`, not only the unit tests.
+
+## A safety check that runs inside a read only runs when someone reads
+
+The fleet circuit breaker was judged — and the queue parked — inside `GetFleetOverviewUseCase`,
+so it ran only when the web fleet bar, `shep fleet status` or the console read it. With nobody
+looking, a fleet kept admitting work into failing conditions (spec 152). A safety mechanism needs
+its own trigger at the moment the condition is created (the failing worker, before it frees its
+slot) plus a periodic safety net, and the read must stay pure. Grep a use case named `Get*` for
+`update`/`execute` calls on writers before trusting it to be side-effect free.
+
+## A notification sent from a detached worker reaches nobody
+
+`INotificationService.notify` emits on the process's in-memory bus; the in-app and browser
+channels listen only in the daemon / `shep ui` process, and desktop notifications are gone. A
+detached feature-agent worker that notifies is talking to an empty room. For an event a worker
+usually detects first, record it durably and let the long-lived process announce what it did
+not record itself (`announceTripsRecordedElsewhere`), once per event.
+
+## The settings column lists drifted again — so a test now pins them
+
+Despite the lesson below, `notif_evt_workflow_*`, `exploration_max_iterations` and
+`feature_flag_scheduled_workflows` were mapped but missing from the settings INSERT/UPDATE, so
+those settings never saved. A rule that relies on remembering fails; a test does not:
+`tests/unit/infrastructure/repositories/sqlite-settings.repository.columns.test.ts` fails when
+the mapper writes a column the repository SQL does not.
+
 ## One wall-clock sample measures the machine, not the code
 
 `detectRunPlan`'s "under 200 ms" test took ~5 ms alone and 309 ms inside the full unit suite,

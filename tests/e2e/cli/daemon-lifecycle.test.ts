@@ -628,7 +628,13 @@ describe('CLI: daemon lifecycle', { timeout: TEST_TIMEOUT }, () => {
         // No daemon.json written — daemon is not running
       });
 
-      afterAll(() => cleanup());
+      // The upgrade starts a daemon (on the default port) when none was running;
+      // leaving it alive leaks a `next dev` that holds the web directory and
+      // blocks every later `shep ui` start in the e2e run (spec 155 found it).
+      afterAll(async () => {
+        await killDaemonFromJson(shepHome);
+        cleanup();
+      });
 
       it('completes upgrade without stopping or restarting the daemon', () => {
         const result = runCli('upgrade');

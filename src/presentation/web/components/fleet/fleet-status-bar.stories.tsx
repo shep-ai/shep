@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react';
+import { FleetBreakerTrigger } from '@shepai/core/domain/generated/output';
 import { FleetStatusBar } from './fleet-status-bar';
 
 /** Stories are inert: a no-op handler keeps the controls clickable without a body. */
@@ -111,6 +112,43 @@ export const QueuePausedEmpty: Story = {
 export const QueueResuming: Story = {
   args: {
     ...QueuePaused.args,
+    resumingQueue: true,
+  },
+};
+
+/** Spec 152: a recorded trip that parked the queue — Resume releases both. */
+const STORY_NOW = new Date('2026-12-15T12:00:00.000Z');
+const RECORDED_TRIP = {
+  trippedAt: '2026-12-15T11:48:00.000Z',
+  reason: 'Consecutive failure threshold reached (4/4 runs failed in the last 15m)',
+  trigger: FleetBreakerTrigger.ConsecutiveFailures,
+};
+
+export const TrippedAndPaused: Story = {
+  args: {
+    ...QueuePaused.args,
+    breakerTrip: RECORDED_TRIP,
+    now: STORY_NOW,
+  },
+};
+
+/** Spec 152: a trip recorded with auto-pause off — nothing parked, Acknowledge closes it. */
+export const TrippedNotPaused: Story = {
+  args: {
+    counts: { ...HEALTHY, attentionNeeded: 7, failed: 6 },
+    circuitBreakerTripped: true,
+    circuitBreakerReason: RECORDED_TRIP.reason,
+    breakerTrip: RECORDED_TRIP,
+    now: STORY_NOW,
+    onResumeQueue: noop,
+    onOpenTriage: noop,
+  },
+};
+
+/** The acknowledgement is in flight. */
+export const TripAcknowledging: Story = {
+  args: {
+    ...TrippedNotPaused.args,
     resumingQueue: true,
   },
 };

@@ -40,6 +40,16 @@ properties:
   statusReason:
     type: string
     description: Feedback given when the candidate was rejected, or why it was rolled back
+  adoptedBy:
+    type: string
+    description: "Who adopted it: policy, or the person's actor id; unset on versions adopted before spec 153, which count as a person's"
+  regressionKeptAt:
+    type: string
+    format: date-time
+    description: When a person chose to keep it despite a regression against its parent
+  regressionKeptBy:
+    type: string
+    description: Who kept it despite the regression
 required:
   - scope
   - repositoryPath

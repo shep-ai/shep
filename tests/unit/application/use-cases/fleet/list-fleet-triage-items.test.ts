@@ -14,6 +14,7 @@ import {
   FleetTriageCategory,
   type FleetTriageItem,
 } from '@/domain/generated/output.js';
+import { createMockFleetRepository } from '../../../../helpers/fleet-repository.mock.js';
 
 describe('ListFleetTriageItemsUseCase', () => {
   let useCase: ListFleetTriageItemsUseCase;
@@ -21,6 +22,7 @@ describe('ListFleetTriageItemsUseCase', () => {
 
   beforeEach(() => {
     mockFleetRepo = {
+      ...createMockFleetRepository(),
       getOverview: vi.fn(),
       listTriageItems: vi.fn(),
       getConsecutiveFailures: vi.fn(),

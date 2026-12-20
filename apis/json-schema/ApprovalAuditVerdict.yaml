@@ -1,0 +1,8 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: ApprovalAuditVerdict.yaml
+type: string
+enum:
+  - agree
+  - disagree
+  - inconclusive
+description: The auditor's judgement of an automatic approval

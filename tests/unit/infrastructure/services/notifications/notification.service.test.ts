@@ -187,6 +187,35 @@ describe('NotificationService', () => {
     });
   });
 
+  describe('fleet breaker trips (spec 152)', () => {
+    const trip = () =>
+      createTestEvent({
+        eventType: NotificationEventType.FleetBreakerTripped,
+        severity: NotificationSeverity.Error,
+        message: 'Consecutive failure threshold reached',
+      });
+
+    it('emits a trip while the fleetBreakerTripped toggle is on', () => {
+      initSettingsWithNotifications({ inApp: { enabled: true } });
+      service = new NotificationService(getNotificationBus(), desktopNotifier);
+
+      service.notify(trip());
+
+      expect(busEvents).toHaveLength(1);
+    });
+
+    it('drops a trip once the user turned the toggle off', () => {
+      const settings = createDefaultSettings();
+      settings.notifications.events.fleetBreakerTripped = false;
+      initializeSettings(settings);
+      service = new NotificationService(getNotificationBus(), desktopNotifier);
+
+      service.notify(trip());
+
+      expect(busEvents).toHaveLength(0);
+    });
+  });
+
   describe('whatsapp channel (spec 101)', () => {
     it('forwards the event to the optional WhatsApp notifier', () => {
       initSettingsWithNotifications({ inApp: { enabled: true } });

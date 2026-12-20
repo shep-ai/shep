@@ -23,9 +23,11 @@ import {
   type Settings,
 } from '@/domain/generated/output.js';
 import { buildApprovalGateDecision } from '@/domain/shared/decision-builders.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function makeSettingsRepo(collaboration: boolean): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue({ featureFlags: { collaboration } } as unknown as Settings),
     update: vi.fn().mockResolvedValue(undefined),

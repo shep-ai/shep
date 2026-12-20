@@ -122,6 +122,14 @@ export interface FeatureConsoleFleet {
   circuitBreakerTripped: boolean;
   /** The threshold that was crossed; present with a trip. */
   circuitBreakerReason?: string;
+  /** The open recorded trip (spec 152): until a human acknowledges it. */
+  breakerTrip?: FeatureConsoleBreakerTrip;
+}
+
+/** A recorded breaker trip, as the console shows it (spec 152). */
+export interface FeatureConsoleBreakerTrip {
+  trippedAt: Date;
+  reason: string;
 }
 
 export interface FeatureConsoleSnapshot {

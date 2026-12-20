@@ -5,6 +5,7 @@
 
 import 'reflect-metadata';
 import { readFileSync } from 'node:fs';
+import { stripVTControlCharacters } from 'node:util';
 import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { HarnessVersionTrend, LearnedHarnessStatus } from '@/domain/generated/output.js';
@@ -13,6 +14,7 @@ import {
   CANDIDATE_ID,
   EDIT,
   REPO,
+  T,
   createFakeUseCases,
   entry,
   printed,
@@ -55,7 +57,7 @@ describe('shep learn (read commands)', () => {
     process.exitCode = undefined;
   });
 
-  it('groups the eight subcommands under `learn`', () => {
+  it('groups the nine subcommands under `learn`', () => {
     const names = createLearnCommand()
       .commands.map((c) => c.name())
       .sort();
@@ -63,6 +65,7 @@ describe('shep learn (read commands)', () => {
       'adopt',
       'diff',
       'history',
+      'keep',
       'reflect',
       'reject',
       'rollback',
@@ -100,6 +103,38 @@ describe('shep learn (read commands)', () => {
       expect(out).toContain('Reflect');
       expect(out).toContain('Candidates waiting for review: 1');
       expect(process.exitCode).toBeUndefined();
+    });
+
+    it('points at rollback or keep when the current version regressed (spec 153)', async () => {
+      const current = version({ adoptedBy: 'policy' });
+      uc.GetCurrentHarnessUseCase.execute.mockResolvedValue(current);
+      uc.ListHarnessHistoryUseCase.execute.mockResolvedValue({
+        repositoryPath: REPO,
+        currentVersionId: ADOPTED_ID,
+        versions: [entry(current, HarnessVersionTrend.Regressed)],
+        lessons: [],
+      });
+
+      const out = await run('status', '--repo', REPO);
+
+      expect(out).toContain('shep learn keep');
+      expect(out).toContain('policy');
+    });
+
+    it('says who kept a regressed current version instead of asking again', async () => {
+      const current = version({ regressionKeptAt: T, regressionKeptBy: 'user:web' });
+      uc.GetCurrentHarnessUseCase.execute.mockResolvedValue(current);
+      uc.ListHarnessHistoryUseCase.execute.mockResolvedValue({
+        repositoryPath: REPO,
+        currentVersionId: ADOPTED_ID,
+        versions: [entry(current, HarnessVersionTrend.Regressed)],
+        lessons: [],
+      });
+
+      const out = await run('status', '--repo', REPO);
+
+      expect(out).not.toContain('shep learn keep');
+      expect(out).toContain('user:web');
     });
 
     it('defaults the repository to the working directory, as an absolute path', async () => {
@@ -168,6 +203,24 @@ describe('shep learn (read commands)', () => {
       expect(out).toContain('Regressed');
       expect(out).toContain('current');
       expect(out).toContain('Regressed versions: 1');
+    });
+
+    it('marks a kept regression in the history (spec 153)', async () => {
+      uc.ListHarnessHistoryUseCase.execute.mockResolvedValue({
+        repositoryPath: REPO,
+        currentVersionId: ADOPTED_ID,
+        versions: [
+          entry(
+            version({ regressionKeptAt: T, regressionKeptBy: 'u' }),
+            HarnessVersionTrend.Regressed
+          ),
+        ],
+        lessons: [],
+      });
+
+      const out = stripVTControlCharacters(await run('history', '--repo', REPO));
+
+      expect(out).toContain('Regressed (kept)');
     });
 
     it('refuses a limit that is not a whole number above zero', async () => {

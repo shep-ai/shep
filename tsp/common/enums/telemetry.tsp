@@ -56,8 +56,20 @@ enum TelemetryEvent {
   @doc("A person rolled the learned harness back to the previous version")
   HarnessVersionRolledBack: "harness.version.rolled-back",
 
+  @doc("An adopted learned-harness version regressed against its parent; rolled back automatically or asked")
+  HarnessRegressionDetected: "harness.version.regression-detected",
+
   @doc("A Reflect or Explore refinement finished (mode, status, k, rollouts, sessions)")
   HarnessRefinementFinished: "harness.refinement.finished",
+
+  @doc("The fleet circuit breaker recorded a trip (trigger, evaluation source, whether the queue was paused)")
+  FleetBreakerTripped: "fleet.breaker.tripped",
+
+  @doc("An independent audit of an automatic approval finished (mechanism, gate, verdict, independence, duration bucket)")
+  ApprovalAuditCompleted: "approval.audit.completed",
+
+  @doc("The fleet controller finished a tick (kind, status, mode and counts only)")
+  FleetControllerDecided: "fleet.controller.decided",
 }
 
 /**

@@ -2,79 +2,30 @@
  * Get Fleet Overview Use Case
  *
  * Aggregates overall health status across the fleet (cruising, queued, attention,
- * failed) and evaluates whether the fleet circuit breaker should trip based on
- * consecutive failures and the rolling failure rate.
+ * failed), judges the circuit breaker live, and reports the pause and the open
+ * recorded trip.
+ *
+ * A pure read (spec 152): it never writes settings. Recording a trip and
+ * parking the queue belong to `EvaluateFleetBreakerUseCase`, the single
+ * automatic writer, which runs when a run fails and on the daemon's tick — not
+ * only when someone happens to look.
  *
  * Following Clean Architecture:
  * - Application layer use case
- * - Port dependency: IFleetRepository
+ * - Port dependencies: IFleetRepository, ISettingsRepository
  */
 
 import { injectable, inject } from 'tsyringe';
-import type {
-  FleetOverview,
-  FleetCircuitBreakerSettings,
-  FleetQueuePause,
-  Settings,
-} from '../../../domain/generated/output.js';
+import type { FleetOverview } from '../../../domain/generated/output.js';
 import type { IFleetRepository } from '../../ports/output/repositories/fleet-repository.interface.js';
 import type { ISettingsRepository } from '../../ports/output/repositories/settings.repository.interface.js';
+import { resolveFleetQueuePause } from '../../../domain/shared/parallel-feature-limit.js';
 import {
-  resolveBreakerAcknowledgedAt,
-  resolveFleetQueuePause,
-} from '../../../domain/shared/parallel-feature-limit.js';
-import { SetFleetQueuePauseUseCase } from './set-fleet-queue-pause.use-case.js';
-
-/** Rolling window the circuit breaker inspects, in minutes. */
-export const CIRCUIT_BREAKER_WINDOW_MINUTES = 15;
-
-/**
- * Minimum number of finished runs in the window before the rolling failure
- * rate is meaningful. Without this floor a single failure out of one run
- * reads as a 100% failure rate and trips the breaker immediately.
- */
-export const CIRCUIT_BREAKER_MIN_SAMPLE_SIZE = 4;
-
-/**
- * Circuit breaker policy.
- *
- * NOTE: the thresholds are not yet user-configurable. Exposing them requires a
- * `workflow.circuitBreaker` field on the TypeSpec `Settings` model plus a
- * migration and a settings-mapper round-trip; that is tracked as follow-up
- * work in `specs/111-fleet-control-plane/tasks.yaml` rather than half-wired here.
- *
- * `autoPauseQueue` ships **off**, and is the one field here a user can choose
- * (`workflow.circuitBreakerAutoPauseQueue`). A trip is reported either way;
- * while this is off, `shep fleet pause` / `shep fleet resume` is the lever. It
- * stays off until the web dashboard can both show a pause and release it — the
- * dashboard's own reads are the most common thing that trips the breaker, so
- * turning this on first would strand a web user with no way out (`LESSONS.md`,
- * "No CLI-Only Flows in the Web UI").
- */
-export const DEFAULT_CIRCUIT_BREAKER_SETTINGS: FleetCircuitBreakerSettings = {
-  enabled: true,
-  consecutiveFailureThreshold: 4,
-  failureRateThresholdPercent: 25,
-  autoPauseQueue: false,
-};
-
-/**
- * The breaker policy for this install: the built-in bounds above, with the one
- * field a user can currently choose layered over them.
- *
- * An install that has never chosen (`undefined`, NULL in the column) keeps the
- * default rather than being read as an explicit `false`, so "never asked" and
- * "asked for no" stay distinguishable in the settings model even though the
- * breaker treats them the same.
- */
-export function resolveCircuitBreakerSettings(
-  settings: Settings | null
-): FleetCircuitBreakerSettings {
-  const chosen = settings?.workflow?.circuitBreakerAutoPauseQueue;
-  return chosen === undefined
-    ? DEFAULT_CIRCUIT_BREAKER_SETTINGS
-    : { ...DEFAULT_CIRCUIT_BREAKER_SETTINGS, autoPauseQueue: chosen };
-}
+  isBreakerTripOpen,
+  resolveBreakerTrip,
+  resolveCircuitBreakerSettings,
+} from '../../../domain/shared/fleet-breaker.js';
+import { readFleetBreakerVerdict } from './read-fleet-breaker-verdict.js';
 
 @injectable()
 export class GetFleetOverviewUseCase {
@@ -82,20 +33,14 @@ export class GetFleetOverviewUseCase {
     @inject('IFleetRepository')
     private readonly fleetRepo: IFleetRepository,
     @inject('ISettingsRepository')
-    private readonly settingsRepository: ISettingsRepository,
-    @inject(SetFleetQueuePauseUseCase)
-    private readonly queuePause: SetFleetQueuePauseUseCase
+    private readonly settingsRepository: ISettingsRepository
   ) {}
 
   /**
-   * Retrieves fleet overview and evaluates circuit breaker state.
+   * Retrieves the fleet overview with the live breaker judgement.
    *
-   * When the breaker trips and `autoPauseQueue` is set, this also parks the
-   * admission queue — the behaviour the spec's RFC promised, which was weakened
-   * to a status signal only while admission control was still unmerged. That
-   * switch ships off, so by default the trip is reported and the pause is left
-   * to `shep fleet pause`. Either way the trip is reported: a pause that cannot
-   * be written must not turn a readable status into an error.
+   * A scoped read judges only that repository's runs, so `--repo` can say "this
+   * repo would trip" without a fleet-wide trip being recorded.
    *
    * @param repositoryPath Optional repository path to scope the fleet
    */
@@ -111,95 +56,31 @@ export class GetFleetOverviewUseCase {
     // `shep fleet pause`, and the user needs to see it either way.
     overview.queuePaused = resolveFleetQueuePause(settings);
 
+    // The trip the single writer (EvaluateFleetBreakerUseCase) recorded, while
+    // it is still open — shown on every surface until a human acknowledges it.
+    const trip = resolveBreakerTrip(settings);
+    if (trip && isBreakerTripOpen(settings)) {
+      overview.breakerTrip = trip;
+    }
+
     const config = resolveCircuitBreakerSettings(settings);
     if (!config.enabled) {
       return overview;
     }
 
-    // Only runs that finished after the user last acknowledged a trip can trip
-    // the breaker again. Without this, `shep fleet resume` is undone by the very
-    // next read while the same failures are still inside the window. Omitted
-    // entirely when there is no acknowledgement, so the metric reads exactly as
-    // it did before this existed.
-    const acknowledgedAt = resolveBreakerAcknowledgedAt(settings);
-    const window = acknowledgedAt ? { since: acknowledgedAt } : undefined;
-
-    // Both breaker metrics are scoped exactly like the counts above: a scoped
-    // view must not trip because of another repository's failures.
-    const consecutive = await this.fleetRepo.getConsecutiveFailures(
-      repositoryPath,
-      CIRCUIT_BREAKER_WINDOW_MINUTES,
-      window
+    const { verdict, consecutiveFailures } = await readFleetBreakerVerdict(
+      this.fleetRepo,
+      settings,
+      config,
+      repositoryPath
     );
-    overview.consecutiveFailures = consecutive;
+    overview.consecutiveFailures = consecutiveFailures;
 
-    if (consecutive >= config.consecutiveFailureThreshold) {
+    if (verdict.tripped) {
       overview.circuitBreakerTripped = true;
-      overview.circuitBreakerReason = `Consecutive failure threshold reached (${consecutive}/${config.consecutiveFailureThreshold} runs failed in the last ${CIRCUIT_BREAKER_WINDOW_MINUTES}m)`;
-      overview.queuePaused = await this.pauseQueueIfConfigured(
-        config,
-        overview.circuitBreakerReason,
-        repositoryPath
-      );
-      return overview;
-    }
-
-    const rateData = await this.fleetRepo.getRollingFailureRate(
-      repositoryPath,
-      CIRCUIT_BREAKER_WINDOW_MINUTES,
-      window
-    );
-    if (
-      rateData.totalCompleted >= CIRCUIT_BREAKER_MIN_SAMPLE_SIZE &&
-      rateData.failureRatePercent >= config.failureRateThresholdPercent
-    ) {
-      overview.circuitBreakerTripped = true;
-      overview.circuitBreakerReason = `Failure rate threshold exceeded (${rateData.failureRatePercent.toFixed(0)}% > ${config.failureRateThresholdPercent}% across ${rateData.totalCompleted} runs in the last ${CIRCUIT_BREAKER_WINDOW_MINUTES}m)`;
-      overview.queuePaused = await this.pauseQueueIfConfigured(
-        config,
-        overview.circuitBreakerReason,
-        repositoryPath
-      );
+      overview.circuitBreakerReason = verdict.reason;
     }
 
     return overview;
-  }
-
-  /**
-   * Park the admission queue, when the breaker is configured to, and report the
-   * pause that is now in force.
-   *
-   * Returns the pause so the read that TRIPS the breaker also reports it. The
-   * settings read at the top of `execute` happened before this write, so without
-   * returning it the tripping read would say TRIPPED and show no PAUSED line —
-   * the user would only learn the queue was parked on some later read.
-   *
-   * Idempotent at the use case, so the repeated reads a dashboard performs do
-   * not rewrite settings or move the original `pausedAt`.
-   */
-  private async pauseQueueIfConfigured(
-    config: FleetCircuitBreakerSettings,
-    reason: string,
-    repositoryPath?: string
-  ): Promise<FleetQueuePause | undefined> {
-    if (!config.autoPauseQueue) {
-      return undefined;
-    }
-
-    // A SCOPED read must not park the fleet. `shep fleet status --repo <path>`
-    // judges one repository, but the pause it would write is global — so one
-    // repo's failures would stop work in every other repo. Report the trip and
-    // leave the lever to the fleet-wide view (and to `shep fleet pause`).
-    if (repositoryPath) {
-      return undefined;
-    }
-
-    try {
-      return (await this.queuePause.execute({ paused: true, reason })) ?? undefined;
-    } catch {
-      // The trip is still reported. Whatever broke the settings write is the
-      // caller's next problem, and the next status read tries again.
-      return undefined;
-    }
   }
 }

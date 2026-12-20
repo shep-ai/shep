@@ -138,6 +138,8 @@ const ACTION_KEY: Record<FeatureConsoleAction, string> = {
 export interface KeyBarOptions {
   /** A queue pause is in force (spec 148). */
   releaseQueue?: boolean;
+  /** A recorded breaker trip is open with nothing paused (spec 152). */
+  acknowledgeTrip?: boolean;
   /** Learned-harness changes waiting for the user (spec 150). */
   harnessDecisions?: number;
   /** The console can create features (spec 150). */
@@ -166,6 +168,9 @@ export function renderKeyBar(
     ...(row?.runId ? [item('f', t(`${NS}.keys.follow`))] : []),
     ...(row && options.newFeature ? [item('N', t(`${NS}.keys.newFeature`))] : []),
     ...(options.releaseQueue ? [item('u', t(`${NS}.keys.releaseQueue`))] : []),
+    ...(!options.releaseQueue && options.acknowledgeTrip
+      ? [item('u', t(`${NS}.keys.acknowledgeTrip`))]
+      : []),
     item('/', t(`${NS}.keys.filter`)),
     item('ctrl+p', t(`${NS}.keys.palette`)),
     item('?', t(`${NS}.keys.help`)),

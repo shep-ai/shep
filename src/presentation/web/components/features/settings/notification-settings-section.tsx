@@ -33,6 +33,15 @@ const WORKFLOW_EVENT_TOGGLES = [
   { key: 'workflowFailed', label: 'Workflow Failed' },
 ] as const;
 
+const FLEET_EVENT_TOGGLES = [
+  { key: 'fleetBreakerTripped', label: 'Circuit Breaker Tripped' },
+] as const;
+
+interface EventToggle {
+  key: keyof NotificationPreferences['events'];
+  label: string;
+}
+
 export interface NotificationSettingsSectionProps {
   notifications: NotificationPreferences;
 }
@@ -121,55 +130,70 @@ export function NotificationSettingsSection({ notifications }: NotificationSetti
 
         <Separator />
 
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">Agent Events</h3>
-          {AGENT_EVENT_TOGGLES.map(({ key, label }) => (
-            <div key={key} className="flex items-center justify-between">
-              <Label htmlFor={`notif-event-${key}`}>{label}</Label>
-              <Switch
-                id={`notif-event-${key}`}
-                data-testid={`switch-event-${key}`}
-                checked={events[key]}
-                onCheckedChange={(v) => handleEventChange(key, v)}
-              />
-            </div>
-          ))}
-        </div>
+        <EventToggleGroup
+          title="Agent Events"
+          toggles={AGENT_EVENT_TOGGLES}
+          events={events}
+          onChange={handleEventChange}
+        />
 
         <Separator />
 
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">PR Events</h3>
-          {PR_EVENT_TOGGLES.map(({ key, label }) => (
-            <div key={key} className="flex items-center justify-between">
-              <Label htmlFor={`notif-event-${key}`}>{label}</Label>
-              <Switch
-                id={`notif-event-${key}`}
-                data-testid={`switch-event-${key}`}
-                checked={events[key]}
-                onCheckedChange={(v) => handleEventChange(key, v)}
-              />
-            </div>
-          ))}
-        </div>
+        <EventToggleGroup
+          title="PR Events"
+          toggles={PR_EVENT_TOGGLES}
+          events={events}
+          onChange={handleEventChange}
+        />
 
         <Separator />
 
-        <div className="space-y-3">
-          <h3 className="text-sm font-semibold">Workflow Events</h3>
-          {WORKFLOW_EVENT_TOGGLES.map(({ key, label }) => (
-            <div key={key} className="flex items-center justify-between">
-              <Label htmlFor={`notif-event-${key}`}>{label}</Label>
-              <Switch
-                id={`notif-event-${key}`}
-                data-testid={`switch-event-${key}`}
-                checked={events[key]}
-                onCheckedChange={(v) => handleEventChange(key, v)}
-              />
-            </div>
-          ))}
-        </div>
+        <EventToggleGroup
+          title="Workflow Events"
+          toggles={WORKFLOW_EVENT_TOGGLES}
+          events={events}
+          onChange={handleEventChange}
+        />
+
+        <Separator />
+
+        <EventToggleGroup
+          title="Fleet Events"
+          toggles={FLEET_EVENT_TOGGLES}
+          events={events}
+          onChange={handleEventChange}
+        />
       </CardContent>
     </Card>
+  );
+}
+
+function EventToggleGroup({
+  title,
+  toggles,
+  events,
+  onChange,
+}: {
+  title: string;
+  toggles: readonly EventToggle[];
+  events: NotificationPreferences['events'];
+  onChange: (key: string, value: boolean) => void;
+}) {
+  return (
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold">{title}</h3>
+      {toggles.map(({ key, label }) => (
+        <div key={key} className="flex items-center justify-between">
+          <Label htmlFor={`notif-event-${key}`}>{label}</Label>
+          <Switch
+            id={`notif-event-${key}`}
+            data-testid={`switch-event-${key}`}
+            // Optional toggles default on (TypeSpec), so only an explicit false is off.
+            checked={events[key] !== false}
+            onCheckedChange={(v) => onChange(key, v)}
+          />
+        </div>
+      ))}
+    </div>
   );
 }

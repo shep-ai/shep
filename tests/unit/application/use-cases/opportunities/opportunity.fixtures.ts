@@ -11,6 +11,8 @@ import {
   InMemoryOpportunityWeights,
   InMemorySignals,
 } from '../../../../helpers/opportunity-repositories.mock.js';
+import { InMemoryOutcomes } from '../../../../helpers/outcome-repositories.mock.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 export const ACME: Space = {
   ...DEFAULT_SPACE,
@@ -51,5 +53,7 @@ export function opportunityWorld() {
     signals: new InMemorySignals(),
     opportunities: new InMemoryOpportunities(),
     weights: new InMemoryOpportunityWeights(),
+    outcomes: new InMemoryOutcomes(),
+    settings: createMockSettingsRepository(),
   };
 }

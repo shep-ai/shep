@@ -26,7 +26,10 @@ import {
 import type { FeatureConsoleSnapshot } from '@/application/use-cases/feature-console/feature-console.types.js';
 import { FakeTerminal } from '@tests/helpers/tui/fake-terminal.js';
 import { GATE_ROW, consoleRow, consoleSummary } from '@tests/helpers/feature-console-fixtures.js';
-import { harnessQuestion } from '@tests/helpers/tui/harness-decision-fixtures.js';
+import {
+  harnessQuestion,
+  harnessRegressionQuestion,
+} from '@tests/helpers/tui/harness-decision-fixtures.js';
 
 const REFRESH_MS = 25;
 const ESC = '\x1b';
@@ -80,7 +83,7 @@ describe('feature console — self-learning harness', () => {
     loadHarnessDecisions = vi.fn(async () => ITEMS);
     answerHarnessDecision = vi.fn(async (_item, answer) => ({
       ok: true,
-      message: answer.adopt ? 'Adopted the harness change' : 'Rejected the harness change',
+      message: answer.accept ? 'Adopted the harness change' : 'Rejected the harness change',
     }));
     createFeature = vi.fn(async () => ({ ok: true, message: 'Created Dark mode' }));
   });
@@ -145,9 +148,28 @@ describe('feature console — self-learning harness', () => {
 
       terminal.type('a');
       await vi.waitFor(() =>
-        expect(answerHarnessDecision).toHaveBeenCalledWith(ITEMS[0], { adopt: true })
+        expect(answerHarnessDecision).toHaveBeenCalledWith(ITEMS[0], { accept: true })
       );
       await vi.waitFor(() => expect(screenText()).toContain('Adopted the harness change'));
+    });
+
+    it('a rolls a regressed harness back and r keeps it without asking why (spec 153)', async () => {
+      const regression = harnessDecisionItems([harnessRegressionQuestion('v2')]);
+      loadHarnessDecisions.mockResolvedValue(regression);
+      start();
+      await vi.waitFor(() => expect(screenText()).toContain('harness changes (1)'));
+      terminal.type('d');
+      await vi.waitFor(() => expect(screenText()).toContain('a roll back'));
+      expect(screenText()).toContain('32% more friction');
+
+      terminal.type('r');
+      await vi.waitFor(() =>
+        expect(answerHarnessDecision).toHaveBeenCalledWith(regression[0], { accept: false })
+      );
+      terminal.type('a');
+      await vi.waitFor(() =>
+        expect(answerHarnessDecision).toHaveBeenCalledWith(regression[0], { accept: true })
+      );
     });
 
     it('r rejects with the typed feedback', async () => {
@@ -157,7 +179,7 @@ describe('feature console — self-learning harness', () => {
 
       await vi.waitFor(() =>
         expect(answerHarnessDecision).toHaveBeenCalledWith(ITEMS[0], {
-          adopt: false,
+          accept: false,
           feedback: 'Too broad',
         })
       );

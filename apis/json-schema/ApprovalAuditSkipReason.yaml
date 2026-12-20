@@ -1,0 +1,7 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: ApprovalAuditSkipReason.yaml
+type: string
+enum:
+  - budget_exhausted
+  - evidence_unavailable
+description: Why a sampled audit did not run

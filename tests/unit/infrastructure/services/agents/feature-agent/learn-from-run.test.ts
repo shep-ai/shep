@@ -3,7 +3,7 @@ import {
   learnFromRun,
   runSignalsFromState,
 } from '@/infrastructure/services/agents/feature-agent/learn-from-run.js';
-import { AgentType } from '@/domain/generated/output.js';
+import { AgentType, HarnessRegressionCheckOutcome } from '@/domain/generated/output.js';
 
 const INPUT = {
   featureId: 'feat-1',
@@ -60,10 +60,16 @@ describe('runSignalsFromState', () => {
 });
 
 describe('learnFromRun', () => {
-  it('records the outcome for the pinned version, then reflects', async () => {
+  it('records the outcome for the pinned version, checks it for regression, then reflects', async () => {
     const order: string[] = [];
     const deps = {
       recordOutcome: { execute: vi.fn(async () => void order.push('outcome')) },
+      checkRegression: {
+        execute: vi.fn(async () => {
+          order.push('check');
+          return { outcome: HarnessRegressionCheckOutcome.NotRegressed };
+        }),
+      },
       reflect: {
         execute: vi.fn(async () => {
           order.push('reflect');
@@ -73,7 +79,11 @@ describe('learnFromRun', () => {
       log: vi.fn(),
     };
     await learnFromRun(deps, { ...INPUT, versionId: 'v1', state: { merged: true } });
-    expect(order).toEqual(['outcome', 'reflect']);
+    expect(order).toEqual(['outcome', 'check', 'reflect']);
+    expect(deps.checkRegression.execute).toHaveBeenCalledWith({
+      versionId: 'v1',
+      agentRunId: 'run-1',
+    });
     expect(deps.recordOutcome.execute).toHaveBeenCalledWith(
       expect.objectContaining({ versionId: 'v1', featureId: 'feat-1' })
     );
@@ -86,17 +96,50 @@ describe('learnFromRun', () => {
   it('skips the outcome when the run used no learned version', async () => {
     const deps = {
       recordOutcome: { execute: vi.fn() },
+      checkRegression: { execute: vi.fn() },
       reflect: { execute: vi.fn(async () => ({ skipped: true, costUsd: 0 })) },
       log: vi.fn(),
     };
     await learnFromRun(deps, { ...INPUT, state: {} });
     expect(deps.recordOutcome.execute).not.toHaveBeenCalled();
+    expect(deps.checkRegression.execute).not.toHaveBeenCalled();
     expect(deps.reflect.execute).toHaveBeenCalled();
+  });
+
+  it('skips the check when the outcome could not be recorded', async () => {
+    const deps = {
+      recordOutcome: { execute: vi.fn(async () => Promise.reject(new Error('db'))) },
+      checkRegression: { execute: vi.fn() },
+      reflect: { execute: vi.fn(async () => ({ skipped: true, costUsd: 0 })) },
+      log: vi.fn(),
+    };
+    await learnFromRun(deps, { ...INPUT, versionId: 'v1', state: {} });
+    expect(deps.checkRegression.execute).not.toHaveBeenCalled();
+    expect(deps.reflect.execute).toHaveBeenCalled();
+  });
+
+  it('still reflects when the check throws, and logs what the check did', async () => {
+    const deps = {
+      recordOutcome: { execute: vi.fn(async () => undefined) },
+      checkRegression: { execute: vi.fn(async () => Promise.reject(new Error('boom'))) },
+      reflect: { execute: vi.fn(async () => ({ skipped: true, costUsd: 0 })) },
+      log: vi.fn(),
+    };
+    await learnFromRun(deps, { ...INPUT, versionId: 'v1', state: {} });
+    expect(deps.reflect.execute).toHaveBeenCalled();
+    expect(deps.log).toHaveBeenCalledWith(expect.stringContaining('boom'));
+
+    deps.checkRegression.execute.mockResolvedValue({
+      outcome: HarnessRegressionCheckOutcome.RolledBack,
+    } as never);
+    await learnFromRun(deps, { ...INPUT, versionId: 'v1', state: {} });
+    expect(deps.log).toHaveBeenCalledWith(expect.stringContaining('rolled-back'));
   });
 
   it('never throws', async () => {
     const deps = {
       recordOutcome: { execute: vi.fn(async () => Promise.reject(new Error('db'))) },
+      checkRegression: { execute: vi.fn(async () => Promise.reject(new Error('check'))) },
       reflect: { execute: vi.fn(async () => Promise.reject(new Error('agent'))) },
       log: vi.fn(),
     };

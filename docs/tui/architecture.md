@@ -158,7 +158,8 @@ shep tui (tui.command.ts)          checks for a TTY, resolves three use cases
        ├─ FeatureConsoleView                          UI state only: selection, mode, pane
        ├─ every 2s → GetFeatureConsoleSnapshotUseCase (never two reads at once)
        ├─ a / r / s / R → RunFeatureConsoleActionUseCase
-       ├─ u → SetFleetQueuePauseUseCase (only while a pause is in force)
+       ├─ u → SetFleetQueuePauseUseCase (only while a pause is in force, or a recorded
+       │        breaker trip is open — then the confirm says Acknowledge; spec 152)
        └─ l → GetFeatureLogTailUseCase (refreshed with the snapshot while the pane is open)
 ```
 
@@ -177,7 +178,7 @@ Rules the console follows:
   fleet-wide, so they are one banner line above the needs-you strip (spec 148) — never a row
   attribute. `GetFleetOverviewUseCase` decides both, the same reader `shep fleet status` and the
   web status bar use, and the banner's line comes out of the body height so the console still
-  renders exactly one screen.
+  renders exactly one screen. A recorded trip (spec 152) shows how long ago it happened.
 - **The terminal is always restored.** `q`, `ctrl+c`, `SIGTERM` and `SIGHUP` all go through one
   `finish()` that stops polling, stops pi-tui and leaves the alternate screen.
 

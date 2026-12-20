@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "очередь на паузе {{duration}}",
-      "breakerTripped": "предохранитель сработал"
+      "breakerTripped": "предохранитель сработал",
+      "breakerTrippedAgo": "выключатель сработал {{duration}} назад"
     },
     "strip": {
       "label": "ЖДУТ ВАС",
@@ -234,6 +235,7 @@
       "stop": "остановить",
       "resume": "продолжить",
       "releaseQueue": "снять паузу с очереди",
+      "acknowledgeTrip": "подтвердить срабатывание",
       "help": "справка",
       "quit": "выход",
       "shell": "оболочка",
@@ -328,7 +330,8 @@
         "control-center": "Открыть окно для каждой активной фичи",
         "chat": "Чат с агентом фичи",
         "harness-decisions": "Просмотреть изученные изменения harness",
-        "new-feature": "Создать новую функцию"
+        "new-feature": "Создать новую функцию",
+        "fleet-controller": "Управлять контроллером флота"
       }
     },
     "copied": "Id {{name}} скопирован: {{id}}",
@@ -347,6 +350,7 @@
     },
     "release": {
       "confirm": "Снять паузу с очереди? Новые фичи смогут запуститься. (y/n)",
+      "confirmAcknowledge": "Подтвердить срабатывание выключателя? Оно закрыто до следующих сбоев. (y/n)",
       "done": "Очередь освобождена — ожидающие фичи могут запуститься"
     },
     "hostStatus": {
@@ -363,7 +367,10 @@
       "adopted": "Изменение harness принято",
       "rejected": "Изменение harness отклонено",
       "alreadySettled": "На это изменение harness уже ответили в другом месте",
-      "collaborationOff": "На изменения harness отвечают через входящие; включите их: shep settings flags enable collaboration"
+      "collaborationOff": "На изменения harness отвечают через входящие; включите их: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ выбрать · a откатить · r оставить · esc назад к фичам",
+      "rolledBack": "Изученный харнесс откачен",
+      "kept": "Изученный харнесс оставлен"
     },
     "create": {
       "title": "Новая функция в {{repository}}",
@@ -380,6 +387,34 @@
       "progress": "Создание функции в {{repository}}…",
       "created": "Создано: {{name}}",
       "queued": "Создано: {{name}} — в очереди на позиции {{position}}"
+    },
+    "fleetController": {
+      "title": "Контроллер флота",
+      "off": "Контроллер флота выключен",
+      "mode": "режим {{mode}}",
+      "nextUp": "Следующие",
+      "emptyQueue": "Очередь пуста",
+      "held": "удержана",
+      "holds": "Удержания",
+      "noHolds": "Удержаний нет",
+      "proposals": "Ожидающих предложений: {{count}}",
+      "actions": "Действия",
+      "action": {
+        "switch_to_advisory": "Перейти в совещательный",
+        "switch_to_autonomous": "Перейти в автономный",
+        "apply_proposal": "Применить предложение",
+        "lift_hold": "Снять удержание",
+        "clear_plan": "Сбросить план"
+      },
+      "done": {
+        "switch_to_advisory": "Режим: совещательный",
+        "switch_to_autonomous": "Режим: автономный",
+        "apply_proposal": "Предложение применено",
+        "lift_hold": "Удержание снято",
+        "clear_plan": "План допуска сброшен"
+      },
+      "hint": "↑↓ выбрать · enter выполнить · esc назад к фичам",
+      "progress": "Обновление контроллера флота…"
     }
   }
 }

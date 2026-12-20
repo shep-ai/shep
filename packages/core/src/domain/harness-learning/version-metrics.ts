@@ -3,8 +3,10 @@
  * parent that flags a regression (spec 150).
  *
  * These are slow, confounded signals — different features run on different
- * versions — so nothing is judged until both sides have a minimum sample, and
- * a verdict only flags; rollback stays a person's decision.
+ * versions — so nothing is judged until both sides have a minimum sample.
+ * A Regressed verdict on the adopted version is acted on (spec 153): the
+ * policy rolls back a version it adopted itself and would still adopt, and
+ * every other regression becomes a Roll back / Keep decision for a person.
  */
 
 // No .js extension: the web package consumes this subtree as raw TypeScript.

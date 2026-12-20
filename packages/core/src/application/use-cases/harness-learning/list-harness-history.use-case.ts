@@ -8,23 +8,20 @@
 
 import { inject, injectable } from 'tsyringe';
 import {
-  HarnessVersionTrend,
+  type HarnessVersionTrend,
   type HarnessEditRecord,
   type HarnessLesson,
   type LearnedHarnessVersion,
 } from '../../../domain/generated/output.js';
 import { resolveLearningConfig } from '../../../domain/harness-learning/learning-config.js';
-import {
-  compareToParent,
-  summarizeOutcomes,
-  type VersionMetricsSummary,
-} from '../../../domain/harness-learning/version-metrics.js';
+import type { VersionMetricsSummary } from '../../../domain/harness-learning/version-metrics.js';
 import { normalizeRepositoryPath } from '../../../domain/shared/repository-path.js';
 import type { IHarnessRefinementRepository } from '../../ports/output/repositories/harness-refinement-repository.interface.js';
 import type { ILearnedHarnessRepository } from '../../ports/output/repositories/learned-harness-repository.interface.js';
 import type { ISettingsRepository } from '../../ports/output/repositories/settings.repository.interface.js';
 import { ResolveSpaceContextUseCase } from '../spaces/resolve-space-context.use-case.js';
 import { harnessScopeFor } from './harness-scope.js';
+import { compareVersionWithParent } from './version-comparison.js';
 
 export interface HarnessVersionEntry {
   version: LearnedHarnessVersion;
@@ -67,23 +64,17 @@ export class ListHarnessHistoryUseCase {
     );
     const entries = await Promise.all(
       versions.map(async (version): Promise<HarnessVersionEntry> => {
-        const mine = outcomes.get(version.id) ?? [];
-        const parentOutcomes = version.parentVersionId
-          ? (outcomes.get(version.parentVersionId) ??
-            (await this.runs.listOutcomes(version.parentVersionId)))
-          : [];
-        const comparison = version.parentVersionId
-          ? compareToParent(mine, parentOutcomes, config.regressionMinSample)
-          : undefined;
+        const { trend, relativeChange, metrics } = await compareVersionWithParent(
+          this.runs,
+          version,
+          config.regressionMinSample,
+          outcomes
+        );
         return {
           version,
-          metrics: summarizeOutcomes(mine),
-          trend:
-            comparison?.trend ??
-            (version.parentVersionId
-              ? HarnessVersionTrend.InsufficientData
-              : HarnessVersionTrend.NoBaseline),
-          relativeChange: comparison?.relativeChange ?? 0,
+          metrics,
+          trend,
+          relativeChange,
           edits: await this.harnesses.listEditRecords(version.id),
         };
       })

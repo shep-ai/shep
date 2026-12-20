@@ -14,6 +14,7 @@ import {
 import type { SecurityEvent, Settings } from '@/domain/generated/output.js';
 import type { ISecurityEventRepository } from '@/application/ports/output/repositories/security-event.repository.interface.js';
 import type { ISettingsRepository } from '@/application/ports/output/repositories/settings.repository.interface.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 function createTestEvent(overrides?: Partial<SecurityEvent>): SecurityEvent {
   return {
@@ -44,6 +45,7 @@ describe('GetSecurityStateUseCase', () => {
     };
 
     settingsRepo = {
+      ...createMockSettingsRepository(),
       initialize: vi.fn(),
       load: vi.fn().mockResolvedValue({
         id: 'test',

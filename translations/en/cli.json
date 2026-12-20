@@ -78,7 +78,11 @@
         "failed": "Failed to configure workflow defaults",
         "maxParallelOption": "Maximum features running an agent at once (0 = unlimited)",
         "maxParallelUnlimited": "No limit on parallel features",
-        "maxParallelSet": "Running at most {{limit}} features in parallel"
+        "maxParallelSet": "Running at most {{limit}} features in parallel",
+        "breakerAutoPauseOption": "Pause the admission queue when the fleet circuit breaker trips (default)",
+        "noBreakerAutoPauseOption": "Report breaker trips without pausing the admission queue",
+        "breakerAutoPauseOn": "Breaker auto-pause: on — a trip parks the admission queue",
+        "breakerAutoPauseOff": "Breaker auto-pause: off — a trip is reported, the queue keeps draining"
       },
       "language": {
         "description": "Configure display language",
@@ -1651,7 +1655,12 @@
         "urgencyOption": "Value of each urgent signal",
         "strategicOption": "Value added for a strategic bet",
         "capacityOption": "Hours of human review each week",
-        "current": "reach {{reach}} · revenue {{revenue}} · urgency {{urgency}} · strategic {{strategic}} · capacity {{capacity}} h/week"
+        "current": "reach {{reach}} · revenue {{revenue}} · urgency {{urgency}} · strategic {{strategic}} · capacity {{capacity}} h/week",
+        "calibrateOption": "Calibrate estimates from outcomes (the default)",
+        "noCalibrateOption": "Score with stored estimates only",
+        "calibration": "Calibration from outcomes: {{state}}",
+        "calibrationOn": "on",
+        "calibrationOff": "off"
       },
       "evidenceParts": {
         "signals_one": "{{count}} signal",
@@ -1849,7 +1858,10 @@
         "hours": "Actual review hours are {{ratio}}× the estimates ({{timed}} recorded)",
         "noHours": "No actual review hours recorded yet",
         "solved": "{{solved}} of {{judged}} judged outcomes solved",
-        "noVerdicts": "No outcomes judged yet"
+        "noVerdicts": "No outcomes judged yet",
+        "applied": "estimates calibrate to review hours ×{{hoursFactor}}",
+        "needs": "calibration needs outcomes with review hours: {{timed}} of {{min}}",
+        "neutral": "estimates match outcomes"
       }
     },
     "autopilot": {
@@ -2034,14 +2046,18 @@
         "parent": "Parent",
         "sourceFeature": "Learned from feature",
         "notes": "Notes",
-        "reason": "Reason"
+        "reason": "Reason",
+        "adoptedBy": "Adopted by",
+        "kept": "Kept",
+        "keptValue": "by {{by}} on {{date}}, despite a regression"
       },
       "status": {
         "description": "Show the learned harness this repository runs on",
         "title": "Learned harness",
         "none": "Nothing is adopted — this repository runs on the base harness.",
         "candidates": "Candidates waiting for review: {{count}} — see `shep learn history`",
-        "noCandidates": "No candidates are waiting for review."
+        "noCandidates": "No candidates are waiting for review.",
+        "regressed": "The current version regressed against the version before it — roll it back with `shep learn rollback`, or keep it with `shep learn keep`"
       },
       "history": {
         "description": "List learned-harness versions with their outcome metrics, newest first",
@@ -2060,7 +2076,8 @@
           "merged": "MERGED",
           "ciFixes": "CI FIXES",
           "trend": "TREND"
-        }
+        },
+        "kept": "{{trend}} (kept)"
       },
       "show": {
         "description": "Show a version: its components, edit verdicts and diff against its parent",
@@ -2163,6 +2180,117 @@
           "overBudget": "Over budget",
           "failed": "Failed"
         }
+      },
+      "keep": {
+        "description": "Keep the adopted harness of this repository although it regressed",
+        "kept": "Kept {{id}} despite its regression",
+        "refused": "Nothing was kept: {{reason}}"
+      }
+    },
+    "audits": {
+      "description": "Independent audit of approvals made without a person",
+      "failed": "The approval audit command failed",
+      "idArg": "Audit id, or the start of it",
+      "notFound": "No approval audit matches {{id}}",
+      "none": "No approval audits match.",
+      "proposes": "proposes:",
+      "yes": "yes",
+      "showTitle": "Approval audit {{id}}",
+      "resolved": "Audit {{id}} is now {{resolution}}",
+      "summaryValue": "Approval audits: {{disagreed}} of {{audited}} disagreed ({{rate}}) in {{days}} days; {{held}} merges held",
+      "summaryNone": "Approval audits: nothing audited in {{days}} days",
+      "summaryLabel": "Approval audits",
+      "fields": {
+        "feature": "Feature",
+        "gate": "Gate",
+        "mechanism": "Approved by",
+        "approved": "Approved at",
+        "status": "Status",
+        "verdict": "Verdict",
+        "severity": "Severity",
+        "independence": "Independence",
+        "evidence": "Diff from",
+        "proposal": "Proposal",
+        "resolution": "Resolution",
+        "holdsMerge": "Holds the merge",
+        "findings": "Findings"
+      },
+      "list": {
+        "description": "List approval audits, newest first",
+        "disagreementsOption": "Only disagreements",
+        "featureOption": "Only this feature",
+        "mechanismOption": "Only this approval path",
+        "badMechanism": "--mechanism must be one of: {{values}}"
+      },
+      "show": {
+        "description": "Show one approval audit with its findings"
+      },
+      "ack": {
+        "description": "Acknowledge an audit and release its merge hold"
+      },
+      "dismiss": {
+        "description": "Dismiss an audit's disagreement and release its merge hold"
+      },
+      "apply": {
+        "description": "Apply an audit's proposed guardrail tightening"
+      },
+      "revert": {
+        "description": "Revert a tightening an audit applied, to the exact rules before it"
+      },
+      "run": {
+        "description": "Run one audit now, or every due audit",
+        "cannotRun": "Audit {{id}} cannot run now (unknown, running or already done, or the flag is off)",
+        "ranOne": "Audit {{id}}: {{verdict}}",
+        "ranDue": "Ran {{audited}} audits; {{skipped}} skipped over the daily budget"
+      }
+    },
+    "fleetController": {
+      "description": "The agent-owned fleet controller: admission order, holds and retries",
+      "failed": "The fleet controller command failed",
+      "idArg": "Proposal or hold id, or the start of it",
+      "title": "Fleet controller",
+      "off": "(off — turn on the fleetController flag)",
+      "bounds": "Decides at most every {{minDecisionIntervalMinutes}} min · moves a feature at most {{maxPositionShift}} places back · admits anything waiting {{maxQueueWaitMinutes}} min first · holds at most {{holdMaxMinutes}} min · retries {{maxRetriesPerTick}} per decision, {{maxAutoRetriesPerFeature}} per run",
+      "nextUp": "Next up",
+      "emptyQueue": "Nothing is queued.",
+      "holds": "Holds",
+      "proposals": "Proposals",
+      "recent": "Recent decisions",
+      "none": "None.",
+      "held": "held",
+      "priority": "priority {{priority}}",
+      "score": "score {{score}}",
+      "until": "{{minutes}} min left",
+      "applyHint": "Apply with: shep fleet controller apply {{id}}",
+      "statusLine": "Fleet controller: {{mode}} · {{holds}} holds · {{proposals}} proposals · {{plan}}",
+      "planAge": "plan {{minutes}} min old",
+      "noPlan": "arrival order",
+      "show": {
+        "description": "Show the controller's mode, the next-up order, holds, proposals and recent decisions"
+      },
+      "set": {
+        "description": "Set the controller's mode and bounds",
+        "modeOption": "advisory (propose only) or autonomous (enforce)",
+        "boundOption": "New value for {{bound}}",
+        "badMode": "--mode must be one of: {{values}}",
+        "saved": "Fleet controller saved ({{mode}})"
+      },
+      "apply": {
+        "description": "Apply an Advisory proposal",
+        "done": "Applied proposal {{id}}"
+      },
+      "lift": {
+        "description": "Lift a hold; the decision that placed it is marked overridden",
+        "done": "Lifted hold {{id}}"
+      },
+      "clearPlan": {
+        "description": "Clear the active admission plan; arrival order returns",
+        "done": "Admission plan cleared"
+      },
+      "decisions": {
+        "description": "List the controller's decisions, newest first",
+        "limitOption": "How many to list (default 20)",
+        "badLimit": "--limit must be a whole number of at least 1"
       }
     }
   },

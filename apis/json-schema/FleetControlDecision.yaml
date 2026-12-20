@@ -1,0 +1,82 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetControlDecision.yaml
+type: object
+properties:
+  kind:
+    $ref: FleetControlDecisionKind.yaml
+    description: What it changes
+  batchId:
+    type: string
+    description: Groups the decisions of one controller tick
+  status:
+    $ref: FleetControlDecisionStatus.yaml
+    description: Lifecycle state
+  mode:
+    $ref: FleetControllerMode.yaml
+    description: Mode in force when it was decided
+  rationale:
+    type: string
+    description: The model's rationale, or the deterministic reason for NoAction, Rejected, Stale or Failed
+  evidenceFingerprint:
+    type: string
+    description: Fingerprint of the fleet evidence the decision was made against
+  admissionOrder:
+    type: array
+    items:
+      type: string
+    description: Queued feature ids in the chosen admission order (AdmissionOrder)
+  holdId:
+    type: string
+    description: Hold written by this decision (Hold)
+  holdScope:
+    $ref: FleetHoldScope.yaml
+    description: Scope a Hold decision parks
+  holdAgentType:
+    $ref: AgentType.yaml
+    description: Agent type a Hold decision parks, when its scope is AgentType
+  holdRepositoryPath:
+    type: string
+    description: Repository a Hold decision parks, when its scope is Repository
+  holdMinutes:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Minutes a Hold decision asked for (capped by holdMaxMinutes)
+  retryFeatureIds:
+    type: array
+    items:
+      type: string
+    description: Crashed features chosen for retry (Retry)
+  retryAgentRunIds:
+    type: array
+    items:
+      type: string
+    description: Agent runs those retries restart, one per feature, in the same order
+  retryResult:
+    type: string
+    description: JSON summary of what a retry restarted, skipped and why the batch was blocked
+  failureReason:
+    type: string
+    description: Validator reason or error class name
+  appliedAt:
+    type: string
+    format: date-time
+    description: When it was enforced
+  expiresAt:
+    type: string
+    format: date-time
+    description: When an AdmissionOrder plan stops applying
+  overriddenAt:
+    type: string
+    format: date-time
+    description: When a person overrode it
+required:
+  - kind
+  - batchId
+  - status
+  - mode
+  - rationale
+  - evidenceFingerprint
+allOf:
+  - $ref: BaseEntity.yaml
+description: One decision the fleet controller made, with its rationale

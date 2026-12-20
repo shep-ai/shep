@@ -16,12 +16,22 @@
  * starting, and on the web it otherwise looks like a capacity limit. So the bar
  * names it and offers **Resume**, in the empty state too: an empty fleet is
  * exactly when the next feature the user starts would silently queue.
+ *
+ * Spec 152: a recorded breaker trip is shown with when it happened and why. A
+ * trip that parked the queue is released by Resume; a trip recorded with
+ * auto-pause off parks nothing, so the bar offers **Acknowledge** instead —
+ * both go through the same resume action, which closes the trip.
  */
 
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import type { FleetQueuePause, FleetStatusCounts } from '@shepai/core/domain/generated/output';
+import type {
+  FleetBreakerTrip,
+  FleetQueuePause,
+  FleetStatusCounts,
+} from '@shepai/core/domain/generated/output';
+import { formatRelativeTime } from '@/components/common/feature-node/session-summary';
 
 /** Visual state of the bar. `loading` and `error` replace the counts. */
 export type FleetStatusBarState = 'loading' | 'ready' | 'error';
@@ -32,7 +42,11 @@ export interface FleetStatusBarProps {
   circuitBreakerReason?: string;
   /** The admission-queue pause in force, if any. */
   queuePause?: FleetQueuePause;
-  /** Releases the pause. Omit to show the pause without the control. */
+  /** The open recorded breaker trip, if any (spec 152). */
+  breakerTrip?: FleetBreakerTrip;
+  /** Clock for the trip's relative time (stories and tests). */
+  now?: Date;
+  /** Releases the pause, or acknowledges an unpaused trip. Omit to hide the control. */
   onResumeQueue?: () => void;
   /** A release is in flight. */
   resumingQueue?: boolean;
@@ -82,6 +96,56 @@ function Chip({
   );
 }
 
+/** Which control the bar offers for the queue and the breaker. */
+export type FleetBreakerAction = 'resume' | 'acknowledge';
+
+export function fleetBreakerAction(
+  queuePause: FleetQueuePause | undefined,
+  breakerTrip: FleetBreakerTrip | undefined
+): FleetBreakerAction | null {
+  if (queuePause) return 'resume';
+  if (breakerTrip) return 'acknowledge';
+  return null;
+}
+
+function BreakerTrip({
+  trip,
+  now,
+  onAcknowledge,
+  acknowledging = false,
+}: {
+  trip: FleetBreakerTrip;
+  now?: Date;
+  onAcknowledge?: () => void;
+  acknowledging?: boolean;
+}) {
+  return (
+    <>
+      <Badge
+        variant="destructive"
+        className="text-[10px]"
+        title={`${trip.reason} — release with Resume, or Acknowledge once you have looked`}
+        data-testid="fleet-breaker-trip"
+      >
+        breaker tripped {formatRelativeTime(String(trip.trippedAt), now)}
+      </Badge>
+      {onAcknowledge ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-6 px-2 text-xs"
+          onClick={onAcknowledge}
+          disabled={acknowledging}
+          data-testid="fleet-acknowledge-trip"
+        >
+          {acknowledging ? 'Acknowledging…' : 'Acknowledge'}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
 function QueuePaused({
   pause,
   onResume,
@@ -123,6 +187,8 @@ export function FleetStatusBar({
   circuitBreakerTripped = false,
   circuitBreakerReason,
   queuePause,
+  breakerTrip,
+  now,
   onResumeQueue,
   resumingQueue = false,
   state = 'ready',
@@ -173,8 +239,17 @@ export function FleetStatusBar({
     );
   }
 
+  const action = fleetBreakerAction(queuePause, breakerTrip);
   const paused = queuePause ? (
     <QueuePaused pause={queuePause} onResume={onResumeQueue} resuming={resumingQueue} />
+  ) : null;
+  const trip = breakerTrip ? (
+    <BreakerTrip
+      trip={breakerTrip}
+      now={now}
+      onAcknowledge={action === 'acknowledge' ? onResumeQueue : undefined}
+      acknowledging={resumingQueue}
+    />
   ) : null;
 
   if (!counts || counts.total === 0) {
@@ -188,6 +263,7 @@ export function FleetStatusBar({
         data-state="empty"
       >
         No active features
+        {trip}
         {paused}
       </div>
     );
@@ -214,7 +290,9 @@ export function FleetStatusBar({
       />
       <Chip label="failed" value={counts.failed} tone="danger" testId="fleet-count-failed" />
 
-      {circuitBreakerTripped ? (
+      {/* The recorded trip already says the breaker tripped, and when; the live badge
+          only covers a trip that has not been recorded yet. */}
+      {circuitBreakerTripped && !breakerTrip ? (
         <Badge
           variant="destructive"
           className="text-[10px]"
@@ -225,6 +303,7 @@ export function FleetStatusBar({
         </Badge>
       ) : null}
 
+      {trip}
       {paused}
 
       {onOpenTriage ? (

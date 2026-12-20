@@ -69,7 +69,11 @@ processed.
 | `harness.version.adopted` | `origin`, `componentCount`, `byPolicy` | `AdoptHarnessVersionUseCase` |
 | `harness.version.rejected` | `origin`, `withFeedback` (whether a reason was given; never its text) | `RejectHarnessVersionUseCase` |
 | `harness.version.rolled-back` | `origin`, `restoredPrevious` | `RollbackHarnessVersionUseCase` |
+| `harness.version.regression-detected` | `origin`, `autoRolledBack` | `CheckHarnessRegressionUseCase` |
 | `harness.refinement.finished` | `mode` (reflect, explore), `status`, `k`, `rollouts`, `sessions` | Reflect and Explore refinements |
+| `fleet.breaker.tripped` | `trigger` (consecutive_failures, failure_rate), `source` (worker, daemon), `autoPaused` | `EvaluateFleetBreakerUseCase`, once per recorded trip (spec 152) |
+| `approval.audit.completed` | `mechanism`, `gate`, `verdict` (agree, disagree, inconclusive), `severity`, `independence`, `duration` bucket | `RunApprovalAuditUseCase`, once per finished audit (spec 154) |
+| `fleet.controller.decided` | `kind` (admission_order, hold, retry, no_action), `status`, `mode` (advisory, autonomous), `queued`, `holds`, `retries` counts | `RunFleetControllerUseCase`, once per controller tick that reached a decision (spec 155) |
 
 **Never sent:** prompts, code, file paths, repository or branch names, feature titles, local ids,
 or error messages. Property types are declared per event (`TelemetryEventPropertyMap` in

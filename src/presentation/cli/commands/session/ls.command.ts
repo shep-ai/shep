@@ -21,6 +21,7 @@ import { fmt } from '../../ui/formatters.js';
 import type { AgentSession } from '@/domain/generated/output.js';
 import { AgentType } from '@/domain/generated/output.js';
 import { getCliI18n } from '../../i18n.js';
+import { formatAgo } from '../../ui/relative-time.js';
 
 export function createLsCommand(): Command {
   const t = getCliI18n().t;
@@ -199,20 +200,9 @@ function resolveAgentType(opts: {
 
 export function formatRelativeTime(date: Date | string | undefined): string {
   if (!date) return colors.muted('-');
-
   const d = date instanceof Date ? date : new Date(date);
   if (isNaN(d.getTime())) return colors.muted('-');
-
-  const diffMs = Date.now() - d.getTime();
-  const diffSeconds = Math.floor(diffMs / 1000);
-  const diffMinutes = Math.floor(diffSeconds / 60);
-  const diffHours = Math.floor(diffMinutes / 60);
-  const diffDays = Math.floor(diffHours / 24);
-
-  if (diffDays > 0) return `${diffDays}d ago`;
-  if (diffHours > 0) return `${diffHours}h ago`;
-  if (diffMinutes > 0) return `${diffMinutes}m ago`;
-  return 'just now';
+  return formatAgo(d, { underAMinute: 'just now' });
 }
 
 function truncate(text: string, maxLength: number): string {

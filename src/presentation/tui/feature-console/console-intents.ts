@@ -12,6 +12,7 @@ import type {
 import type { FeatureConsoleRow } from '@/application/use-cases/feature-console/feature-console.types.js';
 import type { ConsoleExplore, ConsoleNewFeature } from './console-create.js';
 import type { HarnessAnswer, HarnessDecisionItem } from './harness-decisions.js';
+import type { FleetControllerActionItem } from '@/application/use-cases/fleet/controller/fleet-controller-actions.js';
 
 /** What the view asks the app to do. */
 export interface FeatureConsoleIntents {
@@ -38,6 +39,7 @@ export interface FeatureConsoleIntents {
   answerChat(row: FeatureConsoleRow, answers: Record<string, string>): void;
   /** Adopt or reject a learned-harness change through the inbox (spec 150). */
   answerHarnessDecision(item: HarnessDecisionItem, answer: HarnessAnswer): void;
+  performFleetController(item: FleetControllerActionItem): void;
   /** Create a feature, with this feature's Explore choice (spec 150). */
   createFeature(input: ConsoleNewFeature): void;
   quit(): void;
@@ -51,6 +53,8 @@ export interface FeatureConsoleViewDeps {
   intents: FeatureConsoleIntents;
   /** The console can list and answer learned-harness changes (spec 150). */
   harnessDecisions?: boolean;
+  /** The fleet controller overlay (spec 155), offered while its flag is on. */
+  fleetController?: boolean;
   /** The console can create features (spec 150). */
   newFeature?: boolean;
   /** Present only while the selfLearning flag is on: the create form offers Explore. */

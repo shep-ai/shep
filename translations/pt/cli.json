@@ -78,7 +78,11 @@
         "failed": "Falha ao configurar padrões de fluxo de trabalho",
         "maxParallelOption": "Máximo de recursos executando um agente ao mesmo tempo (0 = ilimitado)",
         "maxParallelUnlimited": "Sem limite de recursos paralelos",
-        "maxParallelSet": "Executando no máximo {{limit}} recursos em paralelo"
+        "maxParallelSet": "Executando no máximo {{limit}} recursos em paralelo",
+        "breakerAutoPauseOption": "Pausar a fila de admissão quando o disjuntor da frota disparar (padrão)",
+        "noBreakerAutoPauseOption": "Relatar disparos sem pausar a fila de admissão",
+        "breakerAutoPauseOn": "Pausa automática: ativada — um disparo estaciona a fila de admissão",
+        "breakerAutoPauseOff": "Pausa automática: desativada — um disparo é relatado, a fila continua"
       },
       "language": {
         "description": "Configurar idioma de exibição",
@@ -1651,7 +1655,12 @@
         "urgencyOption": "Valor de cada sinal urgente",
         "strategicOption": "Valor adicionado a uma aposta estratégica",
         "capacityOption": "Horas de revisão humana por semana",
-        "current": "alcance {{reach}} · receita {{revenue}} · urgência {{urgency}} · estratégico {{strategic}} · capacidade {{capacity}} h/semana"
+        "current": "alcance {{reach}} · receita {{revenue}} · urgência {{urgency}} · estratégico {{strategic}} · capacidade {{capacity}} h/semana",
+        "calibrateOption": "Calibrar estimativas pelos resultados (padrão)",
+        "noCalibrateOption": "Pontuar só com as estimativas guardadas",
+        "calibration": "Calibração pelos resultados: {{state}}",
+        "calibrationOn": "ativada",
+        "calibrationOff": "desativada"
       },
       "evidenceParts": {
         "signals_one": "{{count}} sinal",
@@ -1849,7 +1858,10 @@
         "hours": "As horas reais de revisão são {{ratio}}× as estimativas ({{timed}} registradas)",
         "noHours": "Nenhuma hora real de revisão registrada ainda",
         "solved": "{{solved}} de {{judged}} resultados julgados resolvidos",
-        "noVerdicts": "Nenhum resultado julgado ainda"
+        "noVerdicts": "Nenhum resultado julgado ainda",
+        "applied": "as estimativas são calibradas: horas de revisão ×{{hoursFactor}}",
+        "needs": "a calibração precisa de resultados com horas de revisão: {{timed}} de {{min}}",
+        "neutral": "as estimativas coincidem com os resultados"
       }
     },
     "autopilot": {
@@ -2034,14 +2046,18 @@
         "parent": "Versão pai",
         "sourceFeature": "Aprendida da feature",
         "notes": "Notas",
-        "reason": "Motivo"
+        "reason": "Motivo",
+        "adoptedBy": "Adotado por",
+        "kept": "Mantido",
+        "keptValue": "por {{by}} em {{date}}, apesar de uma regressão"
       },
       "status": {
         "description": "Mostrar o harness aprendido com que este repositório é executado",
         "title": "Harness aprendido",
         "none": "Nada está adotado — este repositório é executado com o harness base.",
         "candidates": "Candidatas aguardando revisão: {{count}} — veja `shep learn history`",
-        "noCandidates": "Nenhuma candidata está aguardando revisão."
+        "noCandidates": "Nenhuma candidata está aguardando revisão.",
+        "regressed": "A versão atual regrediu face à anterior — reverta com `shep learn rollback` ou mantenha com `shep learn keep`"
       },
       "history": {
         "description": "Listar as versões do harness aprendido com suas métricas de resultado, da mais recente para a mais antiga",
@@ -2060,7 +2076,8 @@
           "merged": "MESCLADAS",
           "ciFixes": "CORREÇÕES CI",
           "trend": "TENDÊNCIA"
-        }
+        },
+        "kept": "{{trend}} (mantido)"
       },
       "show": {
         "description": "Mostrar uma versão: seus componentes, os veredictos das alterações e o diff com a versão pai",
@@ -2163,6 +2180,117 @@
           "overBudget": "Orçamento excedido",
           "failed": "Falhou"
         }
+      },
+      "keep": {
+        "description": "Manter o harness adotado deste repositório apesar da regressão",
+        "kept": "{{id}} mantido apesar da regressão",
+        "refused": "Nada foi mantido: {{reason}}"
+      }
+    },
+    "audits": {
+      "description": "Auditoria independente de aprovações feitas sem uma pessoa",
+      "failed": "O comando de auditoria de aprovações falhou",
+      "idArg": "Id da auditoria, ou o início dele",
+      "notFound": "Nenhuma auditoria corresponde a {{id}}",
+      "none": "Nenhuma auditoria encontrada.",
+      "proposes": "propõe:",
+      "yes": "sim",
+      "showTitle": "Auditoria {{id}}",
+      "resolved": "A auditoria {{id}} agora está {{resolution}}",
+      "summaryValue": "Auditorias: {{disagreed}} de {{audited}} discordaram ({{rate}}) em {{days}} dias; {{held}} merges retidos",
+      "summaryNone": "Auditorias: nada auditado em {{days}} dias",
+      "summaryLabel": "Auditorias de aprovações",
+      "fields": {
+        "feature": "Funcionalidade",
+        "gate": "Portão",
+        "mechanism": "Aprovada por",
+        "approved": "Aprovada em",
+        "status": "Status",
+        "verdict": "Veredito",
+        "severity": "Gravidade",
+        "independence": "Independência",
+        "evidence": "Diff obtido de",
+        "proposal": "Proposta",
+        "resolution": "Resolução",
+        "holdsMerge": "Segura o merge",
+        "findings": "Constatações"
+      },
+      "list": {
+        "description": "Lista as auditorias de aprovações, mais recentes primeiro",
+        "disagreementsOption": "Só discordâncias",
+        "featureOption": "Só esta funcionalidade",
+        "mechanismOption": "Só este caminho de aprovação",
+        "badMechanism": "--mechanism deve ser um de: {{values}}"
+      },
+      "show": {
+        "description": "Mostra uma auditoria com suas constatações"
+      },
+      "ack": {
+        "description": "Marca uma auditoria como vista e libera a retenção do merge"
+      },
+      "dismiss": {
+        "description": "Descarta a discordância de uma auditoria e libera a retenção do merge"
+      },
+      "apply": {
+        "description": "Aplica o endurecimento de guardrail proposto por uma auditoria"
+      },
+      "revert": {
+        "description": "Reverte um endurecimento aplicado para as regras exatas de antes"
+      },
+      "run": {
+        "description": "Roda uma auditoria agora, ou todas as pendentes",
+        "cannotRun": "A auditoria {{id}} não pode rodar agora (desconhecida, em andamento ou já feita, ou o flag está desligado)",
+        "ranOne": "Auditoria {{id}}: {{verdict}}",
+        "ranDue": "{{audited}} auditorias rodadas; {{skipped}} puladas acima do orçamento diário"
+      }
+    },
+    "fleetController": {
+      "description": "O controlador da frota gerido por um agente: ordem de admissão, retenções e novas tentativas",
+      "failed": "O comando do controlador da frota falhou",
+      "idArg": "Id da proposta ou retenção, ou o início dele",
+      "title": "Controlador da frota",
+      "off": "(desligado — ative a flag fleetController)",
+      "bounds": "Decide no máximo a cada {{minDecisionIntervalMinutes}} min · atrasa uma funcionalidade no máximo {{maxPositionShift}} posições · admite primeiro o que espera há {{maxQueueWaitMinutes}} min · retém no máximo {{holdMaxMinutes}} min · repete {{maxRetriesPerTick}} por decisão, {{maxAutoRetriesPerFeature}} por execução",
+      "nextUp": "A seguir",
+      "emptyQueue": "Nada na fila.",
+      "holds": "Retenções",
+      "proposals": "Propostas",
+      "recent": "Decisões recentes",
+      "none": "Nenhuma.",
+      "held": "retida",
+      "priority": "prioridade {{priority}}",
+      "score": "pontuação {{score}}",
+      "until": "faltam {{minutes}} min",
+      "applyHint": "Aplique com: shep fleet controller apply {{id}}",
+      "statusLine": "Controlador da frota: {{mode}} · {{holds}} retenções · {{proposals}} propostas · {{plan}}",
+      "planAge": "plano de {{minutes}} min atrás",
+      "noPlan": "ordem de chegada",
+      "show": {
+        "description": "Mostrar o modo, a ordem seguinte, as retenções, as propostas e as decisões recentes do controlador"
+      },
+      "set": {
+        "description": "Definir o modo e os limites do controlador",
+        "modeOption": "advisory (só propõe) ou autonomous (aplica)",
+        "boundOption": "Novo valor para {{bound}}",
+        "badMode": "--mode deve ser um de: {{values}}",
+        "saved": "Controlador da frota salvo ({{mode}})"
+      },
+      "apply": {
+        "description": "Aplicar uma proposta do modo Advisory",
+        "done": "Proposta {{id}} aplicada"
+      },
+      "lift": {
+        "description": "Remover uma retenção; a decisão que a criou fica anulada",
+        "done": "Retenção {{id}} removida"
+      },
+      "clearPlan": {
+        "description": "Limpar o plano de admissão ativo; volta a ordem de chegada",
+        "done": "Plano de admissão limpo"
+      },
+      "decisions": {
+        "description": "Listar as decisões do controlador, das mais recentes para as mais antigas",
+        "limitOption": "Quantas listar (padrão 20)",
+        "badLimit": "--limit deve ser um número inteiro de pelo menos 1"
       }
     }
   },

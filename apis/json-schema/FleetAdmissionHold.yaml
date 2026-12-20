@@ -1,0 +1,35 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetAdmissionHold.yaml
+type: object
+properties:
+  scope:
+    $ref: FleetHoldScope.yaml
+    description: What the hold parks
+  agentType:
+    $ref: AgentType.yaml
+    description: Set when scope is AgentType
+  repositoryPath:
+    type: string
+    description: Set when scope is Repository
+  reason:
+    type: string
+    description: Rationale shown to the user
+  decisionId:
+    type: string
+    description: Decision that placed it
+  expiresAt:
+    type: string
+    format: date-time
+    description: Hard end, at most holdMaxMinutes after createdAt
+  liftedAt:
+    type: string
+    format: date-time
+    description: When a person lifted it
+required:
+  - scope
+  - reason
+  - decisionId
+  - expiresAt
+allOf:
+  - $ref: BaseEntity.yaml
+description: A time-capped hold the fleet controller placed on one agent type or repository

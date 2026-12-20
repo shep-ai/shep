@@ -126,6 +126,7 @@ export function createSettingsRepositoryDouble(
     update: vi.fn(async (s: Settings) => {
       holder.current = s;
     }),
+    recordBreakerTrip: vi.fn(async () => false),
   };
 }
 

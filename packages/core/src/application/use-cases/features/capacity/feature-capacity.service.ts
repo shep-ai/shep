@@ -20,7 +20,7 @@
 import { injectable, inject } from 'tsyringe';
 import type { IFeatureRepository } from '../../../ports/output/repositories/feature-repository.interface.js';
 import type { ISettingsRepository } from '../../../ports/output/repositories/settings.repository.interface.js';
-import type { SdlcLifecycle } from '../../../../domain/generated/output.js';
+import type { Feature, SdlcLifecycle } from '../../../../domain/generated/output.js';
 import {
   RUNNING_LIFECYCLES,
   SLOT_RELEASING_RUN_STATUSES,
@@ -31,6 +31,11 @@ import {
   resolveConfiguredMaxParallelFeatures,
   resolveMaxParallelFeatures,
 } from '../../../../domain/shared/parallel-feature-limit.js';
+import {
+  FIFO_ADMISSION,
+  FleetAdmissionPolicy,
+  type AdmissionOrdering,
+} from './fleet-admission-policy.js';
 
 /** A feature waiting for a slot, with its 1-based place in the queue. */
 export interface QueuedFeaturePosition {
@@ -38,6 +43,8 @@ export interface QueuedFeaturePosition {
   /** 1-based: the next feature to be admitted is position 1. */
   position: number;
   queuedAt: Date;
+  /** A fleet controller hold keeps it queued (spec 155); held features are listed last. */
+  held?: true;
 }
 
 /** What a caller must still be true when it takes a slot. */
@@ -93,7 +100,11 @@ export class FeatureCapacityService {
     @inject('IFeatureRepository')
     private readonly featureRepo: IFeatureRepository,
     @inject('ISettingsRepository')
-    private readonly settingsRepository: ISettingsRepository
+    private readonly settingsRepository: ISettingsRepository,
+    // Positions follow the order the drain admits in (spec 155); built by hand
+    // without a policy, that is arrival order.
+    @inject(FleetAdmissionPolicy)
+    private readonly admission: AdmissionOrdering = FIFO_ADMISSION
   ) {}
 
   /**
@@ -222,7 +233,7 @@ export class FeatureCapacityService {
     // what the UI renders, and "unlimited" is a lie for a parked fleet.
     const limit = resolveConfiguredMaxParallelFeatures(settings);
     const running = await this.getRunningCount();
-    const queued = await this.featureRepo.listQueued();
+    const queue = await this.orderedQueue();
 
     const unlimited = limit === UNLIMITED_PARALLEL_FEATURES;
 
@@ -232,11 +243,7 @@ export class FeatureCapacityService {
       paused,
       running,
       available: paused ? 0 : unlimited ? null : Math.max(0, limit - running),
-      queue: queued.map((feature, index) => ({
-        featureId: feature.id,
-        position: index + 1,
-        queuedAt: feature.queuedAt instanceof Date ? feature.queuedAt : new Date(feature.queuedAt),
-      })),
+      queue,
     };
   }
 
@@ -245,8 +252,21 @@ export class FeatureCapacityService {
    * queued. Presentation reads this instead of re-deriving it from the entity.
    */
   async getQueuePosition(featureId: string): Promise<number | undefined> {
-    const queued = await this.featureRepo.listQueued();
-    const index = queued.findIndex((feature) => feature.id === featureId);
-    return index === -1 ? undefined : index + 1;
+    return (await this.orderedQueue()).find((entry) => entry.featureId === featureId)?.position;
+  }
+
+  /** The queue in admission order, held features last and marked. */
+  private async orderedQueue(): Promise<QueuedFeaturePosition[]> {
+    const { order, held } = await this.admission.order(await this.featureRepo.listQueued());
+    const position = (feature: Feature, index: number, isHeld: boolean): QueuedFeaturePosition => ({
+      featureId: feature.id,
+      position: index + 1,
+      queuedAt: feature.queuedAt instanceof Date ? feature.queuedAt : new Date(feature.queuedAt!),
+      ...(isHeld && { held: true as const }),
+    });
+    return [
+      ...order.map((feature, index) => position(feature, index, false)),
+      ...held.map((feature, index) => position(feature, order.length + index, true)),
+    ];
   }
 }

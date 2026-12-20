@@ -1,0 +1,7 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: BreakerEvaluationSource.yaml
+type: string
+enum:
+  - worker
+  - daemon
+description: Which process evaluated the fleet circuit breaker

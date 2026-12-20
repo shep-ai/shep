@@ -13,6 +13,7 @@ import { renderDetailView } from '../../ui/index.js';
 import { getCliI18n } from '../../i18n.js';
 import { report, runCommand } from '../command-result.js';
 import { printPass } from '../autopilot/format-pass.js';
+import { formatAuditSummary } from '../fleet/audits.command.js';
 
 function createStatusCommand(): Command {
   const t = getCliI18n().t;
@@ -72,6 +73,10 @@ function createStatusCommand(): Command {
                           ? 'cli:commands.autopilot.on'
                           : 'cli:commands.autopilot.off'
                       ),
+                    },
+                    {
+                      label: t('cli:commands.audits.summaryLabel'),
+                      value: formatAuditSummary(status.approvalAudit),
                     },
                   ],
                 },

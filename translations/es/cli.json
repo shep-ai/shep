@@ -78,7 +78,11 @@
         "failed": "Error al configurar los valores predeterminados del flujo de trabajo",
         "maxParallelOption": "Máximo de funcionalidades ejecutando un agente a la vez (0 = sin límite)",
         "maxParallelUnlimited": "Sin límite de funcionalidades paralelas",
-        "maxParallelSet": "Ejecutando como máximo {{limit}} funcionalidades en paralelo"
+        "maxParallelSet": "Ejecutando como máximo {{limit}} funcionalidades en paralelo",
+        "breakerAutoPauseOption": "Pausar la cola de admisión cuando se active el disyuntor de la flota (predeterminado)",
+        "noBreakerAutoPauseOption": "Informar de los disparos sin pausar la cola de admisión",
+        "breakerAutoPauseOn": "Pausa automática: activada — un disparo detiene la cola de admisión",
+        "breakerAutoPauseOff": "Pausa automática: desactivada — un disparo se informa y la cola sigue avanzando"
       },
       "language": {
         "description": "Configurar el idioma de visualización",
@@ -1651,7 +1655,12 @@
         "urgencyOption": "Valor de cada señal urgente",
         "strategicOption": "Valor añadido a una apuesta estratégica",
         "capacityOption": "Horas de revisión humana por semana",
-        "current": "alcance {{reach}} · ingresos {{revenue}} · urgencia {{urgency}} · estratégico {{strategic}} · capacidad {{capacity}} h/semana"
+        "current": "alcance {{reach}} · ingresos {{revenue}} · urgencia {{urgency}} · estratégico {{strategic}} · capacidad {{capacity}} h/semana",
+        "calibrateOption": "Calibrar estimaciones con los resultados (predeterminado)",
+        "noCalibrateOption": "Puntuar solo con las estimaciones guardadas",
+        "calibration": "Calibración con resultados: {{state}}",
+        "calibrationOn": "activada",
+        "calibrationOff": "desactivada"
       },
       "evidenceParts": {
         "signals_one": "{{count}} señal",
@@ -1849,7 +1858,10 @@
         "hours": "Las horas reales de revisión son {{ratio}}× las estimadas ({{timed}} registradas)",
         "noHours": "Aún no hay horas reales de revisión",
         "solved": "{{solved}} de {{judged}} resultados juzgados resueltos",
-        "noVerdicts": "Aún no se ha juzgado ningún resultado"
+        "noVerdicts": "Aún no se ha juzgado ningún resultado",
+        "applied": "las estimaciones se calibran: horas de revisión ×{{hoursFactor}}",
+        "needs": "la calibración necesita resultados con horas de revisión: {{timed}} de {{min}}",
+        "neutral": "las estimaciones coinciden con los resultados"
       }
     },
     "autopilot": {
@@ -2034,14 +2046,18 @@
         "parent": "Versión padre",
         "sourceFeature": "Aprendida del feature",
         "notes": "Notas",
-        "reason": "Motivo"
+        "reason": "Motivo",
+        "adoptedBy": "Adoptado por",
+        "kept": "Conservado",
+        "keptValue": "por {{by}} el {{date}}, pese a una regresión"
       },
       "status": {
         "description": "Mostrar el harness aprendido con el que se ejecuta este repositorio",
         "title": "Harness aprendido",
         "none": "No hay nada adoptado: este repositorio se ejecuta con el harness base.",
         "candidates": "Candidatas pendientes de revisión: {{count}} — consulta `shep learn history`",
-        "noCandidates": "No hay candidatas pendientes de revisión."
+        "noCandidates": "No hay candidatas pendientes de revisión.",
+        "regressed": "La versión actual retrocedió frente a la anterior: revierte con `shep learn rollback` o consérvala con `shep learn keep`"
       },
       "history": {
         "description": "Listar las versiones del harness aprendido con sus métricas de resultados, de la más reciente a la más antigua",
@@ -2060,7 +2076,8 @@
           "merged": "FUSIONADAS",
           "ciFixes": "ARREGLOS CI",
           "trend": "TENDENCIA"
-        }
+        },
+        "kept": "{{trend}} (conservado)"
       },
       "show": {
         "description": "Mostrar una versión: sus componentes, los veredictos de sus cambios y el diff con su versión padre",
@@ -2163,6 +2180,117 @@
           "overBudget": "Presupuesto superado",
           "failed": "Falló"
         }
+      },
+      "keep": {
+        "description": "Conservar el arnés adoptado de este repositorio pese a su regresión",
+        "kept": "{{id}} se conservó pese a su regresión",
+        "refused": "No se conservó nada: {{reason}}"
+      }
+    },
+    "audits": {
+      "description": "Auditoría independiente de aprobaciones hechas sin una persona",
+      "failed": "Falló el comando de auditoría de aprobaciones",
+      "idArg": "Id de la auditoría o su inicio",
+      "notFound": "Ninguna auditoría coincide con {{id}}",
+      "none": "No hay auditorías que coincidan.",
+      "proposes": "propone:",
+      "yes": "sí",
+      "showTitle": "Auditoría {{id}}",
+      "resolved": "La auditoría {{id}} ahora está {{resolution}}",
+      "summaryValue": "Auditorías: {{disagreed}} de {{audited}} en desacuerdo ({{rate}}) en {{days}} días; {{held}} fusiones retenidas",
+      "summaryNone": "Auditorías: nada auditado en {{days}} días",
+      "summaryLabel": "Auditorías de aprobaciones",
+      "fields": {
+        "feature": "Funcionalidad",
+        "gate": "Puerta",
+        "mechanism": "Aprobada por",
+        "approved": "Aprobada el",
+        "status": "Estado",
+        "verdict": "Veredicto",
+        "severity": "Gravedad",
+        "independence": "Independencia",
+        "evidence": "Diff tomado de",
+        "proposal": "Propuesta",
+        "resolution": "Resolución",
+        "holdsMerge": "Retiene la fusión",
+        "findings": "Hallazgos"
+      },
+      "list": {
+        "description": "Lista las auditorías de aprobaciones, las más recientes primero",
+        "disagreementsOption": "Solo desacuerdos",
+        "featureOption": "Solo esta funcionalidad",
+        "mechanismOption": "Solo esta vía de aprobación",
+        "badMechanism": "--mechanism debe ser uno de: {{values}}"
+      },
+      "show": {
+        "description": "Muestra una auditoría con sus hallazgos"
+      },
+      "ack": {
+        "description": "Da por vista una auditoría y libera la retención de su fusión"
+      },
+      "dismiss": {
+        "description": "Descarta el desacuerdo de una auditoría y libera la retención de su fusión"
+      },
+      "apply": {
+        "description": "Aplica el endurecimiento de guardrail que propone una auditoría"
+      },
+      "revert": {
+        "description": "Revierte un endurecimiento aplicado a las reglas exactas de antes"
+      },
+      "run": {
+        "description": "Ejecuta una auditoría ahora, o todas las pendientes",
+        "cannotRun": "La auditoría {{id}} no puede ejecutarse ahora (desconocida, en curso o ya hecha, o el flag está desactivado)",
+        "ranOne": "Auditoría {{id}}: {{verdict}}",
+        "ranDue": "Se ejecutaron {{audited}} auditorías; {{skipped}} omitidas por el presupuesto diario"
+      }
+    },
+    "fleetController": {
+      "description": "El controlador de la flota gestionado por un agente: orden de admisión, retenciones y reintentos",
+      "failed": "El comando del controlador de la flota falló",
+      "idArg": "Id de la propuesta o retención, o su comienzo",
+      "title": "Controlador de la flota",
+      "off": "(apagado — activa el indicador fleetController)",
+      "bounds": "Decide como mucho cada {{minDecisionIntervalMinutes}} min · retrasa una funcionalidad como mucho {{maxPositionShift}} puestos · admite primero lo que espera {{maxQueueWaitMinutes}} min · retiene como mucho {{holdMaxMinutes}} min · reintenta {{maxRetriesPerTick}} por decisión, {{maxAutoRetriesPerFeature}} por ejecución",
+      "nextUp": "A continuación",
+      "emptyQueue": "No hay nada en cola.",
+      "holds": "Retenciones",
+      "proposals": "Propuestas",
+      "recent": "Decisiones recientes",
+      "none": "Ninguna.",
+      "held": "retenida",
+      "priority": "prioridad {{priority}}",
+      "score": "puntuación {{score}}",
+      "until": "quedan {{minutes}} min",
+      "applyHint": "Aplícala con: shep fleet controller apply {{id}}",
+      "statusLine": "Controlador de la flota: {{mode}} · {{holds}} retenciones · {{proposals}} propuestas · {{plan}}",
+      "planAge": "plan de hace {{minutes}} min",
+      "noPlan": "orden de llegada",
+      "show": {
+        "description": "Mostrar el modo, el orden siguiente, las retenciones, las propuestas y las decisiones recientes del controlador"
+      },
+      "set": {
+        "description": "Fijar el modo y los límites del controlador",
+        "modeOption": "advisory (solo propone) o autonomous (aplica)",
+        "boundOption": "Nuevo valor para {{bound}}",
+        "badMode": "--mode debe ser uno de: {{values}}",
+        "saved": "Controlador de la flota guardado ({{mode}})"
+      },
+      "apply": {
+        "description": "Aplicar una propuesta del modo Advisory",
+        "done": "Propuesta {{id}} aplicada"
+      },
+      "lift": {
+        "description": "Levantar una retención; la decisión que la puso queda anulada",
+        "done": "Retención {{id}} levantada"
+      },
+      "clearPlan": {
+        "description": "Borrar el plan de admisión activo; vuelve el orden de llegada",
+        "done": "Plan de admisión borrado"
+      },
+      "decisions": {
+        "description": "Listar las decisiones del controlador, de la más reciente a la más antigua",
+        "limitOption": "Cuántas listar (20 por defecto)",
+        "badLimit": "--limit debe ser un número entero de al menos 1"
       }
     }
   },

@@ -143,6 +143,7 @@ export function createDefaultSettings(): Settings {
       workflowStarted: true,
       workflowCompleted: true,
       workflowFailed: true,
+      fleetBreakerTripped: true,
     },
   };
 
@@ -264,6 +265,9 @@ export function createDefaultSettings(): Settings {
     // Agent coordination of overlapping features is opt-in (spec 141).
     agentCoordination: false,
     selfLearning: false,
+    approvalAudit: false,
+    // The autonomous fleet controller is opt-in (spec 155).
+    fleetController: false,
   };
 
   const whatsapp: WhatsAppConfig = {

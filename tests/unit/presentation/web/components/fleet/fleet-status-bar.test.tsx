@@ -9,8 +9,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { FleetStatusBar } from '@/components/fleet/fleet-status-bar';
+import { FleetStatusBar, fleetBreakerAction } from '@/components/fleet/fleet-status-bar';
 import type { FleetStatusCounts } from '@shepai/core/domain/generated/output';
+import { FleetBreakerTrigger } from '@shepai/core/domain/generated/output';
 
 const COUNTS: FleetStatusCounts = {
   total: 52,
@@ -149,5 +150,92 @@ describe('FleetStatusBar', () => {
       expect(screen.getByTestId('fleet-queue-paused')).toBeInTheDocument();
       expect(screen.queryByTestId('fleet-resume-queue')).not.toBeInTheDocument();
     });
+  });
+
+  describe('the recorded breaker trip (spec 152)', () => {
+    const NOW = new Date('2026-12-15T12:00:00.000Z');
+    const TRIP = {
+      trippedAt: '2026-12-15T11:55:00.000Z',
+      reason: 'Consecutive failure threshold reached (4/4 runs failed in the last 15m)',
+      trigger: FleetBreakerTrigger.ConsecutiveFailures,
+    };
+    const PAUSED = { pausedAt: TRIP.trippedAt, reason: TRIP.reason };
+
+    it('shows when it tripped, with the reason', () => {
+      render(<FleetStatusBar counts={COUNTS} breakerTrip={TRIP} now={NOW} />);
+
+      const badge = screen.getByTestId('fleet-breaker-trip');
+      expect(badge).toHaveTextContent('breaker tripped 5m ago');
+      expect(badge).toHaveAttribute('title', expect.stringContaining('Consecutive failure'));
+    });
+
+    it('shows one breaker badge when the live state and the recorded trip agree', () => {
+      render(<FleetStatusBar counts={COUNTS} circuitBreakerTripped breakerTrip={TRIP} now={NOW} />);
+
+      expect(screen.queryByTestId('fleet-circuit-breaker')).not.toBeInTheDocument();
+      expect(screen.getByTestId('fleet-breaker-trip')).toHaveTextContent('breaker tripped 5m ago');
+    });
+
+    it('offers Acknowledge for an open trip when the queue is not paused', async () => {
+      const onResumeQueue = vi.fn();
+      render(
+        <FleetStatusBar
+          counts={COUNTS}
+          breakerTrip={TRIP}
+          now={NOW}
+          onResumeQueue={onResumeQueue}
+        />
+      );
+
+      await userEvent.click(screen.getByTestId('fleet-acknowledge-trip'));
+
+      expect(onResumeQueue).toHaveBeenCalledTimes(1);
+      expect(screen.queryByTestId('fleet-resume-queue')).not.toBeInTheDocument();
+    });
+
+    it('offers only Resume while the trip also paused the queue', () => {
+      render(
+        <FleetStatusBar
+          counts={COUNTS}
+          breakerTrip={TRIP}
+          queuePause={PAUSED}
+          now={NOW}
+          onResumeQueue={vi.fn()}
+        />
+      );
+
+      expect(screen.getByTestId('fleet-resume-queue')).toBeInTheDocument();
+      expect(screen.queryByTestId('fleet-acknowledge-trip')).not.toBeInTheDocument();
+    });
+
+    it('shows the trip and Acknowledge on an empty fleet too', () => {
+      render(
+        <FleetStatusBar
+          counts={{ ...COUNTS, total: 0 }}
+          breakerTrip={TRIP}
+          now={NOW}
+          onResumeQueue={vi.fn()}
+        />
+      );
+
+      expect(screen.getByTestId('fleet-breaker-trip')).toBeInTheDocument();
+      expect(screen.getByTestId('fleet-acknowledge-trip')).toBeInTheDocument();
+    });
+  });
+});
+
+describe('fleetBreakerAction', () => {
+  const TRIP = {
+    trippedAt: '2026-12-15T11:55:00.000Z',
+    reason: 'r',
+    trigger: FleetBreakerTrigger.ConsecutiveFailures,
+  };
+  const PAUSED = { pausedAt: TRIP.trippedAt, reason: 'r' };
+
+  it('resumes a paused queue, acknowledges an unpaused trip, and otherwise offers nothing', () => {
+    expect(fleetBreakerAction(PAUSED, TRIP)).toBe('resume');
+    expect(fleetBreakerAction(PAUSED, undefined)).toBe('resume');
+    expect(fleetBreakerAction(undefined, TRIP)).toBe('acknowledge');
+    expect(fleetBreakerAction(undefined, undefined)).toBeNull();
   });
 });

@@ -42,6 +42,9 @@ export interface LearnedHarnessVersionRow {
   source_feature_id: string | null;
   refinement_run_id: string | null;
   status_reason: string | null;
+  adopted_by: string | null;
+  regression_kept_at: number | null;
+  regression_kept_by: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -61,6 +64,9 @@ export function versionToRow(v: LearnedHarnessVersion): LearnedHarnessVersionRow
     source_feature_id: v.sourceFeatureId ?? null,
     refinement_run_id: v.refinementRunId ?? null,
     status_reason: v.statusReason ?? null,
+    adopted_by: v.adoptedBy ?? null,
+    regression_kept_at: v.regressionKeptAt ? ms(v.regressionKeptAt) : null,
+    regression_kept_by: v.regressionKeptBy ?? null,
     created_at: ms(v.createdAt),
     updated_at: ms(v.updatedAt),
   };
@@ -81,6 +87,14 @@ export function versionFromRow(r: LearnedHarnessVersionRow): LearnedHarnessVersi
     ...opt('sourceFeatureId', r.source_feature_id),
     ...opt('refinementRunId', r.refinement_run_id),
     ...opt('statusReason', r.status_reason),
+    ...opt('adoptedBy', r.adopted_by),
+    ...opt(
+      'regressionKeptAt',
+      r.regression_kept_at === null || r.regression_kept_at === undefined
+        ? null
+        : date(r.regression_kept_at)
+    ),
+    ...opt('regressionKeptBy', r.regression_kept_by),
     createdAt: date(r.created_at),
     updatedAt: date(r.updated_at),
   };

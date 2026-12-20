@@ -21,6 +21,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 import { SetFleetQueuePauseUseCase } from '@/application/use-cases/fleet/set-fleet-queue-pause.use-case.js';
 import type { Settings } from '@/domain/generated/output.js';
+import { FleetBreakerTrigger } from '@/domain/generated/output.js';
 
 function settingsWith(workflow: Record<string, unknown> = {}): Settings {
   return {
@@ -162,6 +163,46 @@ describe('SetFleetQueuePauseUseCase', () => {
       expect(settingsRepo.update).not.toHaveBeenCalled();
       // Still worth draining: the user asked for the fleet to be running.
       expect(admitQueued.execute).toHaveBeenCalledOnce();
+    });
+
+    it('acknowledges an open trip even when the queue was not paused (spec 152)', async () => {
+      // A trip recorded with auto-pause off parks nothing; without this branch
+      // it could never be acknowledged — and never re-announced.
+      settingsRepo.load.mockResolvedValue(
+        settingsWith({
+          breakerTrip: {
+            trippedAt: '2026-03-01T12:00:00.000Z',
+            reason: 'tripped',
+            trigger: FleetBreakerTrigger.ConsecutiveFailures,
+          },
+        })
+      );
+      const now = new Date('2026-03-01T12:30:00Z');
+
+      await expect(useCase.execute({ paused: false, now })).resolves.toBeNull();
+
+      expect(settingsRepo.update).toHaveBeenCalledOnce();
+      const written = settingsRepo.update.mock.calls[0][0] as Settings;
+      expect(written.workflow.breakerAcknowledgedAt).toEqual(now);
+      expect(written.workflow.queuePaused).toBeUndefined();
+      expect(admitQueued.execute).toHaveBeenCalledOnce();
+    });
+
+    it('does not re-acknowledge a trip that is already closed', async () => {
+      settingsRepo.load.mockResolvedValue(
+        settingsWith({
+          breakerTrip: {
+            trippedAt: '2026-03-01T12:00:00.000Z',
+            reason: 'tripped',
+            trigger: FleetBreakerTrigger.ConsecutiveFailures,
+          },
+          breakerAcknowledgedAt: '2026-03-01T12:10:00.000Z',
+        })
+      );
+
+      await useCase.execute({ paused: false, now: new Date('2026-03-01T12:30:00Z') });
+
+      expect(settingsRepo.update).not.toHaveBeenCalled();
     });
 
     it('reports success even when the drain cannot start anything yet', async () => {

@@ -1,0 +1,179 @@
+name: autonomous-fleet-controller
+summary: >
+  Reuse the spec 141 decision pattern (observe, bounded model choice, re-observe, enforce through
+  existing use cases) at fleet scope. Enforcement lives in a pure admission-order function and a
+  holds table read by the existing drain; no new agent infrastructure and no new libraries.
+
+relatedFeatures:
+  - 110-max-parallel-features
+  - 111-fleet-control-plane
+  - 141-agent-owned-conflict-coordination
+  - 093-agent-collaboration-supervision
+  - 132-autopilot
+  - 152-fleet-breaker-autonomy
+  - 153-closed-learning-loops
+  - 154-independent-approval-audit
+
+technologies:
+  - TypeScript
+  - TypeSpec
+  - tsyringe
+  - better-sqlite3
+  - Vitest
+
+relatedLinks: []
+
+decisions:
+  - title: Who decides, and how bounded
+    chosen: >-
+      Deterministic policy computes candidates and hard limits; a model chooses within them; the
+      answer is validated against the candidate set and re-checked against a fresh evidence
+      fingerprint before anything is enforced
+    rejected:
+      - Pure deterministic scheduler (priority formula) — that is constructor-owned policy, which is exactly the S3 = C the assessment already credits; it adds no agent-owned decision right
+      - Unbounded model control (model emits arbitrary actions) — a hallucinated or prompt-injected answer could stall the fleet or loosen safety limits
+      - Supervisor agent (spec 093) extended to fleet scope — the supervisor is per-gate and its policy is per-application; fleet admission is a different decision right with a different evidence set
+    rationale: >-
+      Spec 141 proved the shape: the model owns a genuine choice, deterministic code owns what the
+      choice may be and whether the world still matches the evidence. Every action the model can pick
+      is one the user could already take by hand, and none loosens a limit, so the worst valid answer
+      is a suboptimal but safe ordering.
+
+  - title: How the model is called
+    chosen: >-
+      IStructuredAgentCaller with a JSON schema, maxTurns 1, tools and MCP off, a bounded timeout and
+      the agent type resolved from settings (as RunDiscoveryUseCase does)
+    rejected:
+      - IAgentExecutorProvider.getExecutor() plus a hand-written parser (spec 141's approach) — duplicates JSON extraction the structured caller already owns
+      - A dedicated controller agent type — violates the agent-resolution rule; no component may hardcode an agent type
+    rationale: >-
+      The structured caller already handles native-schema and prompt-extraction providers, so the
+      controller stays agent-agnostic and gets typed output with one dependency.
+
+  - title: Where the admission plan lives
+    chosen: >-
+      In the decision record (payload JSON), applied at drain time by a pure function
+      orderAdmission(queued, plan, holds, bounds, now) behind an injectable FleetAdmissionPolicy
+    rejected:
+      - Rewriting Feature.queuedAt to reorder — queuedAt is the honest record of when the user asked (LESSONS "Two independent gates need two independent markers") and the starvation bound is measured from it
+      - A new Feature.admissionRank column — needs four edits per the Feature-column lesson, and a stale rank outlives the evidence that justified it
+    rationale: >-
+      The plan is a view over the queue, not a property of a feature. Keeping it in the decision
+      means it expires with the decision, FIFO is the natural fallback when there is no valid plan,
+      and the drain's existing claim and dependency logic are untouched.
+
+  - title: How starvation and over-reach are prevented
+    chosen: >-
+      Two derived bounds checked in the pure function: no feature placed more than maxPositionShift
+      (default 3) behind its FIFO position, and any feature older than maxQueueWaitMinutes (default
+      120) goes first in FIFO order regardless of plan
+    rejected:
+      - A per-feature bypass counter — a maintained counter drifts (LESSONS "A capacity count must be derived, never decremented")
+      - Trusting the model to be fair — fairness must be a property the code guarantees
+    rationale: Both bounds are derived from queuedAt and the queue itself on every drain, so they self-repair.
+
+  - title: Granularity of the scoped brake
+    chosen: Holds on exactly one agent type or one repository path, with a hard maximum duration
+    rejected:
+      - Per-feature holds — that is just "do not admit this feature", already possible by not starting it
+      - Holds on arbitrary predicates (agent type AND repo AND lifecycle) — harder to explain and to lift; can be added later
+    rationale: >-
+      The overview already refuses a scoped global pause because one repository's failures must not
+      stop every other repository. A scoped hold is the missing lever between "nothing" and "pause
+      everything", and these are the two scopes failure history can be grouped by today
+      (agent_runs.agent_type, features.repository_path).
+
+  - title: How user override is made durable
+    chosen: >-
+      Lifting a hold stamps overriddenAt; a scope is a hold candidate again only when it has a failure
+      finished after that stamp. Clearing the plan or switching mode marks the current decision
+      Overridden. The controller has no code path that clears a pause or writes limits.
+    rejected:
+      - A "do not touch" list the user maintains — another configuration surface to forget about
+      - Cooldown timers — arbitrary, and a scope that keeps failing after the lift should be re-held
+    rationale: Same shape as breakerAcknowledgedAt (spec 111/148), which users already understand.
+
+  - title: Policy storage
+    chosen: A singleton row in a new fleet_controller_policy table, read through IFleetControlRepository
+    rejected:
+      - New columns on the settings table — each column needs mapper, INSERT and UPDATE edits (LESSONS) and settings is already wide
+      - Reuse SupervisorPolicy — per-application and per-gate, not fleet-wide
+    rationale: Follows the autopilot_policies precedent (spec 132) and keeps controller config in one place.
+
+  - title: When the controller runs
+    chosen: >-
+      Model decisions only on spec 152's daemon fleet tick (at most one per minDecisionIntervalMinutes,
+      default 5), after the breaker evaluates; queue events and every drain only re-apply the stored
+      plan and holds, which is deterministic and needs no model call
+    rejected:
+      - A model call on every drain — puts a network call with a 30 s timeout on the critical path of starting a feature
+      - Running from GetFleetOverviewUseCase — repeats the "acts only when someone looks" defect spec 152 removes
+    rationale: The drain stays fast and deterministic; decisions refresh often enough for queue dynamics measured in minutes.
+
+  - title: Value hints for ordering
+    chosen: >-
+      Resolve through existing links only — Investigation.featureId → WorkItem.priority, and
+      Opportunity.workItemId → scoreOpportunity — and report "unscored" otherwise
+    rejected:
+      - Add Feature.opportunityId — scope creep with a four-edit Feature column; no producer sets it today
+    rationale: Autopilot-created fixes (the urgent work this most helps) already carry the chain; manual features remain FIFO-equal.
+
+openQuestions: []
+
+content: |
+  ## Status
+
+  - **Phase:** Research
+  - **Updated:** 2026-12-15
+
+  ## Current behaviour (verified against main at b514e0d)
+
+  - `AdmitQueuedFeaturesUseCase.execute()` drains `featureRepo.listQueued()`, which is
+    `ORDER BY queued_at ASC` (`sqlite-feature.repository.ts`). Admission is strict FIFO, skipping a
+    feature whose parent has not landed without consuming its slot.
+  - The drain runs from lifecycle transitions, settings updates, feature deletion, agent stop and
+    the worker's own completion (`feature-agent-worker.ts`). It refuses everything while
+    `isPaused()`.
+  - `GetFleetOverviewUseCase` evaluates the breaker on read and refuses to pause from a
+    repository-scoped read. Spec 152 moves the evaluation onto a daemon tick.
+  - `RetryFailedFleetFeaturesUseCase` accepts `featureIds`, retries only the `crash` triage
+    category, and refuses once up front while paused.
+  - `IFleetRepository` exposes global or repository-scoped consecutive failures and rolling failure
+    rate; nothing groups failures by agent type.
+  - `CoordinateFeatureConflictsUseCase` (spec 141) is the precedent for a flag-gated, agent-owned,
+    fingerprint-revalidated decision.
+  - Features carry no work-item or opportunity id; `Investigation.featureId` and
+    `Opportunity.workItemId` are the only existing links.
+
+  ## Technology Decisions
+
+  See `decisions` above. Summary: reuse `IStructuredAgentCaller`; keep the plan in the decision
+  record and apply it through a pure `orderAdmission()` function; scoped holds in their own table;
+  policy in its own singleton table; model calls only on the fleet tick.
+
+  ## Library Analysis
+
+  No new libraries. Uses the existing stack (tsyringe, better-sqlite3, umzug migrations, TypeSpec
+  codegen, Vitest, Storybook, Playwright).
+
+  ## Security Considerations
+
+  - **Prompt injection.** Feature names, descriptions and failure reasons are user and agent
+    authored. They enter the prompt as quoted data with a length cap; the answer is accepted only
+    if every id and scope it names is in the deterministic candidate set, so injected text can at
+    worst choose among actions that are already safe.
+  - **No privilege growth.** The controller's enforcement use case depends only on the holds/plan
+    store and `RetryFailedFleetFeaturesUseCase`. It does not inject `SetFleetQueuePauseUseCase`,
+    `UpdateSettingsUseCase` or approval use cases, and an architecture test locks that in.
+  - **Telemetry.** One content-free event (`fleet_controller_decision`: kind, status, mode, counts).
+    No ids, names, paths or rationale, per docs/telemetry.md.
+
+  ## Performance Implications
+
+  - Flag off: one settings read for the flag check; no controller table queries and the queue is
+    returned in its original FIFO order.
+  - Flag on: the drain adds one indexed read of the active plan and active holds per drain, and the
+    ordering is O(n log n) over the queue (tens of items).
+  - One model call per tick at most, never on the drain path; bounded by timeout.
+  - Scoped failure statistics use the existing agent_runs indexes from migration 143; the query is
+    one GROUP BY over the breaker's window.

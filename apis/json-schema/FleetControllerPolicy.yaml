@@ -1,0 +1,66 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: FleetControllerPolicy.yaml
+type: object
+properties:
+  mode:
+    $ref: FleetControllerMode.yaml
+    description: How much the controller may do
+  minDecisionIntervalMinutes:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Minimum minutes between model decisions (1-60)
+  maxPositionShift:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Furthest a feature may be placed behind its arrival position (0-10)
+  maxQueueWaitMinutes:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Minutes after which a queued feature is admitted first, in arrival order (10-1440)
+  holdMinFailures:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Failures of one scope in the breaker window before a hold is a candidate
+  holdMinSample:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Finished runs of one scope in the breaker window before its failure rate counts
+  holdFailureRatePercent:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Failure rate percent of one scope before a hold is a candidate
+  holdMaxMinutes:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Cap on any hold's duration in minutes (5-240)
+  maxRetriesPerTick:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Retries one decision may make (0-10)
+  maxAutoRetriesPerFeature:
+    type: integer
+    minimum: -2147483648
+    maximum: 2147483647
+    description: Controller retries per failed agent run (0-3)
+required:
+  - mode
+  - minDecisionIntervalMinutes
+  - maxPositionShift
+  - maxQueueWaitMinutes
+  - holdMinFailures
+  - holdMinSample
+  - holdFailureRatePercent
+  - holdMaxMinutes
+  - maxRetriesPerTick
+  - maxAutoRetriesPerFeature
+allOf:
+  - $ref: BaseEntity.yaml
+description: The fleet controller's mode and hard bounds (one row)

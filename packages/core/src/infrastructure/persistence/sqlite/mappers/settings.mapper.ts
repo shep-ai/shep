@@ -21,6 +21,7 @@ import type {
   AdaptiveModelConfig,
   HarnessConfig,
   FleetQueuePause,
+  FleetBreakerTrip,
 } from '../../../../domain/generated/output.js';
 import { createDefaultSettings } from '../../../../domain/factories/settings-defaults.factory.js';
 import { normalizeWorktreeConfig } from '../../../../domain/shared/worktree-config.js';
@@ -62,8 +63,16 @@ import {
   learningToRow,
   type SettingsLearningRow,
 } from './settings-learning.mapper.js';
+import {
+  approvalAuditFromRow,
+  approvalAuditToRow,
+  type SettingsApprovalAuditRow,
+} from './settings-approval-audit.mapper.js';
 
-export interface SettingsRow extends SettingsTelemetryRow, SettingsLearningRow {
+export interface SettingsRow
+  extends SettingsTelemetryRow,
+    SettingsLearningRow,
+    SettingsApprovalAuditRow {
   // Base entity
   id: string;
   created_at: string;
@@ -128,6 +137,7 @@ export interface SettingsRow extends SettingsTelemetryRow, SettingsLearningRow {
   notif_evt_workflow_started: number;
   notif_evt_workflow_completed: number;
   notif_evt_workflow_failed: number;
+  notif_evt_fleet_breaker_tripped: number;
 
   // WorkflowConfig (workflow.*)
   workflow_open_pr_on_impl_complete: number;
@@ -149,8 +159,11 @@ export interface SettingsRow extends SettingsTelemetryRow, SettingsLearningRow {
   workflow_breaker_acknowledged_at: string | null;
 
   // WorkflowConfig breaker auto-pause switch (workflow.circuitBreakerAutoPauseQueue;
-  // NULL = never chosen, which reads as off)
+  // NULL = never chosen, which resolves to the default, on — spec 152)
   workflow_circuit_breaker_auto_pause_queue: number | null;
+
+  // WorkflowConfig recorded breaker trip (workflow.breakerTrip, JSON; NULL = none)
+  workflow_breaker_trip: string | null;
 
   // WorkflowConfig per-stage timeouts (workflow.stageTimeouts.*)
   stage_timeout_analyze_ms: number | null;
@@ -213,6 +226,10 @@ export interface SettingsRow extends SettingsTelemetryRow, SettingsLearningRow {
   feature_flag_agent_coordination: number;
   // Self-learning harness flag (spec 150, migration 174)
   feature_flag_self_learning?: number;
+  // Independent approval audit flag (spec 154, migration 179)
+  feature_flag_approval_audit?: number;
+  // Autonomous fleet controller flag (spec 155, migration 181)
+  feature_flag_fleet_controller?: number;
   // Interactive agent config (added in migration 046)
   interactive_agent_enabled: number;
   interactive_agent_auto_timeout_minutes: number;
@@ -350,6 +367,9 @@ export function toDatabase(settings: Settings): SettingsRow {
     notif_evt_workflow_started: settings.notifications.events.workflowStarted ? 1 : 0,
     notif_evt_workflow_completed: settings.notifications.events.workflowCompleted ? 1 : 0,
     notif_evt_workflow_failed: settings.notifications.events.workflowFailed ? 1 : 0,
+    // Optional with a default of on, so an absent value is NOT read as off.
+    notif_evt_fleet_breaker_tripped:
+      settings.notifications.events.fleetBreakerTripped !== false ? 1 : 0,
 
     // WorkflowConfig (boolean → INTEGER)
     workflow_open_pr_on_impl_complete: settings.workflow.openPrOnImplementationComplete ? 1 : 0,
@@ -383,14 +403,22 @@ export function toDatabase(settings: Settings): SettingsRow {
     workflow_breaker_acknowledged_at: serializeIsoLike(settings.workflow.breakerAcknowledgedAt),
 
     // Whether a trip parks the admission queue. NULL when the install has never
-    // chosen; the default is off, so NULL and 0 behave identically and an
-    // install that never touches this parks nothing.
+    // chosen, which resolves to the default (on, spec 152); an explicit 0 stays off.
     workflow_circuit_breaker_auto_pause_queue:
       settings.workflow.circuitBreakerAutoPauseQueue === undefined
         ? null
         : settings.workflow.circuitBreakerAutoPauseQueue
           ? 1
           : 0,
+
+    // The recorded breaker trip, as JSON. Only the guarded recordBreakerTrip
+    // write sets this column after initialization; update() never writes it.
+    workflow_breaker_trip: settings.workflow.breakerTrip
+      ? JSON.stringify({
+          ...settings.workflow.breakerTrip,
+          trippedAt: serializeIsoLike(settings.workflow.breakerTrip.trippedAt),
+        })
+      : null,
 
     // WorkflowConfig per-stage timeouts (optional number → INTEGER | null)
     stage_timeout_analyze_ms: settings.workflow.stageTimeouts?.analyzeMs ?? null,
@@ -451,6 +479,8 @@ export function toDatabase(settings: Settings): SettingsRow {
     feature_flag_sdlc_board: settings.featureFlags?.sdlcBoard ? 1 : 0,
     feature_flag_agent_coordination: settings.featureFlags?.agentCoordination ? 1 : 0,
     feature_flag_self_learning: settings.featureFlags?.selfLearning ? 1 : 0,
+    feature_flag_approval_audit: settings.featureFlags?.approvalAudit ? 1 : 0,
+    feature_flag_fleet_controller: settings.featureFlags?.fleetController ? 1 : 0,
 
     // InteractiveAgentConfig (boolean → 0/1, integer fields; defaults applied here)
     interactive_agent_enabled: (settings.interactiveAgent?.enabled ?? true) ? 1 : 0,
@@ -512,6 +542,9 @@ export function toDatabase(settings: Settings): SettingsRow {
 
     // LearningConfig (migration 174) — stored as JSON, resolved on read
     ...learningToRow(settings.learning),
+
+    // ApprovalAuditConfig (migration 179) — stored as JSON, resolved on read
+    ...approvalAuditToRow(settings.approvalAudit),
   };
 }
 
@@ -815,21 +848,41 @@ function buildSkillInjectionFromRow(
 function buildQueuePauseFromRow(
   row: SettingsRow
 ): { queuePaused: FleetQueuePause } | Record<string, never> {
-  const raw = row.workflow_queue_pause;
-  if (raw === null || raw === undefined || raw === '') return {};
+  const parsed = parseJsonObjectColumn<FleetQueuePause>(row.workflow_queue_pause);
+  if (!parsed) return {};
 
+  return {
+    queuePaused: {
+      pausedAt: parsed.pausedAt ?? new Date(0).toISOString(),
+      reason: parsed.reason ?? 'Admission queue paused',
+    },
+  };
+}
+
+/**
+ * Build the breakerTrip spread from the DB row column (spec 152).
+ *
+ * A trip without a readable timestamp, reason or trigger is treated as absent:
+ * an unreadable record must not leave a trip that can never be acknowledged.
+ */
+function buildBreakerTripFromRow(
+  row: SettingsRow
+): { breakerTrip: FleetBreakerTrip } | Record<string, never> {
+  const parsed = parseJsonObjectColumn<FleetBreakerTrip>(row.workflow_breaker_trip);
+  if (!parsed?.trippedAt || !parsed.reason || !parsed.trigger) return {};
+  return {
+    breakerTrip: { trippedAt: parsed.trippedAt, reason: parsed.reason, trigger: parsed.trigger },
+  };
+}
+
+/** Parse a JSON-object TEXT column; NULL, empty or malformed values read as undefined. */
+function parseJsonObjectColumn<T>(raw: string | null | undefined): Partial<T> | undefined {
+  if (raw === null || raw === undefined || raw === '') return undefined;
   try {
-    const parsed = JSON.parse(raw) as Partial<FleetQueuePause> | null;
-    if (!parsed || typeof parsed !== 'object') return {};
-
-    return {
-      queuePaused: {
-        pausedAt: parsed.pausedAt ?? new Date(0).toISOString(),
-        reason: parsed.reason ?? 'Admission queue paused',
-      },
-    };
+    const parsed = JSON.parse(raw) as Partial<T> | null;
+    return parsed && typeof parsed === 'object' ? parsed : undefined;
   } catch {
-    return {};
+    return undefined;
   }
 }
 
@@ -844,6 +897,7 @@ export function fromDatabase(row: SettingsRow): Settings {
   const worktree = worktreeFromRow(row);
   const harness = harnessFromRow(row);
   const learning = learningFromRow(row);
+  const approvalAudit = approvalAuditFromRow(row);
   const adaptive = adaptiveModelsFromRow(row);
   const effort = parseAgentEffort(row.model_effort);
 
@@ -909,6 +963,7 @@ export function fromDatabase(row: SettingsRow): Settings {
         workflowStarted: row.notif_evt_workflow_started === 1,
         workflowCompleted: row.notif_evt_workflow_completed === 1,
         workflowFailed: row.notif_evt_workflow_failed === 1,
+        fleetBreakerTripped: (row.notif_evt_fleet_breaker_tripped ?? 1) !== 0,
       },
     },
 
@@ -931,6 +986,7 @@ export function fromDatabase(row: SettingsRow): Settings {
       ...buildAnalyzeRepoTimeoutsFromRow(row),
       ...buildSkillInjectionFromRow(row),
       ...buildQueuePauseFromRow(row),
+      ...buildBreakerTripFromRow(row),
       ...(row.workflow_breaker_acknowledged_at !== null && {
         breakerAcknowledgedAt: row.workflow_breaker_acknowledged_at,
       }),
@@ -985,6 +1041,8 @@ export function fromDatabase(row: SettingsRow): Settings {
       sdlcBoard: row.feature_flag_sdlc_board === 1,
       agentCoordination: row.feature_flag_agent_coordination === 1,
       selfLearning: row.feature_flag_self_learning === 1,
+      approvalAudit: row.feature_flag_approval_audit === 1,
+      fleetController: row.feature_flag_fleet_controller === 1,
     },
 
     // InteractiveAgentConfig (INTEGER 0/1 → boolean, integer → number)
@@ -1035,6 +1093,9 @@ export function fromDatabase(row: SettingsRow): Settings {
 
     // LearningConfig (migration 174) — undefined when never configured
     ...(learning !== undefined && { learning }),
+
+    // ApprovalAuditConfig (migration 179) — undefined when never configured
+    ...(approvalAudit !== undefined && { approvalAudit }),
 
     // Onboarding (INTEGER → boolean)
     onboardingComplete: row.onboarding_complete === 1,

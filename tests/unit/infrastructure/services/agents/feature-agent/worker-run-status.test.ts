@@ -12,6 +12,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { AgentRunStatus, SdlcLifecycle, type AgentRun } from '@/domain/generated/output.js';
 import {
   claimRunForWorker,
+  evaluateBreakerThenDrain,
   finishRun,
   recordRunFailure,
   startRunHeartbeat,
@@ -143,10 +144,53 @@ describe('recordRunFailure', () => {
       featureRepository,
       recordLifecycleEvent: vi.fn().mockResolvedValue(undefined),
       drainCapacityQueue: vi.fn().mockResolvedValue(undefined),
+      evaluateBreaker: vi.fn().mockResolvedValue(undefined),
       log: vi.fn(),
     };
   }
   const input = { runId: RUN_ID, featureId: 'feat-ws', message: 'boom', failedAt: new Date() };
+
+  // Spec 152: the failing worker is about to hand its slot to the next queued
+  // feature, so it must judge the breaker FIRST — otherwise a fleet that just
+  // crossed the threshold admits one more feature into the failing conditions.
+  it('evaluates the breaker after recording the failure and before draining', async () => {
+    const deps = makeDeps();
+    const order: string[] = [];
+    deps.recordLifecycleEvent.mockImplementation(async () => {
+      order.push('recorded');
+    });
+    deps.evaluateBreaker.mockImplementation(async () => {
+      order.push('evaluate');
+    });
+    deps.drainCapacityQueue.mockImplementation(async () => {
+      order.push('drain');
+    });
+
+    await recordRunFailure(deps, input);
+
+    expect(order).toEqual(['recorded', 'evaluate', 'drain']);
+  });
+
+  it('still drains, and logs once, when the breaker evaluation throws', async () => {
+    const deps = makeDeps();
+    deps.evaluateBreaker.mockRejectedValueOnce(new Error('breaker exploded'));
+
+    await expect(recordRunFailure(deps, input)).resolves.toBeUndefined();
+
+    expect(deps.drainCapacityQueue).toHaveBeenCalledOnce();
+    expect(
+      deps.log.mock.calls.filter(([line]) => String(line).includes('breaker exploded'))
+    ).toHaveLength(1);
+  });
+
+  it('neither evaluates nor drains when another process already finished the run', async () => {
+    const deps = makeDeps(AgentRunStatus.interrupted);
+
+    await recordRunFailure(deps, input);
+
+    expect(deps.evaluateBreaker).not.toHaveBeenCalled();
+    expect(deps.drainCapacityQueue).not.toHaveBeenCalled();
+  });
 
   // A failed run releases its parallel-feature slot even though the lifecycle
   // is reset to Started, so the failure is one of the events that must drain
@@ -214,5 +258,40 @@ describe('recordRunFailure', () => {
 
     expect(deps.runRepository.peek(RUN_ID)?.status).toBe(AgentRunStatus.interrupted);
     expect(deps.recordLifecycleEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('evaluateBreakerThenDrain', () => {
+  it('evaluates the breaker before draining (the graph-error failure path)', async () => {
+    const order: string[] = [];
+
+    await evaluateBreakerThenDrain(
+      {
+        evaluateBreaker: async () => {
+          order.push('evaluate');
+        },
+        drainCapacityQueue: async () => {
+          order.push('drain');
+        },
+      },
+      vi.fn()
+    );
+
+    expect(order).toEqual(['evaluate', 'drain']);
+  });
+
+  it('logs a drain failure instead of throwing', async () => {
+    const log = vi.fn();
+
+    await expect(
+      evaluateBreakerThenDrain(
+        {
+          evaluateBreaker: vi.fn().mockResolvedValue(undefined),
+          drainCapacityQueue: vi.fn().mockRejectedValue(new Error('SQLITE_BUSY')),
+        },
+        log
+      )
+    ).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('SQLITE_BUSY'));
   });
 });

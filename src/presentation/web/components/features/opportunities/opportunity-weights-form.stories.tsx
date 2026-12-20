@@ -14,3 +14,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+/** Spec 153: the space switched outcome calibration off. */
+export const CalibrationOff: Story = {
+  args: { weights: { ...BOARD.weights, calibrateEstimates: false } },
+};

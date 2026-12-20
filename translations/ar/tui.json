@@ -162,7 +162,8 @@
     },
     "fleet": {
       "queuePaused": "قائمة الانتظار متوقفة {{duration}}",
-      "breakerTripped": "تم تفعيل قاطع الدائرة"
+      "breakerTripped": "تم تفعيل قاطع الدائرة",
+      "breakerTrippedAgo": "تم تفعيل القاطع منذ {{duration}}"
     },
     "strip": {
       "label": "بانتظارك",
@@ -234,6 +235,7 @@
       "stop": "إيقاف",
       "resume": "استئناف",
       "releaseQueue": "تحرير قائمة الانتظار",
+      "acknowledgeTrip": "تأكيد التفعيل",
       "help": "مساعدة",
       "quit": "خروج",
       "shell": "الصدفة",
@@ -328,7 +330,8 @@
         "control-center": "فتح نافذة لكل ميزة نشطة",
         "chat": "الدردشة مع وكيل الميزة",
         "harness-decisions": "مراجعة تغييرات الـ harness المُتعلَّمة",
-        "new-feature": "إنشاء ميزة جديدة"
+        "new-feature": "إنشاء ميزة جديدة",
+        "fleet-controller": "إدارة وحدة التحكم في الأسطول"
       }
     },
     "copied": "تم نسخ معرّف {{name}}: {{id}}",
@@ -347,6 +350,7 @@
     },
     "release": {
       "confirm": "تحرير قائمة الانتظار المتوقفة؟ يمكن للميزات الجديدة البدء. (y/n)",
+      "confirmAcknowledge": "تأكيد تفعيل قاطع الدائرة؟ يبقى مغلقًا حتى حالات الفشل التالية. (y/n)",
       "done": "تم تحرير قائمة الانتظار — يمكن للميزات المنتظرة البدء"
     },
     "hostStatus": {
@@ -363,7 +367,10 @@
       "adopted": "تم اعتماد تغيير الـ harness",
       "rejected": "تم رفض تغيير الـ harness",
       "alreadySettled": "تمت الإجابة عن تغيير الـ harness هذا في مكان آخر",
-      "collaborationOff": "يُرد على تغييرات الـ harness عبر صندوق الوارد؛ فعّله بالأمر: shep settings flags enable collaboration"
+      "collaborationOff": "يُرد على تغييرات الـ harness عبر صندوق الوارد؛ فعّله بالأمر: shep settings flags enable collaboration",
+      "regressionHint": "↑↓ اختر · a تراجع · r أبقِ · esc عودة إلى الميزات",
+      "rolledBack": "تم التراجع عن الحزمة المتعلَّمة",
+      "kept": "تم إبقاء الحزمة المتعلَّمة"
     },
     "create": {
       "title": "ميزة جديدة في {{repository}}",
@@ -380,6 +387,34 @@
       "progress": "جارٍ إنشاء ميزة في {{repository}}…",
       "created": "تم إنشاء {{name}}",
       "queued": "تم إنشاء {{name}} — في قائمة الانتظار بالموضع {{position}}"
+    },
+    "fleetController": {
+      "title": "وحدة التحكم في الأسطول",
+      "off": "وحدة التحكم في الأسطول متوقفة",
+      "mode": "الوضع {{mode}}",
+      "nextUp": "التالي",
+      "emptyQueue": "لا شيء في الانتظار",
+      "held": "موقوفة",
+      "holds": "الإيقافات",
+      "noHolds": "لا توجد إيقافات",
+      "proposals": "اقتراحات منتظرة: {{count}}",
+      "actions": "الإجراءات",
+      "action": {
+        "switch_to_advisory": "التبديل إلى الاستشاري",
+        "switch_to_autonomous": "التبديل إلى الذاتي",
+        "apply_proposal": "تطبيق الاقتراح",
+        "lift_hold": "رفع الإيقاف",
+        "clear_plan": "مسح الخطة"
+      },
+      "done": {
+        "switch_to_advisory": "تم التبديل إلى الاستشاري",
+        "switch_to_autonomous": "تم التبديل إلى الذاتي",
+        "apply_proposal": "طُبّق الاقتراح",
+        "lift_hold": "رُفع الإيقاف",
+        "clear_plan": "مُسحت خطة القبول"
+      },
+      "hint": "↑↓ اختيار · enter تنفيذ · esc العودة إلى الميزات",
+      "progress": "جارٍ تحديث وحدة التحكم في الأسطول…"
     }
   }
 }

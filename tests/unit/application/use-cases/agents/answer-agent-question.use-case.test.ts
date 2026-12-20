@@ -42,11 +42,15 @@ import {
 import { buildApprovalGateDecision } from '@/domain/shared/decision-builders.js';
 import { toDurationBucket } from '@/domain/shared/telemetry/telemetry-delivery.js';
 import { buildHarnessChangeDecision } from '@/domain/harness-learning/harness-decision.js';
+import { buildProposedTighteningDecision } from '@/domain/shared/approval-audit-decision.js';
+import { buildHarnessRegressionDecision } from '@/domain/harness-learning/regression-decision.js';
+import { createMockSettingsRepository } from '../../../../helpers/settings-repository.mock.js';
 
 type TelemetryDouble = ITelemetry & { record: ReturnType<typeof vi.fn> };
 
 function makeSettingsRepo(collaboration: boolean): ISettingsRepository {
   return {
+    ...createMockSettingsRepository(),
     initialize: vi.fn().mockResolvedValue(undefined),
     load: vi.fn().mockResolvedValue({ featureFlags: { collaboration } } as unknown as Settings),
     update: vi.fn().mockResolvedValue(undefined),
@@ -653,6 +657,40 @@ describe('AnswerAgentQuestionUseCase', () => {
         answeredBy: 'user:web',
       });
       expect(harnessDecisions.execute).toHaveBeenCalledWith(responses, 'user:web');
+    });
+
+    it('forwards a harness regression answer to the same resolver (spec 153)', async () => {
+      const { question, useCase } = await askWith(
+        buildHarnessRegressionDecision('x', 'v9', 'Roll back or keep?')
+      );
+      const harnessDecisions = { execute: vi.fn().mockResolvedValue(true) };
+      Object.assign(useCase, { harnessDecisions });
+      const responses = [{ questionId: 'harness-regression:v9', optionIds: ['keep'] }];
+      await useCase.execute({
+        appId: 'app-1',
+        questionId: question.id,
+        responses,
+        answeredBy: 'user:tui',
+      });
+      expect(harnessDecisions.execute).toHaveBeenCalledWith(responses, 'user:tui');
+    });
+
+    it('forwards a guardrail tightening answer to the approval audit resolver (spec 154)', async () => {
+      const { question, useCase } = await askWith(
+        buildProposedTighteningDecision('x', 'audit-9', 'Apply or dismiss?')
+      );
+      const auditDecisions = { answer: vi.fn().mockResolvedValue({ ok: true }) };
+      const harnessDecisions = { execute: vi.fn() };
+      Object.assign(useCase, { auditDecisions, harnessDecisions });
+      const responses = [{ questionId: 'approval-audit:audit-9', optionIds: ['dismiss'] }];
+      await useCase.execute({
+        appId: 'app-1',
+        questionId: question.id,
+        responses,
+        answeredBy: 'user:web',
+      });
+      expect(auditDecisions.answer).toHaveBeenCalledWith(responses, 'user:web');
+      expect(harnessDecisions.execute).not.toHaveBeenCalled();
     });
 
     it('does not call the harness resolver for other decisions', async () => {

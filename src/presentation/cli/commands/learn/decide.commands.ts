@@ -1,5 +1,5 @@
 /**
- * shep learn adopt | reject | rollback | reflect (spec 150) — act on
+ * shep learn adopt | reject | rollback | keep | reflect (specs 150, 153) — act on
  * learned-harness versions through their use cases. Every refusal prints the
  * use case's reason and exits 1.
  */
@@ -11,6 +11,7 @@ import { AdoptHarnessVersionUseCase } from '@/application/use-cases/harness-lear
 import { ImportHarnessVersionUseCase } from '@/application/use-cases/harness-learning/import-harness-version.use-case.js';
 import { RejectHarnessVersionUseCase } from '@/application/use-cases/harness-learning/reject-harness-version.use-case.js';
 import { RollbackHarnessVersionUseCase } from '@/application/use-cases/harness-learning/rollback-harness-version.use-case.js';
+import { KeepHarnessVersionUseCase } from '@/application/use-cases/harness-learning/keep-harness-version.use-case.js';
 import { ReflectOnFeatureUseCase } from '@/application/use-cases/harness-learning/reflect-on-feature.use-case.js';
 import { messages, spinner } from '../../ui/index.js';
 import { getCliI18n } from '../../i18n.js';
@@ -123,6 +124,7 @@ export function createRollbackCommand(): Command {
         const result = await container.resolve(RollbackHarnessVersionUseCase).execute({
           repositoryPath: repositoryPathOf(options),
           ...(options.reason && { reason: options.reason }),
+          actor: CLI_ACTOR,
         });
         if (!result.rolledBack) {
           return fail(t(`${LEARN}.rollback.refused`, { reason: result.reason ?? '' }));
@@ -133,6 +135,25 @@ export function createRollbackCommand(): Command {
             ? t(`${LEARN}.rollback.restored`, { id: shortId(result.restoredVersionId) })
             : t(`${LEARN}.rollback.toBase`)
         );
+      })
+    );
+}
+
+/** Keep the adopted version although it regressed against its parent (spec 153). */
+export function createKeepCommand(): Command {
+  const t = getCliI18n().t;
+  return withRepoOption(new Command('keep').description(t(`${LEARN}.keep.description`)))
+    .addHelpText('after', examples('shep learn keep', 'shep learn keep --repo ~/code/app'))
+    .action((options: RepoOption) =>
+      runCommand(FAILED, async () => {
+        const result = await container.resolve(KeepHarnessVersionUseCase).execute({
+          repositoryPath: repositoryPathOf(options),
+          actor: CLI_ACTOR,
+        });
+        if (!result.kept || !result.versionId) {
+          return fail(t(`${LEARN}.keep.refused`, { reason: result.reason ?? '' }));
+        }
+        messages.success(t(`${LEARN}.keep.kept`, { id: shortId(result.versionId) }));
       })
     );
 }

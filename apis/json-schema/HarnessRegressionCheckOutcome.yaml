@@ -1,0 +1,13 @@
+$schema: https://json-schema.org/draft/2020-12/schema
+$id: HarnessRegressionCheckOutcome.yaml
+type: string
+enum:
+  - disabled
+  - not-adopted
+  - not-regressed
+  - kept
+  - rolled-back
+  - asked
+  - already-asked
+  - failed
+description: What the regression check did with a learned-harness version after a run (spec 153)

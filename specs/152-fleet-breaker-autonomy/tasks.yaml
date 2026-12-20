@@ -1,0 +1,442 @@
+# Task Breakdown (YAML)
+# This is the source of truth. Markdown is auto-generated from this file.
+
+name: fleet-breaker-autonomy
+summary: >-
+  14 tasks across 5 phases: model + pure judgement + guarded persistence, the evaluator and a pure
+  overview read, worker and daemon triggers, four presentation surfaces, and a read-free end-to-end
+  proof with docs.
+
+relatedFeatures:
+  - 110-max-parallel-features
+  - 111-fleet-control-plane
+  - 133-telemetry
+  - 148-tui-fleet-awareness
+technologies:
+  - TypeScript
+  - TypeSpec
+  - tsyringe
+  - better-sqlite3
+  - Vitest
+  - Next.js
+  - Storybook
+relatedLinks: []
+
+tasks:
+  - id: task-1
+    title: Add breaker trip, enums, notification and telemetry members to TypeSpec
+    description: >-
+      Add model FleetBreakerTrip { trippedAt: utcDateTime; reason: string; trigger:
+      FleetBreakerTrigger } and enums FleetBreakerTrigger (ConsecutiveFailures, FailureRate) and
+      BreakerEvaluationSource (Worker, Daemon). Add WorkflowConfig.breakerTrip?: FleetBreakerTrip and
+      FleetOverview.breakerTrip?: FleetBreakerTrip. Add NotificationEventType.FleetBreakerTripped
+      ('fleet_breaker_tripped') and NotificationEventConfig.fleetBreakerTripped?: boolean = true.
+      Add TelemetryEvent FleetBreakerTripped ('fleet.breaker.tripped'). Rewrite the
+      circuitBreakerAutoPauseQueue doc to say it defaults on. Run `pnpm tsp:codegen` (not
+      tsp:compile, see LESSONS) and fix the total-Record compile errors this surfaces by adding
+      the mapping entries only.
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - '`pnpm tsp:codegen` regenerates output.ts with the new models/enums and no manual edits'
+      - '`pnpm typecheck` passes; EVENT_TYPE_TO_CONFIG_KEY and TelemetryEventPropertyMap have entries for the new members'
+      - Generated circuitBreakerAutoPauseQueue doc states "default true"
+      - Every existing Settings/FleetOverview fixture still compiles (new fields are optional)
+    tdd: null
+    estimatedEffort: S
+
+  - id: task-2
+    title: Extract pure breaker judgement to domain and flip the auto-pause default
+    description: >-
+      Create domain/shared/fleet-breaker.ts holding CIRCUIT_BREAKER_WINDOW_MINUTES,
+      CIRCUIT_BREAKER_MIN_SAMPLE_SIZE, DEFAULT_CIRCUIT_BREAKER_SETTINGS (autoPauseQueue now true),
+      resolveCircuitBreakerSettings, judgeFleetBreaker(metrics, policy) → { tripped, trigger?,
+      reason? } and isBreakerTripOpen(workflow). The last is true when breakerTrip exists and is
+      later than breakerAcknowledgedAt. GetFleetOverviewUseCase re-exports nothing; callers import
+      from domain. Relative imports without `.js` (LESSONS, domain rule).
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - judgeFleetBreaker yields the exact reason strings the overview produces today for both triggers
+      - Rate trigger requires CIRCUIT_BREAKER_MIN_SAMPLE_SIZE completed runs
+      - resolveCircuitBreakerSettings maps undefined → autoPauseQueue true, false → false, true → true
+      - isBreakerTripOpen is false with no trip, true with a trip and no acknowledgement, false when acknowledged after the trip
+      - The existing get-fleet-overview tests still pass unchanged apart from the default-flip expectation
+    tdd:
+      red:
+        - tests/unit/domain/shared/fleet-breaker.test.ts covering both triggers, min sample, disabled policy, reason text, default resolution and trip-open cases
+      green:
+        - Move the constants and resolver from get-fleet-overview.use-case.ts; implement judgeFleetBreaker and isBreakerTripOpen
+      refactor:
+        - Point GetFleetOverviewUseCase at judgeFleetBreaker so one implementation remains; delete the moved code from the use case file
+    estimatedEffort: S
+
+  - id: task-3
+    title: Persist the trip with a guarded single-statement write
+    description: >-
+      Migration 177-add-fleet-breaker-trip adds settings.workflow_breaker_trip (TEXT, JSON) and
+      settings.notif_evt_fleet_breaker_tripped (INTEGER, default 1) through addColumn. The settings
+      mapper reads and writes both: JSON parse with a malformed-row fallback, like
+      buildQueuePauseFromRow. The repository INSERT/UPDATE statements include both columns
+      (LESSONS: "the repository SQL must read AND write it"). Add
+      ISettingsRepository.recordBreakerTrip({ trip, pause?, judgedAgainstAcknowledgedAt }):
+      Promise<boolean>, implemented as the guarded UPDATE in research.yaml. It returns
+      changes === 1.
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - Migration is idempotent (running twice is a no-op) and existing rows keep NULL / 1
+      - Mapper round-trips breakerTrip and fleetBreakerTripped; NULL trip → undefined; malformed JSON → undefined
+      - Two concurrent recordBreakerTrip calls against one SQLite file → exactly one true
+      - A call whose judgedAgainstAcknowledgedAt differs from the stored acknowledgement → false, and a resumed queue stays unpaused
+      - An existing queuePaused keeps its original pausedAt and reason; a pause is written only when requested
+      - A trip recorded before the stored acknowledgement no longer blocks a new trip
+      - Update of any other settings field does not drop breakerTrip (spread, LESSONS)
+    tdd:
+      red:
+        - tests/integration/infrastructure/persistence/sqlite/migration-177-fleet-breaker-trip.test.ts
+        - Mapper round-trip cases in tests/unit/infrastructure/persistence/sqlite/mappers/settings.mapper.test.ts
+        - recordBreakerTrip race, stale-ack, keep-manual-pause and ISO-ordering cases in tests/integration/infrastructure/repositories/sqlite-settings.repository.test.ts
+      green:
+        - Write the migration, mapper fields, repository column lists and the guarded UPDATE
+      refactor:
+        - Share the JSON column parse helper between queue pause and breaker trip in the mapper
+    estimatedEffort: M
+
+  - id: task-4
+    title: Query the latest failure in the breaker window
+    description: >-
+      Add IFleetRepository.getLatestFailure(windowMinutes, window?: { since }) returning
+      { agentRunId, featureId, featureName } | null for the newest failed run in the window,
+      scoped by the acknowledgement exactly like getConsecutiveFailures. It feeds the notification's
+      run/feature link.
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - Returns the newest failed run inside the window, null when none
+      - Runs that finished before `since` are excluded
+      - Uses the existing agent_runs indexes (EXPLAIN shows no full scan of agent_runs)
+    tdd:
+      red:
+        - getLatestFailure cases in tests/integration/infrastructure/repositories/sqlite-fleet.repository.test.ts
+      green:
+        - Implement the SELECT in sqlite-fleet.repository.ts
+      refactor:
+        - Reuse the window/since WHERE-clause builder already used by the two breaker metrics
+    estimatedEffort: S
+
+  - id: task-5
+    title: Implement EvaluateFleetBreakerUseCase
+    description: >-
+      Application use case, fleet-wide only (no repository scope parameter):
+      execute({ source: BreakerEvaluationSource, now? }) loads settings, resolves the policy,
+      returns early when it is disabled, reads the acknowledgement-scoped metrics and calls
+      judgeFleetBreaker. When tripped and no trip is open, it calls recordBreakerTrip, passing the
+      pause only when autoPauseQueue is on. Only when that returns true does it notify
+      FleetBreakerTripped (severity Error, latest failure as run/feature link, reason as message)
+      and record fleet.breaker.tripped { trigger, source, autoPaused }. It returns
+      { tripped, recorded, paused }. Every port error is caught and logged through ILogger, never
+      thrown. Register in register-use-cases.ts under its class (it is resolved by type from
+      infrastructure wiring).
+    state: Todo
+    dependencies:
+      - task-2
+      - task-3
+      - task-4
+    acceptanceCriteria:
+      - No trip → no write, no notify, no telemetry
+      - Trip with an open recorded trip → no write
+      - Trip and write lands → exactly one notify and one telemetry event with enum-only properties
+      - Trip and write lost → no notify, no telemetry
+      - autoPauseQueue false → trip recorded without a pause
+      - Disabled policy → no metric queries at all
+      - A throwing repository makes execute resolve with { recorded false } and logs once
+      - No import from infrastructure; ports injected by string token
+    tdd:
+      red:
+        - tests/unit/application/use-cases/fleet/evaluate-fleet-breaker.test.ts with in-memory doubles for every case above
+      green:
+        - Implement the use case and DI registration
+      refactor:
+        - Keep notification construction in a small private helper; no magic strings (enum members only)
+    estimatedEffort: M
+
+  - id: task-6
+    title: Make the overview read pure and let resume acknowledge an unpaused trip
+    description: >-
+      Remove SetFleetQueuePauseUseCase from GetFleetOverviewUseCase and delete
+      pauseQueueIfConfigured. The use case computes live trip status via judgeFleetBreaker and
+      reports overview.breakerTrip when isBreakerTripOpen. SetFleetQueuePauseUseCase({ paused: false
+      }) also stamps breakerAcknowledgedAt when the queue is not paused but a trip is open.
+      Otherwise a trip recorded with auto-pause off can never be acknowledged and never
+      re-announced.
+    state: Todo
+    dependencies:
+      - task-5
+    acceptanceCriteria:
+      - GetFleetOverviewUseCase test asserts settingsRepository.update and recordBreakerTrip are never called on any path
+      - Live circuitBreakerTripped/circuitBreakerReason unchanged for fleet-wide and scoped reads
+      - breakerTrip is reported only when recorded after the last acknowledgement
+      - Resume with no pause and an open trip stamps breakerAcknowledgedAt and drains; with no trip it only drains (unchanged)
+      - GetFeatureConsoleSnapshotUseCase and web fleet-data keep compiling with no change to their call sites
+    tdd:
+      red:
+        - Update tests/unit/application/use-cases/fleet/get-fleet-overview.test.ts — replace the auto-pause cases with no-write assertions and add breakerTrip cases
+        - Add acknowledge-open-trip cases to tests/unit/application/use-cases/fleet/set-fleet-queue-pause.test.ts
+      green:
+        - Strip the write path; add the acknowledgement branch
+      refactor:
+        - Update both use cases' header comments to describe the new single writer of trips
+    estimatedEffort: S
+
+  - id: task-7
+    title: Evaluate the breaker in the worker before draining the queue
+    description: >-
+      Add evaluateBreaker: () => Promise<unknown> to RunFailureDeps. Call it after the failure is
+      recorded (only when marked !== false) and before drainCapacityQueueAfterFailure. Errors are
+      logged, never thrown. Apply the same ordering at the direct drainCapacityQueueAfterFailure
+      call site in feature-agent-worker.ts. Wire both to
+      container.resolve(EvaluateFleetBreakerUseCase).execute({ source: Worker }).
+    state: Todo
+    dependencies:
+      - task-5
+    acceptanceCriteria:
+      - Call order is finishRun → evaluateBreaker → drainCapacityQueue
+      - A throwing evaluateBreaker still drains and logs once
+      - A run another process already finished (marked === false) triggers neither evaluate nor drain (unchanged early return)
+      - Both worker failure paths evaluate before draining
+    tdd:
+      red:
+        - Ordering, throw-isolation and early-return cases in tests/unit/infrastructure/services/agents/feature-agent/worker-run-status.test.ts
+      green:
+        - Add the dep and call; wire the second call site
+      refactor:
+        - Extract a `evaluateThenDrain(deps, log)` helper so both call sites share one ordering
+    estimatedEffort: S
+
+  - id: task-8
+    title: Run the breaker on a 60-second daemon tick
+    description: >-
+      Create fleet-breaker-watcher.ts exporting FLEET_BREAKER_TICK_MS = 60_000 and
+      createFleetBreakerWatcher(run, onError) over IntervalTask. Start and stop it in
+      startBackgroundSync, with run = EvaluateFleetBreakerUseCase.execute({ source: Daemon }). It
+      is not wrapped in whenOn: the breaker is not behind a feature flag.
+    state: Todo
+    dependencies:
+      - task-5
+    acceptanceCriteria:
+      - Watcher invokes run every FLEET_BREAKER_TICK_MS and never stacks a slow run
+      - startBackgroundSync starts it and stop() stops it
+      - Errors reach the `[label] fleet breaker failed:` stderr reporter
+    tdd:
+      red:
+        - tests/unit/infrastructure/services/scheduling/fleet-breaker-watcher.test.ts with fake timers
+        - Start/stop assertions in tests/unit/presentation/cli/commands/background-sync.test.ts
+      green:
+        - Implement the factory and wire it
+      refactor:
+        - Update the background-sync header list with the breaker entry
+    estimatedEffort: S
+
+  - id: task-9
+    title: Deliver and filter the FleetBreakerTripped notification
+    description: >-
+      Map NotificationEventType.FleetBreakerTripped → 'fleetBreakerTripped' in
+      notification.service.ts. Add the toggle to the web notification settings section and its
+      story. Add the label to all nine web locales. Add it to the WhatsApp EVENT_TO_MESSAGE_KIND
+      partial map only if an Error kind exists there; otherwise leave it out explicitly with a
+      comment.
+    state: Todo
+    dependencies:
+      - task-1
+    acceptanceCriteria:
+      - notify() drops the event when fleetBreakerTripped is false and emits it when true/undefined
+      - Web notification settings shows and saves the toggle; story renders it
+      - translation-completeness test passes
+    tdd:
+      red:
+        - Filter cases in tests/unit/infrastructure/services/notifications/notification.service.test.ts
+        - Toggle render/save case in tests/unit/presentation/web/components/features/settings/notification-settings-section.test.tsx
+      green:
+        - Add mapping, toggle and translations
+      refactor:
+        - None beyond keeping key order identical across locales
+    estimatedEffort: S
+
+  - id: task-10
+    title: Show the recorded trip and expose auto-pause in the CLI
+    description: >-
+      `shep fleet status` prints the trip time (relative) and reason when overview.breakerTrip is
+      set, alongside the existing TRIPPED/PAUSED lines. `shep settings workflow` gains
+      --breaker-auto-pause / --no-breaker-auto-pause, which writes
+      workflow.circuitBreakerAutoPauseQueue by spreading the workflow object. `shep settings show`
+      prints the effective value (default applied). Help strings go in all nine cli locales.
+    state: Todo
+    dependencies:
+      - task-6
+    acceptanceCriteria:
+      - fleet status output contains the trip time and reason when a trip is open, and nothing new otherwise
+      - Both flags persist and `settings show` reflects the effective value, including the NULL → on default
+      - Updating auto-pause leaves every other workflow field intact
+      - translation-completeness test passes
+    tdd:
+      red:
+        - tests/unit/presentation/cli/commands/fleet/status.command.test.ts (new) for the trip block
+        - Flag cases in tests/unit/presentation/cli/commands/settings/workflow.command.test.ts (new)
+      green:
+        - Implement output and flags
+      refactor:
+        - Reuse the existing relative-duration formatter used for the PAUSED line
+    estimatedEffort: S
+
+  - id: task-11
+    title: Show the trip and offer Acknowledge on the web; add the auto-pause toggle
+    description: >-
+      fleet-status-bar shows "Tripped <relative time>" with the reason. It keeps Resume when
+      paused and shows an Acknowledge button when a trip is open but the queue is not paused. Both
+      call the existing resumeFleetQueue server action, which goes through SetFleetQueuePauseUseCase.
+      workflow-settings-section gains a "Pause the queue when the circuit breaker trips" switch
+      bound to circuitBreakerAutoPauseQueue (effective default on). Stories cover: tripped +
+      paused, tripped + not paused, and normal. Strings go in all nine web locales.
+    state: Todo
+    dependencies:
+      - task-6
+    acceptanceCriteria:
+      - Status bar renders trip time/reason; Acknowledge visible only for an open unpaused trip; Resume unchanged
+      - Settings switch shows on for a never-chosen install and saves false/true
+      - Stories exist for each new state and `pnpm build:storybook` succeeds
+      - translation-completeness test passes
+    tdd:
+      red:
+        - New cases in tests/unit/presentation/web/components/fleet/fleet-status-bar.test.tsx
+        - Switch cases in tests/unit/presentation/web/components/features/settings/workflow-settings-section.test.tsx
+      green:
+        - Implement UI and stories
+      refactor:
+        - Keep the bar's action selection a small pure helper with its own test
+    estimatedEffort: M
+
+  - id: task-12
+    title: Show the trip in the TUI console and allow acknowledging it
+    description: >-
+      console-render adds the relative trip time next to TRIPPED. feature-console-view enters
+      ConsoleMode.ConfirmReleaseQueue when the queue is paused OR a trip is open, and the confirm
+      text says "Acknowledge" when nothing is paused. The label goes in all nine tui locales.
+      Verify it in a real terminal with tests/helpers/tui/pty-screen.ts (LESSONS: look at a TUI in
+      a real terminal).
+    state: Todo
+    dependencies:
+      - task-6
+    acceptanceCriteria:
+      - Render test shows trip time with the reason; no change when no trip
+      - Release key opens the confirm for an open unpaused trip and calls the same use case
+      - PTY screen text shows the line without broken truncation
+    tdd:
+      red:
+        - Cases in tests/unit/presentation/tui/feature-console/console-render.test.ts and tests/unit/presentation/tui/feature-console/feature-console-view.test.ts
+      green:
+        - Implement render and mode condition
+      refactor:
+        - Share the "trip open" predicate with the web helper via the overview field, not a duplicated computation
+    estimatedEffort: S
+
+  - id: task-13
+    title: Prove the read-free loop end to end
+    description: >-
+      Integration test with a real SQLite file and the real DI container, using no
+      GetFleetOverview call. Seed a queued feature behind a full capacity limit. Drive four
+      recordRunFailure calls with the real evaluateBreaker. Assert that the queue is paused, one
+      trip is recorded, one notification is sent, and the queued feature was not admitted. Then
+      run SetFleetQueuePause resume and assert the pause is cleared, the trip closed, and the
+      queued feature admitted. A second scenario has auto-pause explicitly off: the trip is
+      recorded, the queue still drains, and one notification is sent.
+    state: Todo
+    dependencies:
+      - task-7
+      - task-8
+      - task-9
+    acceptanceCriteria:
+      - Both scenarios pass on ubuntu and windows CI runners
+      - The test fails if evaluateBreaker is moved after the drain (verified once by temporarily reordering)
+    tdd:
+      red:
+        - tests/integration/application/fleet/fleet-breaker-autonomy.test.ts written against the final wiring before task-7 lands
+      green:
+        - Passes once tasks 7–9 are in
+      refactor:
+        - Extract seeding helpers into the existing integration fixtures if a second caller appears
+    estimatedEffort: M
+
+  - id: task-14
+    title: Document the autonomous breaker and run the full local gate
+    description: >-
+      Update docs/cli/commands.md (fleet status trip block, settings workflow flags),
+      docs/tui/architecture.md (acknowledge), docs/telemetry.md (fleet.breaker.tripped row). Mark
+      the 111 follow-up for the web resume + default flip as done in
+      specs/111-fleet-control-plane/tasks.yaml. Add a LESSONS.md entry: "A safety check that runs
+      inside a read only runs when someone reads". Run pnpm validate, test:unit, test:int, build
+      and build:storybook.
+    state: Todo
+    dependencies:
+      - task-10
+      - task-11
+      - task-12
+      - task-13
+    acceptanceCriteria:
+      - Docs match shipped behaviour (default on, triggers, acknowledge)
+      - pnpm validate, test:unit, test:int, build, build:storybook all pass with output saved
+      - pnpm spec:validate passes for 152
+    tdd: null
+    estimatedEffort: S
+
+totalEstimate: 'M (≈ 3–4 days: 9 S + 5 M tasks)'
+
+openQuestions: []
+
+content: |
+  ## Summary
+
+  The breaker gets a single automatic writer, `EvaluateFleetBreakerUseCase`, guarded by a
+  compare-and-set settings write. It is triggered by the failing worker before that worker hands
+  its slot away, and by a 60-second daemon tick. The overview read becomes pure. Auto-pause ships
+  on, every surface shows the recorded trip, and only a human can release or acknowledge it.
+
+  ## Acceptance Checklist
+
+  - [ ] With no reads at all, four consecutive failures park the queue before the next queued feature is admitted
+  - [ ] Daemon tick catches failures written by other processes within 60 seconds
+  - [ ] `GetFleetOverviewUseCase` never writes
+  - [ ] Exactly one trip record and one notification under concurrent evaluators; a user's resume is never undone
+  - [ ] Auto-pause defaults on for never-chosen installs; explicit off respected; settable from CLI and web
+  - [ ] CLI, web and TUI all show the trip and can release/acknowledge it
+  - [ ] Nine locales, stories, docs and telemetry table updated
+  - [ ] validate, unit, integration, build and storybook build all green
+
+  ## Implementation notes (deviations from the plan)
+
+  - **Trip delivery from workers (task-9):** a detached worker's notification reaches no listener
+    (desktop notifications were removed; WhatsApp needs a feature thread). The daemon's breaker
+    tick announces any open trip it did not record, once per trip. WhatsApp is left out of the
+    trip with an explanatory comment.
+  - **Undefined toggle (task-9):** `notify()` keeps its existing rule (only `true` emits). The
+    toggle can never be undefined in practice: the column is `NOT NULL DEFAULT 1`, the mapper
+    reads `!== 0`, and the defaults factory sets it — so no generic change to the filter was made.
+  - **Settings repository (task-3):** `update()` never writes `workflow_breaker_trip`; only the
+    guarded `recordBreakerTrip` and `initialize()` do, so a stale whole-row update cannot erase a
+    trip. Five columns the mapper wrote but the SQL dropped (`notif_evt_workflow_*`,
+    `exploration_max_iterations`, `feature_flag_scheduled_workflows`) were fixed along the way and
+    a column-coverage test now pins mapper and SQL together. Shared test doubles were extracted for
+    `ISettingsRepository` and `IFleetRepository`.
+  - **Web (task-11):** the auto-pause switch lives on the live settings page
+    (`settings-page-client.tsx`); `workflow-settings-section.tsx` is not mounted anywhere. The
+    fleet bar's new strings follow that component family's existing English-only labels; the
+    settings and notification strings are in all nine locales.
+  - **CLI (task-10):** relative times now share `src/presentation/cli/ui/relative-time.ts` (the
+    third copy would otherwise have been added). The effective auto-pause value appears in
+    `shep settings show` under **Fleet Breaker**.
+  - **Integration (task-13):** the end-to-end test wires the real SQLite repositories and real use
+    cases by hand, like `parallel-feature-limit.test.ts`, rather than booting the full container;
+    DI resolution of the evaluator is covered by `fleet-registrations.test.ts`.
+

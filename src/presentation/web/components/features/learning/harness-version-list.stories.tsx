@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react';
 import { HarnessVersionTrend } from '@shepai/core/domain/generated/output';
 import { HarnessVersionList } from './harness-version-list';
-import { CANDIDATE, HISTORY } from './learning-fixtures';
+import { CANDIDATE, HISTORY, KEPT_HISTORY, REGRESSED_HISTORY } from './learning-fixtures';
 import { learningHref } from './learning-types';
 
 const meta: Meta<typeof HarnessVersionList> = {
@@ -39,3 +39,9 @@ export const Loading: Story = {
     })),
   },
 };
+
+/** Spec 153: the adopted version regressed and waits for Roll back / Keep. */
+export const RegressedCurrent: Story = { args: { versions: REGRESSED_HISTORY.versions } };
+
+/** Spec 153: a person kept the regressed version. */
+export const Kept: Story = { args: { versions: KEPT_HISTORY.versions } };

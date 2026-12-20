@@ -136,6 +136,31 @@ describe('SettingsPageClient', () => {
     expect(screen.getByText('PR blocked')).toBeDefined();
   });
 
+  it('renders the circuit breaker notification toggle under fleet events (spec 152)', () => {
+    render(
+      <SettingsPageClient settings={settings} shepHome="/home/user/.shep" dbFileSize="2.4 MB" />
+    );
+    expect(screen.getByText('Fleet Events')).toBeDefined();
+    expect(screen.getByTestId('switch-event-fleetBreakerTripped')).toBeDefined();
+    expect(screen.getByText('Circuit breaker tripped')).toBeDefined();
+  });
+
+  it('shows the breaker auto-pause switch on for a never-chosen install and saves a change (spec 152)', async () => {
+    render(
+      <SettingsPageClient settings={settings} shepHome="/home/user/.shep" dbFileSize="2.4 MB" />
+    );
+    const toggle = screen.getByTestId('switch-breaker-auto-pause');
+    expect(toggle).toHaveAttribute('data-state', 'checked');
+
+    fireEvent.click(toggle);
+
+    await vi.waitFor(() => {
+      expect(updateSettingsAction).toHaveBeenCalledWith({
+        workflow: { circuitBreakerAutoPauseQueue: false },
+      });
+    });
+  });
+
   it('renders Merge review ready notification toggle', () => {
     render(
       <SettingsPageClient settings={settings} shepHome="/home/user/.shep" dbFileSize="2.4 MB" />

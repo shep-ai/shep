@@ -18,8 +18,15 @@ import { normalizeRepositoryPath } from '../../domain/shared/repository-path.js'
 import type {
   IFleetRepository,
   FleetTriageFilters,
+  FleetLatestFailure,
   FleetMetricWindow,
+  ScopedFailureStat,
 } from '../../application/ports/output/repositories/fleet-repository.interface.js';
+import {
+  EXCLUDED_LIFECYCLES,
+  FleetMetricsQueries,
+  SCOPED_REPO_PATH,
+} from './sqlite-fleet-metrics.js';
 import {
   type FleetOverview,
   type FleetTriageItem,
@@ -32,9 +39,6 @@ import {
   AgentQuestionKind,
   AgentQuestionStatus,
 } from '../../domain/generated/output.js';
-
-/** Rolling window used by the circuit breaker when no override is supplied. */
-const DEFAULT_WINDOW_MINUTES = 15;
 
 /** A `running` agent older than this is reported as a P3 advisory warning. */
 const STALLED_RUN_THRESHOLD_MINUTES = 45;
@@ -55,52 +59,6 @@ const MILLIS_PER_MINUTE = 60_000;
  * reconciled, is a real thing to show them and offer to retry.
  */
 const FAILURE_STATUSES: AgentRunStatus[] = [AgentRunStatus.failed, AgentRunStatus.interrupted];
-
-/**
- * Statuses the CIRCUIT BREAKER counts as failures.
- *
- * Deliberately narrower than {@link FAILURE_STATUSES}: it excludes
- * `interrupted`. That status is written by `StopAgentRunUseCase` when the user
- * stops an agent, and by crash/liveness reconciliation after a daemon restart.
- * Counting it was harmless while the breaker only reported a badge; now that a
- * trip PARKS THE WHOLE FLEET, a user who stops four agents in a row — or
- * restarts the daemon with four running — would park every repo by doing
- * something deliberate. The breaker exists to catch a fleet that is *failing*,
- * not one a human is steering.
- */
-const BREAKER_FAILURE_STATUSES: AgentRunStatus[] = [AgentRunStatus.failed];
-
-/** Lifecycles that are still part of the active fleet. */
-const EXCLUDED_LIFECYCLES: SdlcLifecycle[] = [SdlcLifecycle.Archived];
-
-/**
- * Correlated predicate restricting `agent_runs` to runs whose feature belongs
- * to the scoped fleet.
- *
- * A run reaches a repository through its feature, and the fleet's definition of
- * "in scope" must match {@link getOverview}: not soft-deleted, not archived.
- * Runs with no feature row belong to no fleet and are therefore excluded when a
- * scope is supplied — but still counted by the unscoped metric.
- */
-/**
- * The stored column, compared directly.
- *
- * This used to be `REPLACE(f.repository_path, char(92), '/')` so that Windows
- * and Unix spellings of the same repository compared equal. Paths are now
- * normalised on write (and existing rows back-filled by migration 144), so the
- * compensation is unnecessary — and it was expensive: wrapping an indexed
- * column in a function makes `idx_features_fleet_scope` unusable.
- */
-const SCOPED_REPO_PATH = 'f.repository_path';
-
-const SCOPED_RUN_PREDICATE = `
-    AND EXISTS (
-      SELECT 1 FROM features f
-      WHERE f.id = agent_runs.feature_id
-        AND f.deleted_at IS NULL
-        AND f.lifecycle NOT IN (${EXCLUDED_LIFECYCLES.map(() => '?').join(', ')})
-        AND ${SCOPED_REPO_PATH} = ?
-    )`;
 
 interface FeatureRunRow {
   feature_id: string;
@@ -167,7 +125,11 @@ function compareTriageItems(a: FleetTriageItem, b: FleetTriageItem): number {
 
 @injectable()
 export class SQLiteFleetRepository implements IFleetRepository {
-  constructor(private readonly db: Database.Database) {}
+  private readonly metrics: FleetMetricsQueries;
+
+  constructor(private readonly db: Database.Database) {
+    this.metrics = new FleetMetricsQueries(db);
+  }
 
   async getOverview(repositoryPath?: string): Promise<FleetOverview> {
     const scope = repositoryPath ? normalizeRepositoryPath(repositoryPath) : undefined;
@@ -445,82 +407,33 @@ export class SQLiteFleetRepository implements IFleetRepository {
     return typeof filters?.limit === 'number' ? filtered.slice(0, filters.limit) : filtered;
   }
 
-  /**
-   * The lower bound a breaker metric reads from: the start of the rolling
-   * window, narrowed by the user's last acknowledgement.
-   *
-   * Only ever narrows. A `since` older than the window start (or a future one)
-   * cannot widen the window or push it into the future, so a clock skew or a
-   * stale acknowledgement can never make the breaker blind for longer than the
-   * window it advertises.
-   */
-  private metricSince(windowMinutes: number, window?: FleetMetricWindow): number {
-    const windowStart = Date.now() - windowMinutes * MILLIS_PER_MINUTE;
-    const acknowledged = window?.since?.getTime();
-    if (acknowledged === undefined || Number.isNaN(acknowledged)) return windowStart;
-    return Math.max(windowStart, Math.min(acknowledged, Date.now()));
-  }
-
-  async getConsecutiveFailures(
+  getConsecutiveFailures(
     repositoryPath?: string,
-    windowMinutes = DEFAULT_WINDOW_MINUTES,
+    windowMinutes?: number,
     window?: FleetMetricWindow
   ): Promise<number> {
-    const scope = repositoryPath ? normalizeRepositoryPath(repositoryPath) : undefined;
-    const since = this.metricSince(windowMinutes, window);
-    const rows = this.db
-      .prepare(
-        `
-        SELECT status FROM agent_runs
-        WHERE completed_at IS NOT NULL AND completed_at >= ?${scope ? SCOPED_RUN_PREDICATE : ''}
-        ORDER BY completed_at DESC
-      `
-      )
-      .all(since, ...(scope ? [...EXCLUDED_LIFECYCLES, scope] : [])) as {
-      status: AgentRunStatus;
-    }[];
-
-    let consecutive = 0;
-    for (const row of rows) {
-      if (!BREAKER_FAILURE_STATUSES.includes(row.status)) break;
-      consecutive++;
-    }
-    return consecutive;
+    return this.metrics.getConsecutiveFailures(repositoryPath, windowMinutes, window);
   }
 
-  async getRollingFailureRate(
+  getLatestFailure(
+    windowMinutes?: number,
+    window?: FleetMetricWindow
+  ): Promise<FleetLatestFailure | null> {
+    return this.metrics.getLatestFailure(windowMinutes, window);
+  }
+
+  getRollingFailureRate(
     repositoryPath?: string,
-    windowMinutes = DEFAULT_WINDOW_MINUTES,
+    windowMinutes?: number,
     window?: FleetMetricWindow
   ): Promise<{ totalCompleted: number; failedCount: number; failureRatePercent: number }> {
-    const scope = repositoryPath ? normalizeRepositoryPath(repositoryPath) : undefined;
-    const since = this.metricSince(windowMinutes, window);
-    const row = this.db
-      .prepare(
-        `
-        SELECT
-          COUNT(*) AS total_completed,
-          SUM(CASE WHEN status IN (${BREAKER_FAILURE_STATUSES.map(() => '?').join(', ')}) THEN 1 ELSE 0 END) AS failed_count
-        FROM agent_runs
-        WHERE completed_at IS NOT NULL AND completed_at >= ?${scope ? SCOPED_RUN_PREDICATE : ''}
-      `
-      )
-      .get(
-        ...BREAKER_FAILURE_STATUSES,
-        since,
-        ...(scope ? [...EXCLUDED_LIFECYCLES, scope] : [])
-      ) as {
-      total_completed: number;
-      failed_count: number | null;
-    };
+    return this.metrics.getRollingFailureRate(repositoryPath, windowMinutes, window);
+  }
 
-    const totalCompleted = row.total_completed ?? 0;
-    const failedCount = row.failed_count ?? 0;
-
-    return {
-      totalCompleted,
-      failedCount,
-      failureRatePercent: totalCompleted > 0 ? (failedCount / totalCompleted) * 100 : 0,
-    };
+  getScopedFailureStats(
+    windowMinutes?: number,
+    window?: FleetMetricWindow
+  ): Promise<ScopedFailureStat[]> {
+    return this.metrics.getScopedFailureStats(windowMinutes, window);
   }
 }

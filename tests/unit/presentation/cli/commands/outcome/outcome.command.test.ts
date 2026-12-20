@@ -30,6 +30,7 @@ vi.mock('@/infrastructure/di/container.js', () => ({
 }));
 
 import { createOutcomeCommand } from '../../../../../../src/presentation/cli/commands/outcome/index.js';
+import { NO_CALIBRATION } from '@/domain/shared/estimate-calibration.js';
 
 const T = new Date('2026-10-01T10:00:00Z');
 const OPPORTUNITY = {
@@ -84,6 +85,7 @@ describe('shep outcome', () => {
       space: { id: 's1', name: 'Acme', slug: 'acme' },
       outcomes: [{ outcome: OUTCOME, opportunity: OPPORTUNITY, customers: CUSTOMERS }],
       calibration: { judged: 4, solved: 3, timed: 2, hoursRatio: 1.4 },
+      estimate: { ...NO_CALIBRATION, timed: 2, needed: 3 },
     });
     const out = await cli('ls', '--space', 'acme');
     expect(manage.list).toHaveBeenCalledWith('acme');
@@ -91,6 +93,19 @@ describe('shep outcome', () => {
     expect(out).toContain('6 → 2');
     expect(out).toContain('1.4×');
     expect(out).toContain('3 of 4');
+    expect(out).toContain('2 of 5');
+  });
+
+  it('prints the factors once outcomes calibrate estimates (spec 153)', async () => {
+    manage.list.mockResolvedValue({
+      ok: true,
+      space: { id: 's1', name: 'Acme', slug: 'acme' },
+      outcomes: [],
+      calibration: { judged: 6, solved: 4, timed: 5, hoursRatio: 1.6 },
+      estimate: { ...NO_CALIBRATION, applied: true, hoursFactor: 1.6, timed: 5, needed: 0 },
+    });
+    const out = await cli('ls');
+    expect(out).toContain('review hours ×1.6');
   });
 
   it('checks for ships and verdicts now', async () => {

@@ -26,7 +26,8 @@
       "harness": "Harness الوكيل",
       "selfLearning": "التعلّم الذاتي",
       "telemetry": "مقاييس الاستخدام",
-      "a2a": "ربط الوكلاء"
+      "a2a": "ربط الوكلاء",
+      "approvalAudit": "تدقيق الموافقات"
     },
     "language": {
       "title": "اللغة",
@@ -86,6 +87,8 @@
       "defaultModeDescription": "الوضع الافتراضي للميزات الجديدة المنشأة عبر CLI أو واجهة الويب",
       "maxParallelFeatures": "الحد الأقصى للميزات المتوازية",
       "maxParallelFeaturesDescription": "أقصى عدد من الميزات التي تشغّل وكيلاً في الوقت نفسه. القيمة 0 تعني بلا حد. تُوضع الميزات الإضافية في قائمة انتظار وتبدأ تلقائياً عند توفر مكان.",
+      "breakerAutoPause": "إيقاف القائمة مؤقتًا عند تفعيل قاطع الدائرة",
+      "breakerAutoPauseDescription": "عند فشل عدد كبير من تشغيلات الوكلاء، ينتظر العمل الجديد حتى تستأنف. معطّل: يتم الإبلاغ عن التفعيل فقط.",
       "decisionTimeout": "مهلة الأسئلة",
       "decisionTimeoutDescription": "المدة التي ينتظر فيها وكيل الخلفية إجابتك قبل أن يتابع بالخيار الموصى به.",
       "modeRegular": "عادي",
@@ -222,7 +225,8 @@
       "inAppDescription": "الإشعارات داخل واجهة Shep",
       "subsections": {
         "agentEvents": "أحداث الوكيل",
-        "pullRequestEvents": "أحداث طلب السحب"
+        "pullRequestEvents": "أحداث طلب السحب",
+        "fleetEvents": "أحداث الأسطول"
       },
       "events": {
         "agentStarted": "بدأ الوكيل",
@@ -235,7 +239,8 @@
         "prClosed": "تم إغلاق PR",
         "prChecksPassed": "نجحت فحوصات PR",
         "prChecksFailed": "فشلت فحوصات PR",
-        "prBlocked": "PR محظور"
+        "prBlocked": "PR محظور",
+        "fleetBreakerTripped": "تم تفعيل قاطع الدائرة"
       },
       "failedToSave": "فشل حفظ إعدادات الإشعارات",
       "hint": "إشعارات التنبيه داخل التطبيق تبقيك على اطلاع. اضبط أحداث دورة حياة الوكيل التي تُشغّل الإشعارات.",
@@ -305,6 +310,10 @@
       "agentCoordinationDescription": "عندما تغيّر ميزتان نشطتان الملفات نفسها، دع وكيلًا يقرر ما إذا كان على إحداهما انتظار الأخرى",
       "selfLearning": "إطار التعلّم الذاتي",
       "selfLearningDescription": "دع Shep يتعلّم من كل تشغيل لميزة ويقترح تعليمات ومهارات وسكربتات أفضل لوكلائه. أنت توافق على كل تغيير",
+      "approvalAudit": "تدقيق الموافقات",
+      "approvalAuditDescription": "أعد فحص عينة من الموافقات التي تمت دون شخص بواسطة مدقق مستقل، وأوقف الدمج عند اعتراضه",
+      "fleetController": "وحدة التحكم في الأسطول",
+      "fleetControllerDescription": "دع وكيلًا يرتّب الميزات المنتظرة، ويوقف مؤقتًا نوع وكيل أو مستودعًا متعثرًا، ويعيد تشغيل العمليات المتعطلة، ضمن حدود صارمة. يمكنك تجاوز كل قرار",
       "groupPlatform": "المنصة",
       "groupSoftwareFactory": "مصنع البرمجيات",
       "groupExperimental": "تجريبي",
@@ -538,7 +547,8 @@
     "incidents": "الحوادث",
     "factory": "المصنع",
     "chat": "الدردشة",
-    "agentActivity": "نشاط الوكلاء"
+    "agentActivity": "نشاط الوكلاء",
+    "audits": "تدقيق الموافقات"
   },
   "sidebar": {
     "features": "الميزات",
@@ -1657,7 +1667,8 @@
       "waiting_one": "رهان مقبول {{count}} ينتظر السعة",
       "waiting_few": "{{count}} رهانات مقبولة تنتظر السعة",
       "waiting_many": "{{count}} رهانًا مقبولًا ينتظر السعة",
-      "waiting_other": "{{count}} رهان مقبول ينتظر السعة"
+      "waiting_other": "{{count}} رهان مقبول ينتظر السعة",
+      "raw": "{{raw}} ساعة حسب التقدير، قبل المعايرة من النتائج"
     },
     "row": {
       "inLine": "في خط هذا الأسبوع",
@@ -1678,7 +1689,8 @@
         "urgent_many": "{{count}} عاجلة",
         "urgent_other": "{{count}} عاجلة",
         "revenue": "{{revenue}}/شهر"
-      }
+      },
+      "calibrated": "معايَر من {{timed}} نتائج مُسلَّمة: التقدير المحفوظ ← المعايَر"
     },
     "status": {
       "Proposed": "مقترحة",
@@ -1741,7 +1753,8 @@
       "urgency": "الإلحاح",
       "strategic": "استراتيجي",
       "weeklyReviewHours": "ساعات مراجعة/أسبوع",
-      "save": "حفظ"
+      "save": "حفظ",
+      "calibrate": "معايرة التقديرات من النتائج"
     },
     "themes": {
       "title": "المواضيع في الإشارات غير المرتبطة",
@@ -1798,7 +1811,11 @@
         "Pending": "قيد الانتظار",
         "Solved": "حُلّت",
         "Persisting": "مستمرة"
-      }
+      },
+      "estimateApplied": "تعاير اللوحة التقديرات من هذه النتائج: ساعات المراجعة ×{{hoursFactor}}",
+      "estimateNeeds": "تحتاج المعايرة إلى نتائج بساعات مراجعة: {{timed}} من {{min}}",
+      "estimateNeutral": "التقديرات تطابق النتائج؛ لا شيء للمعايرة",
+      "estimateOff": "المعايرة من النتائج متوقفة لهذه المساحة"
     }
   },
   "incidents": {
@@ -2204,7 +2221,8 @@
       "improved": "تحسّن",
       "unchanged": "بلا تغيير",
       "insufficient-data": "لا توجد تشغيلات كافية بعد",
-      "no-baseline": "لا يوجد إصدار سابق للمقارنة"
+      "no-baseline": "لا يوجد إصدار سابق للمقارنة",
+      "kept": "مُبقى"
     },
     "status": {
       "candidate": "مرشّح",
@@ -2236,7 +2254,8 @@
       "edits": "سبب كل تغيير",
       "feedbackPlaceholder": "اختياري: لماذا ترفضه (سيقرأ Shep هذا في المرة القادمة)",
       "adopt": "اعتماد",
-      "reject": "رفض"
+      "reject": "رفض",
+      "kept": "أُبقي رغم التراجع بواسطة {{by}} في {{date}}"
     },
     "verdict": {
       "helped": "ساعد",
@@ -2252,6 +2271,182 @@
       "high": "ثقة عالية",
       "medium": "ثقة متوسطة",
       "low": "ثقة منخفضة"
+    },
+    "keep": "إبقاء",
+    "kept": "تم إبقاء الإصدار الحالي"
+  },
+  "audits": {
+    "title": "تدقيق الموافقات",
+    "description": "يعيد مدقق مستقل فحص الموافقات التي تمت دون شخص. يوقف الاعتراض الدمج حتى تراجعه.",
+    "loading": "جارٍ التحميل…",
+    "empty": "لم يُدقَّق أي موافقة بعد.",
+    "summary": {
+      "title": "آخر {{days}} يومًا",
+      "empty": "لم تتم أي موافقة دون شخص بعد.",
+      "rate": "نسبة الاعتراض",
+      "audited": "مدقَّقة",
+      "coverage": "التغطية",
+      "skipped": "متخطاة",
+      "holds": "عمليات دمج موقوفة",
+      "independence": "المدققون: {{agent}} بوكيل آخر، {{model}} بنموذج آخر، {{fresh}} بسياق جديد فقط"
+    },
+    "filters": {
+      "label": "تصفية عمليات التدقيق",
+      "all": "الكل",
+      "disagreements": "الاعتراضات"
+    },
+    "fields": {
+      "gate": "البوابة",
+      "mechanism": "وافق عليها",
+      "approved": "تاريخ الموافقة",
+      "status": "الحالة",
+      "verdict": "الحكم",
+      "severity": "الخطورة",
+      "independence": "الاستقلالية",
+      "evidence": "مصدر الفروق",
+      "resolution": "القرار",
+      "findings": "الملاحظات",
+      "proposal": "التشديد المقترح"
+    },
+    "detail": {
+      "title": "التدقيق {{id}}",
+      "holds": "يوقف هذا الاعتراض الدمج التلقائي للميزة.",
+      "noFindings": "لا توجد ملاحظات."
+    },
+    "actions": {
+      "acknowledge": "اطّلعت",
+      "dismiss": "رفض",
+      "apply": "تطبيق التشديد",
+      "revert": "تراجع",
+      "run": "دقّق الآن"
+    },
+    "done": {
+      "acknowledge": "تم الاطلاع على التدقيق",
+      "dismiss": "تم رفض الاعتراض",
+      "apply": "تم تطبيق التشديد",
+      "revert": "تمت استعادة القواعد",
+      "run": "انتهى التدقيق"
+    },
+    "factoryCard": "اعتراضات التدقيق",
+    "settings": {
+      "title": "تدقيق الموافقات",
+      "description": "كيف يُعاد فحص الموافقات التي تمت دون شخص",
+      "sampleRate": "نسبة العينة",
+      "sampleRateDescription": "نسبة الموافقات التي تُدقَّق، خارج بوابات الدمج وموافقات المشرف المستقلة (من 0 إلى 1)",
+      "maxAuditsPerDay": "عمليات التدقيق يوميًا",
+      "maxAuditsPerDayDescription": "الحد الأقصى لعمليات التدقيق خلال 24 ساعة؛ تُسجَّل البقية كمتخطاة",
+      "auditorAgentType": "الوكيل المدقق",
+      "auditorAgentTypeDescription": "الوكيل الذي يدقق؛ إن لم يُحدَّد فهو الوكيل المنفِّذ",
+      "sameAgent": "نفس الوكيل المنفِّذ",
+      "auditorModel": "النموذج المدقق",
+      "auditorModelDescription": "اتركه فارغًا لاختيار نموذج آخر من الفهرس",
+      "hold": "إيقاف الدمج عند الاعتراض",
+      "holdDescription": "يفتح الاعتراض المفتوح بوابة الدمج لشخص",
+      "policy": "سياسة التشديد",
+      "policyDescription": "ما يحدث لقاعدة أكثر صرامة يقترحها المدقق",
+      "policies": {
+        "propose": "اسألني",
+        "apply_tightening": "طبّق الخطيرة ثم اسأل"
+      },
+      "hint": "يعمل التدقيق في الخادم الخلفي ولا يوقف أبدًا التشغيل الذي تمت الموافقة عليه. فعّله من Feature flags."
+    },
+    "values": {
+      "gate": {
+        "prd": "المتطلبات",
+        "plan": "الخطة",
+        "merge": "الدمج",
+        "all": "كل البوابات"
+      },
+      "mechanism": {
+        "guardrail_auto_approve": "موافقة تلقائية وفق قاعدة",
+        "supervisor_autonomous": "مشرف مستقل",
+        "low_risk_batch": "موافقة جماعية منخفضة المخاطر",
+        "pre_authorized_gate": "بوابة مأذونة مسبقًا"
+      },
+      "status": {
+        "not_sampled": "لم تُختر للتدقيق",
+        "pending": "قيد الانتظار",
+        "running": "قيد التشغيل",
+        "completed": "مكتمل",
+        "skipped": "تم تخطيه"
+      },
+      "verdict": {
+        "agree": "يوافق",
+        "disagree": "لا يوافق",
+        "inconclusive": "غير حاسم"
+      },
+      "severity": {
+        "low": "منخفضة",
+        "medium": "متوسطة",
+        "high": "عالية"
+      },
+      "independence": {
+        "different_agent": "وكيل مختلف",
+        "different_model": "نموذج مختلف",
+        "fresh_context": "سياق جديد فقط"
+      },
+      "evidence": {
+        "checkpoint": "نقطة حفظ عند الموافقة",
+        "live_worktree": "Worktree الحالية"
+      },
+      "resolution": {
+        "open": "مفتوح",
+        "acknowledged": "تم الاطلاع",
+        "applied": "مطبّق",
+        "dismissed": "مرفوض",
+        "reverted": "تم التراجع"
+      }
+    }
+  },
+  "fleetController": {
+    "title": "وحدة التحكم في الأسطول",
+    "modeLabel": "الوضع: {{mode}}",
+    "mode": {
+      "advisory": "استشاري",
+      "autonomous": "ذاتي"
+    },
+    "actions": {
+      "switch_to_advisory": "التبديل إلى الاستشاري",
+      "switch_to_autonomous": "التبديل إلى الذاتي",
+      "apply_proposal": "تطبيق",
+      "lift_hold": "رفع",
+      "clear_plan": "مسح الخطة"
+    },
+    "nextUp": "التالي",
+    "emptyQueue": "لا شيء في الانتظار.",
+    "held": "موقوفة",
+    "priority": "الأولوية {{priority}}",
+    "score": "الدرجة {{score}}",
+    "holds": "الإيقافات",
+    "noHolds": "لا توجد إيقافات.",
+    "holdUntil": "حتى {{time}}",
+    "proposals": "الاقتراحات",
+    "noProposals": "لا توجد اقتراحات منتظرة.",
+    "recent": "القرارات الأخيرة",
+    "noDecisions": "لا قرارات بعد.",
+    "loading": "جارٍ تحميل وحدة التحكم في الأسطول",
+    "error": "تعذّر تحميل وحدة التحكم في الأسطول",
+    "done": "تم",
+    "failed": "تعذّر على وحدة التحكم في الأسطول تنفيذ ذلك",
+    "badge": "وحدة التحكم: {{mode}} · الإيقافات: {{holds}} · الاقتراحات: {{proposals}}",
+    "kind": {
+      "admission_order": "ترتيب القبول",
+      "hold": "إيقاف",
+      "retry": "إعادة محاولة",
+      "no_action": "بلا إجراء"
+    },
+    "status": {
+      "proposed": "مقترح",
+      "applied": "مطبّق",
+      "stale": "قديم",
+      "rejected": "مرفوض",
+      "failed": "فشل",
+      "overridden": "ملغى",
+      "expired": "منتهٍ"
+    },
+    "scope": {
+      "agent_type": "نوع الوكيل",
+      "repository": "المستودع"
     }
   }
 }

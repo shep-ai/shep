@@ -52,7 +52,9 @@ export function feedbackWorld() {
     world.signals,
     world.weights,
     world.spaces,
-    world.productLines
+    world.productLines,
+    world.outcomes,
+    world.settings
   );
   return {
     ...world,
