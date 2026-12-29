@@ -1,0 +1,36 @@
+feature:
+  id: '156-oidc-sso'
+  name: 'oidc-sso'
+  number: 156
+  branch: 'feat/156-oidc-sso'
+  lifecycle: 'research'
+  createdAt: '2026-12-29T22:07:34Z'
+
+status:
+  phase: 'research'
+  progress:
+    completed: 0
+    total: 0
+    percentage: 0
+  currentTask: null
+  lastUpdated: '2026-12-29T22:07:34Z'
+  lastUpdatedBy: 'shep-kit:new-feature'
+
+validation:
+  lastRun: null
+  gatesPassed: []
+  autoFixesApplied: []
+
+tasks:
+  current: null
+  blocked: []
+  failed: []
+
+checkpoints:
+  - phase: 'feature-created'
+    completedAt: '2026-12-29T22:07:34Z'
+    completedBy: 'shep-kit:new-feature'
+
+errors:
+  current: null
+  history: []
