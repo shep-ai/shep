@@ -22,7 +22,8 @@ Shep can optionally require one group on top of that.
 In scope:
 
 - Opt-in OIDC sign-in for the web daemon, enabled when the required environment variables are
-  set (issuer, client id, client secret, public base URL for the redirect URI).
+  set (issuer, client id, public base URL for the redirect URI; a client secret is optional,
+  without one Shep is a public client using PKCE).
 - Provider discovery (`/.well-known/openid-configuration`), authorization code flow with PKCE
   (S256), `state` and `nonce`, ID token validation (signature through JWKS, `iss`, `aud`, `exp`,
   `nonce`).
@@ -93,7 +94,8 @@ Out of scope:
 | New web routes `app/api/auth/{login,callback,logout}` | Medium | The OIDC flow entry points, kept thin over the core service |
 | Web UI header / settings | Low | Signed-in indicator, sign-out control and denied or error page, each with a story |
 | Daemon start (`shep start`, `shep ui`, `_serve`) | Low | Fail fast on a partial configuration |
-| Telemetry event map | Low | One content-free sign-in outcome event |
+| Telemetry (`tsp/common/enums/telemetry.tsp`, event map) | Low | `TelemetryEvent.WebSsoSignIn` and an `SsoSignInOutcome` enum |
+| `src/presentation/web/middleware.ts` → `proxy.ts` | Low | Next 16 deprecates `middleware.ts`; migrated first with no behaviour change |
 | Docs (`docs/guides/configuration.md`, new SSO guide, `CLAUDE.md`) | Low | New environment variables and setup steps |
 
 ## Dependencies
@@ -111,7 +113,8 @@ Out of scope:
 
 **M** - One new infrastructure module (OIDC client and session sealing), a policy extension
 with strong existing test coverage to mirror, three thin routes, a small UI surface and docs. No
-TypeSpec model or migration, because configuration lives in environment variables. The main
+entity and no migration, because configuration lives in environment variables; TypeSpec gains
+only a telemetry event and its outcome enum. The main
 risk is security correctness and the live-provider test setup, not the amount of code.
 
 ---
