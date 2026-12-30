@@ -341,7 +341,7 @@ tasks:
       page → redirect → login → callback → requested page → API with the cookie → API with only a
       header token → logout → page redirects again; plus a required group denied, a required group
       admitted via userinfo, ?token= refused, and session expiry with an injected clock.
-    state: Todo
+    state: Done
     dependencies:
       - task-11
     acceptanceCriteria:

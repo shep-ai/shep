@@ -13,6 +13,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import Provider from 'oidc-provider';
+import { CookieJar } from './cookie-jar.js';
 
 const LOOPBACK = '127.0.0.1';
 const INTERACTION_PATH = '/interaction/';
@@ -97,23 +98,6 @@ function createProvider(issuer: string, options: TestOidcProviderOptions): Provi
   });
 }
 
-/** Cookie jar good enough for one provider on one origin. */
-class CookieJar {
-  private readonly cookies = new Map<string, string>();
-
-  store(response: Response): void {
-    for (const header of response.headers.getSetCookie()) {
-      const [pair] = header.split(';');
-      const separator = pair.indexOf('=');
-      if (separator > 0) this.cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
-    }
-  }
-
-  header(): string {
-    return [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
-  }
-}
-
 export async function startTestOidcProvider(
   options: TestOidcProviderOptions
 ): Promise<TestOidcProvider> {
@@ -157,7 +141,10 @@ export async function startTestOidcProvider(
     let url = authorizationUrl;
     for (let hop = 0; hop < MAX_REDIRECTS; hop++) {
       if (!url.startsWith(issuer)) return url;
-      const response = await fetch(url, { redirect: 'manual', headers: { cookie: jar.header() } });
+      const response = await fetch(url, {
+        redirect: 'manual',
+        headers: { cookie: jar.header(new URL(url).pathname) },
+      });
       jar.store(response);
       const location = response.headers.get('location');
       if (response.status < HTTP_REDIRECT_MIN || response.status > HTTP_REDIRECT_MAX || !location) {
