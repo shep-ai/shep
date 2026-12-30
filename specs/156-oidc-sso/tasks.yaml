@@ -96,7 +96,7 @@ tasks:
       the scope default, the groups claim default, the TTL default and its 1–168 range, https unless
       the public URL host is loopback, and a public URL with a path or a trailing slash normalised.
       config.publicOrigin and config.redirectUri are derived here.
-    state: Todo
+    state: Done
     dependencies: []
     acceptanceCriteria:
       - Every combination in the research configuration table has a test
