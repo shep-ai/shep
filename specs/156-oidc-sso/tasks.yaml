@@ -122,7 +122,7 @@ tasks:
       attribute helpers: session cookie `__Host-shep_sso` on https or `shep_sso` on loopback http;
       flow cookie `shep_sso_flow` with Path=/api/auth/callback and Max-Age 600. Add
       WEB_SESSION_KEY_FILENAME to domain/shared beside WEB_AUTH_TOKEN_FILENAME.
-    state: Todo
+    state: Done
     dependencies: []
     acceptanceCriteria:
       - Round trip works; any byte flipped in iv, ct or tag, a wrong key, an unknown version or an expired payload opens to null

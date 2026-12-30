@@ -15,10 +15,11 @@
  */
 
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { getShepHomeDir } from '../filesystem/shep-directory.service';
 import { WEB_AUTH_TOKEN_FILENAME } from '../../../domain/shared/web-auth-token';
+import { OWNER_ONLY_FILE_MODE, writeOwnerOnlyFile } from './owner-only-file';
 
 export { WEB_AUTH_TOKEN_FILENAME };
 
@@ -26,10 +27,7 @@ export { WEB_AUTH_TOKEN_FILENAME };
 export const WEB_AUTH_TOKEN_BYTE_LENGTH = 32;
 
 /** Owner read/write only — the token is equivalent to shell access. */
-export const WEB_AUTH_TOKEN_FILE_MODE = 0o600;
-
-/** Owner-only directory mode, matching `ensureShepDirectory()`. */
-const SHEP_HOME_DIR_MODE = 0o700;
+export const WEB_AUTH_TOKEN_FILE_MODE = OWNER_ONLY_FILE_MODE;
 
 /**
  * Cache keyed by the resolved token path so a SHEP_HOME change (test
@@ -85,23 +83,7 @@ function readExistingToken(tokenPath: string): string | null {
 
 function createAndPersistToken(tokenPath: string): string {
   const token = randomBytes(WEB_AUTH_TOKEN_BYTE_LENGTH).toString('hex');
-
-  const shepHome = getShepHomeDir();
-  if (!existsSync(shepHome)) {
-    mkdirSync(shepHome, { recursive: true, mode: SHEP_HOME_DIR_MODE });
-  }
-
-  writeFileSync(tokenPath, `${token}\n`, { mode: WEB_AUTH_TOKEN_FILE_MODE });
-  // `mode` on writeFileSync is only honoured when the file is created, so an
-  // existing world-readable file would keep its permissions. chmod is cheap
-  // and makes the guarantee unconditional.
-  try {
-    chmodSync(tokenPath, WEB_AUTH_TOKEN_FILE_MODE);
-  } catch {
-    // Filesystems without POSIX modes (Windows, some network mounts) — the
-    // directory itself is already owner-only.
-  }
-
+  writeOwnerOnlyFile(tokenPath, `${token}\n`);
   return token;
 }
 

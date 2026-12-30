@@ -6,3 +6,9 @@
 
 /** Filename of the token inside SHEP_HOME. */
 export const WEB_AUTH_TOKEN_FILENAME = 'web-auth-token';
+
+/**
+ * Filename, inside SHEP_HOME, of the key that seals single sign-on session
+ * cookies (spec 156). Deleting it signs every browser out.
+ */
+export const WEB_SESSION_KEY_FILENAME = 'web-session-key';
