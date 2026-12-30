@@ -8,7 +8,7 @@
  * SHEP_HOME with owner-only permissions.
  *
  * This module is deliberately dependency-free (Node built-ins only) so it can
- * be imported from Next.js middleware, which runs outside the DI container and
+ * be imported from Next.js proxy, which runs outside the DI container and
  * before any route handler has had a chance to bootstrap it. It follows the
  * same "plain function module" shape as `filesystem/shep-directory.service.ts`,
  * which web routes already import directly.

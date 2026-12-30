@@ -1,9 +1,9 @@
 /**
  * Control-center request guard policy.
  *
- * Pure decision logic for the web UI's `middleware.ts` and for the HTTP
+ * Pure decision logic for the web UI's `proxy.ts` and for the HTTP
  * server's WebSocket upgrade path (`upgrade-guard.ts`), which never reaches
- * that middleware. Kept free of Next.js types so the exploit cases can be
+ * that proxy. Kept free of Next.js types so the exploit cases can be
  * reproduced directly in unit tests.
  *
  * Threat model: the daemon listens on loopback, which is NOT a trust
@@ -254,7 +254,7 @@ function usesHeaderCredential(request: GuardRequest, policy: GuardPolicy, eq: To
  * Decide whether a request may proceed.
  *
  * `compareTokens` is injected so the pure policy stays independent of Node's
- * crypto module; `middleware.ts` passes the constant-time comparator.
+ * crypto module; `proxy.ts` passes the constant-time comparator.
  */
 export function evaluateRequest(
   request: GuardRequest,

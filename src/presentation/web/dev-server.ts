@@ -237,7 +237,7 @@ async function main() {
     console.warn(`[dev-server] ${bindWarning}`);
   }
 
-  // Publish the port so `middleware.ts` can reject Host headers naming a
+  // Publish the port so `proxy.ts` can reject Host headers naming a
   // different port (DNS rebinding defence).
   process.env[WEB_PORT_ENV] = String(port);
 
@@ -248,7 +248,7 @@ async function main() {
   const server = http.createServer(createRequestListener(handle));
 
   // Forward WebSocket upgrades to Next.js for HMR/Fast Refresh. Upgrades never
-  // reach middleware.ts, so the listener applies the same request guard.
+  // reach proxy.ts, so the listener applies the same request guard.
   server.on('upgrade', createUpgradeListener(app.getUpgradeHandler()));
 
   await new Promise<void>((resolve, reject) => {

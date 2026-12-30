@@ -30,7 +30,7 @@ export const BIND_HOST_ENV = 'SHEP_BIND_HOST';
 export const ALLOW_PUBLIC_BIND_ENV = 'SHEP_ALLOW_PUBLIC_BIND';
 
 /**
- * Environment variable the service publishes so the Next.js middleware can
+ * Environment variable the service publishes so the Next.js proxy can
  * validate Host headers against the port actually in use (the CLI picks a
  * free port at startup, so it is not a constant).
  */
@@ -93,7 +93,7 @@ export function resolveBindHost(
 export interface WebServerDeps {
   createNextApp: typeof next;
   createHttpServer: typeof http.createServer;
-  /** Guard policy applied to WebSocket upgrades (they bypass the middleware). */
+  /** Guard policy applied to WebSocket upgrades (they bypass the proxy). */
   readUpgradePolicy: () => GuardPolicy;
 }
 
@@ -222,7 +222,7 @@ export class WebServerService implements IWebServerService {
       console.warn(`[WebServerService] ${warning}`);
     }
 
-    // Publish the port so `middleware.ts` can reject Host headers that name a
+    // Publish the port so `proxy.ts` can reject Host headers that name a
     // different port (DNS rebinding defence).
     process.env[WEB_PORT_ENV] = String(port);
 
@@ -244,7 +244,7 @@ export class WebServerService implements IWebServerService {
       server.on('error', reject);
 
       // Forward WebSocket upgrades to Next.js for HMR/Fast Refresh. Only dev
-      // mode has an HMR socket, and an upgrade never reaches the middleware,
+      // mode has an HMR socket, and an upgrade never reaches the proxy,
       // so the listener re-applies its Host/Origin/token guard itself.
       if (dev) {
         server.on(

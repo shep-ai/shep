@@ -274,7 +274,7 @@ DEBUG=1 shep feat new "Add dark mode"
 DEBUG_SQL=1 shep settings show
 ```
 
-`SHEP_WEB_PORT` also exists, but it is **published by** the daemon so the Next.js middleware can
+`SHEP_WEB_PORT` also exists, but it is **published by** the daemon so the Next.js proxy can
 reject `Host` headers naming a different port. Setting it yourself does not move the server.
 
 There are additional `SHEP_*` variables used internally by the test suite and by mock executors

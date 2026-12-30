@@ -1,6 +1,6 @@
 /**
  * Read the control-center request-guard policy for this installation from the
- * environment and SHEP_HOME. Shared by the Next.js middleware and the HTTP
+ * environment and SHEP_HOME. Shared by the Next.js proxy and the HTTP
  * server's WebSocket upgrade path so both enforce the same policy.
  *
  * Throws when the per-install token cannot be read or created; callers must

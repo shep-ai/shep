@@ -30,7 +30,7 @@ tasks:
       `proxy`, and delete `export const runtime` (a proxy runs on Node, and setting runtime fails the
       build). Keep `config.matcher` as it is. Update doc comments that name middleware.ts
       (lib/request-guard.ts, upgrade-guard.ts, request-guard.ts, docs/ui/architecture.md).
-    state: Todo
+    state: Done
     dependencies: []
     acceptanceCriteria:
       - tests/unit/presentation/web/lib/request-guard.test.ts and upgrade-guard.test.ts pass unchanged

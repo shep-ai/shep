@@ -1,13 +1,14 @@
 /**
- * Control-center middleware — authentication, Host and CSRF gate.
+ * Control-center proxy — authentication, Host and CSRF gate.
  *
  * Runs in front of every page and every `/api/*` route. The decision logic
  * lives in `lib/request-guard.ts`; this file is the Next.js adapter:
  * it reads the per-install token, translates a `NextRequest` into the
  * policy's input shape, and turns the decision into a response.
  *
- * Runs on the Node.js runtime because the token is persisted in SHEP_HOME and
- * compared with `crypto.timingSafeEqual`.
+ * A Next.js 16 proxy always runs on the Node.js runtime, which the gate needs:
+ * the token is persisted in SHEP_HOME and compared with `crypto.timingSafeEqual`.
+ * (Setting `runtime` in a proxy file fails the build, so there is no export.)
  */
 
 import { NextResponse, type NextRequest } from 'next/server';
@@ -21,8 +22,6 @@ import {
   evaluateRequest,
   type GuardPolicy,
 } from '@/lib/request-guard';
-
-export const runtime = 'nodejs';
 
 /**
  * Everything except Next's own immutable build output. Page requests are
@@ -43,7 +42,7 @@ const DENY_MESSAGES: Record<string, string> = {
 /** Status returned when the gate itself cannot run. */
 const HTTP_SERVICE_UNAVAILABLE = 503;
 
-export function middleware(request: NextRequest): NextResponse {
+export function proxy(request: NextRequest): NextResponse {
   let policy: GuardPolicy;
   try {
     policy = readGuardPolicy();

@@ -3,7 +3,7 @@
  *
  * Node emits `upgrade` instead of `request` for a WebSocket handshake, so an
  * upgrade never runs the request listener and never reaches the Next.js
- * middleware. This holds it to the same policy as a page request
+ * proxy. This holds it to the same policy as a page request
  * (`request-guard.ts`) — Host, then token where the path or the operator
  * requires one — plus one rule a plain GET does not need: a foreign page
  * cannot read a cross-origin GET response, but it CAN talk over a WebSocket it

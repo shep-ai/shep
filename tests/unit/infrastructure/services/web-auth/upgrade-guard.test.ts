@@ -4,7 +4,7 @@
  * Unit tests — WebSocket upgrade guard.
  *
  * A Node `upgrade` event never runs the request listener, so it never reaches
- * the Next.js middleware. These tests lock in that an upgrade is held to the
+ * the Next.js proxy. These tests lock in that an upgrade is held to the
  * same Host/token rules as a page request, plus an Origin check: unlike a
  * cross-site GET, a WebSocket handshake hands its response to the foreign page.
  */

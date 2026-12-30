@@ -297,7 +297,7 @@ describe('WebServerService', () => {
       expect(warnSpy).toHaveBeenCalled();
     });
 
-    it('publishes the listening port so the middleware can validate Host headers', async () => {
+    it('publishes the listening port so the proxy can validate Host headers', async () => {
       await service.start(4050, '/path/to/web');
 
       expect(process.env[WEB_PORT_ENV]).toBe('4050');
