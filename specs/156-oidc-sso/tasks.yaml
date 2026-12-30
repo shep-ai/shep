@@ -147,7 +147,7 @@ tasks:
       a string or a string array, matched exactly. packages/core/src/domain/shared/sso-return-path.ts:
       safeReturnPath(raw) accepts only "/" followed by anything except "/" or "\" (after decoding)
       and returns "/" otherwise.
-    state: Todo
+    state: Done
     dependencies: []
     acceptanceCriteria:
       - No group required → admitted without reading claims
