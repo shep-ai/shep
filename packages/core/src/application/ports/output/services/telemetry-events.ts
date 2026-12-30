@@ -28,6 +28,7 @@ import type {
   HarnessRefinementStatus,
   LearningMode,
   OnboardingStep,
+  SsoSignInOutcome,
   TelemetryEvent,
 } from '../../../../domain/generated/output.js';
 import type { DurationBucket } from '../../../../domain/shared/telemetry/telemetry-delivery.js';
@@ -155,5 +156,10 @@ export interface TelemetryEventPropertyMap {
     queued: number;
     holds: number;
     retries: number;
+  };
+  [TelemetryEvent.WebSsoSignIn]: {
+    outcome: SsoSignInOutcome;
+    /** Whether SHEP_OIDC_REQUIRED_GROUP was configured — never the group itself. */
+    groupRequired: boolean;
   };
 }

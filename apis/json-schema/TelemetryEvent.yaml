@@ -22,4 +22,5 @@ enum:
   - fleet.breaker.tripped
   - approval.audit.completed
   - fleet.controller.decided
+  - web.sso.signin
 description: Usage event recorded by Shep's opt-out telemetry

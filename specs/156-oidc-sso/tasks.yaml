@@ -54,7 +54,7 @@ tasks:
       `[TelemetryEvent.WebSsoSignIn]: { outcome: SsoSignInOutcome; groupRequired: boolean }` to
       TelemetryEventPropertyMap. Run pnpm generate. Commit apis/json-schema/ including new untracked
       files (LESSONS).
-    state: Todo
+    state: Done
     dependencies: []
     acceptanceCriteria:
       - pnpm generate is clean against the committed output.ts and apis/json-schema/

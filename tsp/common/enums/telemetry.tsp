@@ -70,6 +70,9 @@ enum TelemetryEvent {
 
   @doc("The fleet controller finished a tick (kind, status, mode and counts only)")
   FleetControllerDecided: "fleet.controller.decided",
+
+  @doc("A browser sign-in through OpenID Connect ended (outcome and whether a group was required only)")
+  WebSsoSignIn: "web.sso.signin",
 }
 
 /**
@@ -128,4 +131,19 @@ enum OnboardingStep {
 
   @doc("The telemetry notice")
   TelemetryNotice: "telemetry-notice",
+}
+
+/**
+ * How a web single sign-on attempt ended, reported by the web.sso.signin event.
+ */
+@doc("Outcome of a web single sign-on attempt")
+enum SsoSignInOutcome {
+  @doc("The provider authenticated the user and a session was created")
+  Succeeded: "succeeded",
+
+  @doc("The user was authenticated but is not in the required group")
+  DeniedGroup: "denied-group",
+
+  @doc("The sign-in flow failed (provider error, state or nonce mismatch, expired flow)")
+  Failed: "failed",
 }
