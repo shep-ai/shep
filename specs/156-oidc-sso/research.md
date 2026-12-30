@@ -1,6 +1,6 @@
 ## Status
 
-- **Phase:** Research
+- **Phase:** Planning
 - **Updated:** 2026-12-29
 
 ## Findings That Shape the Design
@@ -86,6 +86,7 @@ and Sec-Fetch-Site checks.
 | WebSocket upgrade | 401 | allow if Origin allowed | allow |
 | `/api/auth/login`, `/api/auth/callback` | allow (Host check only) | allow | allow |
 | `/api/auth/logout` (POST) | 401 | allow if Origin allowed | — |
+| `/auth/denied`, `/auth/error` pages (GET only, no data) | allow | allow | allow |
 | Webhook paths | unchanged (self-authenticated) | unchanged | unchanged |
 
 `?token=` and the raw-token `shep_session` cookie never authenticate while SSO is on. The

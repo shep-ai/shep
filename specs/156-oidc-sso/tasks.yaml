@@ -2,67 +2,426 @@
 # This is the source of truth. Markdown is auto-generated from this file.
 
 name: oidc-sso
-summary: Task breakdown for 156-oidc-sso
+summary: >
+  Fifteen tasks in six phases: foundation (proxy migration, TypeSpec telemetry, dependencies), pure
+  building blocks, the guard SSO mode, the sign-in flow, the UI, then live-provider verification
+  and docs.
 
-# Relationships
-relatedFeatures: []
-technologies: []
+relatedFeatures:
+  - 149-agent-activity-stream
+  - 133-telemetry
+
+technologies:
+  - TypeScript
+  - TypeSpec
+  - openid-client 6
+  - Next.js 16 proxy
+  - Vitest
+  - Playwright
+  - Storybook
+
 relatedLinks: []
 
-# Structured task list — this is the single source of truth for tasks.
-# The content field below is a summary only; it does NOT duplicate task details.
 tasks:
   - id: task-1
-    title: { { TASK_1_TITLE } }
-    description: { { TASK_1_DESCRIPTION } }
+    title: Migrate middleware.ts to proxy.ts with no behaviour change
+    description: >
+      Rename src/presentation/web/middleware.ts to proxy.ts, rename the exported function to
+      `proxy`, and delete `export const runtime` (a proxy runs on Node, and setting runtime fails the
+      build). Keep `config.matcher` as it is. Update doc comments that name middleware.ts
+      (lib/request-guard.ts, upgrade-guard.ts, request-guard.ts, docs/ui/architecture.md).
     state: Todo
     dependencies: []
     acceptanceCriteria:
-      - { { CRITERION_1 } }
-      - { { CRITERION_2 } }
+      - tests/unit/presentation/web/lib/request-guard.test.ts and upgrade-guard.test.ts pass unchanged
+      - pnpm build:web:prod succeeds and prints no middleware deprecation warning
+      - Existing web e2e that exercise the token cookie bootstrap (A2A, settings) pass
+      - No reference to middleware.ts remains outside git history (grep)
     tdd:
       red:
-        - Write tests for {{FEATURE_1}}
+        - Add a test that imports `proxy` from src/presentation/web/proxy.ts and asserts an API request without a token is answered 401 (fails because the file does not exist)
       green:
-        - Implement {{FEATURE_1}} to pass tests
+        - git mv middleware.ts proxy.ts; rename the export; remove the runtime export
       refactor:
-        - Extract helpers, improve naming
-    estimatedEffort: { { EFFORT_1 } }
+        - Update doc comments and the UI architecture doc
+    estimatedEffort: S
 
   - id: task-2
-    title: { { TASK_2_TITLE } }
-    description: { { TASK_2_DESCRIPTION } }
+    title: Add the web.sso.signin telemetry event and SsoSignInOutcome enum in TypeSpec
+    description: >
+      In tsp/common/enums/telemetry.tsp add TelemetryEvent.WebSsoSignIn = "web.sso.signin" and a new
+      enum SsoSignInOutcome { Succeeded, DeniedGroup, Failed } with @doc on every member. Add
+      `[TelemetryEvent.WebSsoSignIn]: { outcome: SsoSignInOutcome; groupRequired: boolean }` to
+      TelemetryEventPropertyMap. Run pnpm generate. Commit apis/json-schema/ including new untracked
+      files (LESSONS).
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - pnpm generate is clean against the committed output.ts and apis/json-schema/
+      - Every total Record over TelemetryEvent compiles (add the entry wherever the compiler asks)
+      - docs/telemetry.md lists the event and its two properties
+      - git status after commit shows no untracked apis/json-schema/*.yaml
+    tdd:
+      red:
+        - Extend the telemetry event-map test (or add one) expecting WebSsoSignIn with exactly the properties outcome and groupRequired
+      green:
+        - Author the enum members, regenerate, add the map entry
+      refactor:
+        - Keep the doc-comment shape uniform with the neighbouring enum members
+    estimatedEffort: S
+
+  - id: task-3
+    title: Add openid-client and oidc-provider dependencies
+    description: >
+      Add openid-client@^6.9.1 to packages/core dependencies and oidc-provider@^9.16.4 as a root
+      devDependency. Pin to exact versions if the repo convention requires (check neighbours). Run
+      pnpm install and confirm the lockfile change, the supply-chain checks (pnpm audit or the repo's
+      equivalent) and the license allow-list.
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - pnpm install, pnpm typecheck and pnpm build succeed
+      - The dependency audit used in CI passes locally
+      - The licenses of openid-client and oidc-provider (MIT) are accepted by the repo's license check
+    tdd: null
+    estimatedEffort: XS
+
+  - id: task-4
+    title: parseSsoConfig — environment parsing and validation
+    description: >
+      Create packages/core/src/infrastructure/services/web-auth/sso-config.ts, dependency-free
+      (node:fs only for the secret file). Named constants for every variable name and default.
+      parseSsoConfig(env, readFile) returns Disabled, Enabled(config) or Invalid(problems). Rules
+      follow research.md: required together, an optional secret or secret file (both set = Invalid),
+      the scope default, the groups claim default, the TTL default and its 1–168 range, https unless
+      the public URL host is loopback, and a public URL with a path or a trailing slash normalised.
+      config.publicOrigin and config.redirectUri are derived here.
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - Every combination in the research configuration table has a test
+      - Problems name variables and rules, never values (asserted with a secret-looking value)
+      - No import from outside node built-ins and domain/shared
+    tdd:
+      red:
+        - "tests/unit/infrastructure/services/web-auth/sso-config.test.ts: nothing set → Disabled; only SHEP_OIDC_REQUIRED_GROUP set → Invalid naming the three required variables; http non-loopback → Invalid; http://localhost → Enabled; TTL 0, 169 and abc → Invalid; secret and secret file both set → Invalid; secret file read and trimmed; defaults applied"
+      green:
+        - Implement the parser with a table of variable descriptors
+      refactor:
+        - Share the loopback host list with request-guard (LOOPBACK_HOSTNAMES) instead of a copy
+    estimatedEffort: S
+
+  - id: task-5
+    title: sso-session — seal and open the session and flow cookies, with key file and rotation
+    description: >
+      Create packages/core/src/infrastructure/services/web-auth/sso-session.ts (node:crypto and
+      node:fs only). AES-256-GCM with a random 12-byte IV, format v1.<iv>.<ct>.<tag> (base64url),
+      and a payload carrying an absolute exp. Key file `web-session-key` in getShepHomeDir(), 32
+      bytes, mode 0600, created atomically on first use; the cache is keyed by path and mtimeMs.
+      rotateSessionKey() writes a new key atomically (temp file then rename). Cookie name and
+      attribute helpers: session cookie `__Host-shep_sso` on https or `shep_sso` on loopback http;
+      flow cookie `shep_sso_flow` with Path=/api/auth/callback and Max-Age 600. Add
+      WEB_SESSION_KEY_FILENAME to domain/shared beside WEB_AUTH_TOKEN_FILENAME.
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - Round trip works; any byte flipped in iv, ct or tag, a wrong key, an unknown version or an expired payload opens to null
+      - The key file is created with mode 0600 and never truncated to empty (an empty file is regenerated, mirroring web-auth-token)
+      - After rotateSessionKey(), openSession on a cookie sealed with the old key returns null in the same process and in a second module instance (vi.resetModules)
+      - No dependency outside node built-ins, filesystem/shep-directory.service and domain/shared
+    tdd:
+      red:
+        - "tests/unit/infrastructure/services/web-auth/sso-session.test.ts covering every criterion above with SHEP_HOME in a temp dir and an injected clock"
+      green:
+        - Implement seal/open, the key file and the mtime-keyed cache
+      refactor:
+        - Extract the owner-only atomic write shared with web-auth-token.service.ts into one helper rather than duplicating it
+    estimatedEffort: M
+
+  - id: task-6
+    title: Domain helpers — group admission and safe return path
+    description: >
+      packages/core/src/domain/shared/sso-group-admission.ts: readClaim(claims, dotPath) and
+      isAdmittedByGroup(claimsSources, claimPath, requiredGroup | null). It returns true when no
+      group is required; otherwise it checks the first source that has the claim, where the claim is
+      a string or a string array, matched exactly. packages/core/src/domain/shared/sso-return-path.ts:
+      safeReturnPath(raw) accepts only "/" followed by anything except "/" or "\" (after decoding)
+      and returns "/" otherwise.
+    state: Todo
+    dependencies: []
+    acceptanceCriteria:
+      - No group required → admitted without reading claims
+      - "realm_access.roles dot path, string claim, array claim, missing claim (→ next source), non-string members ignored, case-sensitive"
+      - Open-redirect vectors rejected — //evil, /\evil, %2F%2Fevil, https://evil, javascript:, empty, whitespace-prefixed
+    tdd:
+      red:
+        - "tests/unit/domain/shared/sso-group-admission.test.ts and sso-return-path.test.ts with the cases above"
+      green:
+        - Implement both pure functions
+      refactor:
+        - Name constants for the default claim and the root path
+    estimatedEffort: S
+
+  - id: task-7
+    title: Request guard SSO mode and policy reading
+    description: >
+      Extend request-guard.ts: GuardPolicy.sso, GuardRequest.ssoCookie, and the decision
+      `{ kind: 'redirect', location }`. With sso null, keep today's code path unchanged (an early
+      branch). With SSO on: credential = header token or verifySession(ssoCookie); queryToken and
+      cookieToken ignored; setSessionCookie always false, plus `clearLegacyCookie: true` when a
+      shep_session cookie was presented; page GET without a credential → redirect to
+      /api/auth/login?returnTo=<safeReturnPath(path+query)>; page POST, /api and upgrade without one
+      → 401; AUTH_LOGIN_PATH and AUTH_CALLBACK_PATH pass after the Host check; AUTH_LOGOUT_PATH needs
+      a credential and an allowed Origin; the public origin's host and origin are allowed. Extend
+      readGuardPolicy to call parseSsoConfig and throw on Invalid (callers already fail closed), and
+      wire verifySession through sso-session.
     state: Todo
     dependencies:
-      - task-1
+      - task-4
+      - task-5
+      - task-6
     acceptanceCriteria:
-      - { { CRITERION_1 } }
-      - { { CRITERION_2 } }
-    tdd: null # No TDD for foundational/doc tasks
-    estimatedEffort: { { EFFORT_2 } }
+      - All existing request-guard tests pass unchanged with sso null
+      - The SSO-on matrix in research.md is one table-driven test, one row per cell
+      - Externally authenticated webhook paths behave identically with SSO on and off
+      - readGuardPolicy with an Invalid config throws an error naming the problems; the proxy turns it into 503 (existing behaviour)
+    tdd:
+      red:
+        - Add the SSO-on matrix test and the readGuardPolicy Invalid test to tests/unit/presentation/web/lib/request-guard.test.ts (they fail to compile or fail)
+      green:
+        - Implement the SSO branch and the policy reading
+      refactor:
+        - Split request-guard.ts if it crosses ~300 lines (credential resolution into its own module), keeping the public exports stable
+    estimatedEffort: M
 
-# Total effort estimate
-totalEstimate: { { TOTAL_EFFORT } }
+  - id: task-8
+    title: Upgrade guard and fail-fast daemon start
+    description: >
+      upgrade-guard.ts reads the SSO cookie from the Cookie header and passes it on; a redirect
+      decision becomes 401 for a handshake. In web-server.service.ts, start() calls parseSsoConfig
+      before listening and rejects with an error naming the problems when Invalid. When SSO is
+      Enabled it logs one line naming the issuer host and whether a group is required, never the
+      client id or secret.
+    state: Todo
+    dependencies:
+      - task-7
+    acceptanceCriteria:
+      - An upgrade with a valid session is allowed, and without one is 401; a raw-token shep_session cookie is refused with SSO on
+      - start() with an Invalid config rejects before createHttpServer().listen is called
+      - Existing upgrade-guard, http-upgrade-listener and web-server.service tests pass unchanged
+    tdd:
+      red:
+        - Extend upgrade-guard.test.ts and web-server.service.test.ts with the cases above
+      green:
+        - Implement cookie extraction, the redirect-to-401 mapping and the startup check
+      refactor:
+        - Reuse the guard's cookie-name constants; no duplicated cookie parsing
+    estimatedEffort: S
 
-# Open questions
+  - id: task-9
+    title: IWebSsoProvider port and openid-client adapter, tested against a live provider
+    description: >
+      Port in application/ports/output/services/web-sso-provider.interface.ts:
+      begin(returnTo) → { authorizationUrl, flow: { state, nonce, codeVerifier, returnTo } },
+      complete(callbackUrl, flow) → { subject, name, idTokenClaims, userInfoClaims | null },
+      endSessionUrl() → string | null. Adapter OpenIdClientSsoProvider takes the Enabled config:
+      lazy discovery cached per instance with failures not cached, a PKCE S256 authorization URL,
+      authorizationCodeGrant with expectedState and expectedNonce, and fetchUserInfo only when asked
+      to (needsUserInfo flag). Errors are mapped to SsoProviderError with a cause class and no
+      provider text. tests/helpers/oidc/test-oidc-provider.ts starts oidc-provider on a random port
+      with a configurable client, accounts with groups (ID token or userinfo only), and a
+      programmatic login that needs no browser.
+    state: Todo
+    dependencies:
+      - task-3
+      - task-4
+    acceptanceCriteria:
+      - Live tests pass for success, wrong state, a replayed code, a token for another client (audience), userinfo groups, and an unreachable issuer that recovers on the next call
+      - Public client (no secret) and confidential client both work
+      - The adapter is the only file that imports openid-client (an architecture test or grep check)
+    tdd:
+      red:
+        - tests/integration/infrastructure/services/web-auth/openid-client-sso-provider.test.ts against the test provider helper
+      green:
+        - Implement the port and the adapter
+      refactor:
+        - Keep the adapter under ~200 lines; move claim normalisation to a helper if needed
+    estimatedEffort: M
+
+  - id: task-10
+    title: Web SSO use cases and DI registration
+    description: >
+      Port IWebSessionSealer (seal session, seal flow, open flow, rotate key) with
+      SealedWebSessionAdapter delegating to sso-session.ts. Use cases in application/use-cases/web-sso/:
+      BeginSsoSignInUseCase → { authorizationUrl, flowCookie };
+      CompleteSsoSignInUseCase(callbackUrl, flowCookie) → signed-in { sessionCookie, returnTo } |
+      denied | failed, applying isAdmittedByGroup over the ID token claims and then userinfo, and
+      recording web.sso.signin; SignOutSsoUseCase → rotates the key and returns { endSessionUrl };
+      GetWebSsoSessionUseCase(cookie) → { enabled, name } for the UI. The SSO config is injected as
+      'WebSsoConfig' (registered from parseSsoConfig in infrastructure). register-web-sso.ts
+      registers ports and use cases under string tokens only when SSO is Enabled; Begin, Complete and
+      Get resolve to a disabled implementation that reports `enabled: false` otherwise.
+    state: Todo
+    dependencies:
+      - task-2
+      - task-5
+      - task-6
+      - task-9
+    acceptanceCriteria:
+      - A denied group creates no session cookie and records DeniedGroup; a provider error records Failed; success records Succeeded
+      - Telemetry properties are exactly { outcome, groupRequired } (asserted)
+      - The use cases import only domain and ports (the existing architecture test passes)
+      - Every new token resolves in container-bootstrap.test.ts, with SSO on and off
+    tdd:
+      red:
+        - Unit tests per use case with port doubles; extend container-bootstrap.test.ts with the new tokens
+      green:
+        - Implement the ports, the adapter, the use cases and register-web-sso.ts; call it from container.ts
+      refactor:
+        - One result type per use case, exported from the use-case module, no presentation concepts
+    estimatedEffort: M
+
+  - id: task-11
+    title: Auth routes and proxy wiring
+    description: >
+      Thin routes under src/presentation/web/app/api/auth/: login (GET) → 302 to the authorization
+      URL and sets the flow cookie; callback (GET) → clears the flow cookie, then 302 to returnTo
+      with the session cookie set, or 302 to /auth/denied, or /auth/error; logout (POST) → clears
+      the session cookie and returns 303 to the end-session URL or /. The routes resolve use cases by
+      string token and import use-case types only (LESSONS). proxy.ts handles the redirect decision,
+      clears shep_session when told to, and passes the SSO cookie into the guard.
+    state: Todo
+    dependencies:
+      - task-7
+      - task-10
+    acceptanceCriteria:
+      - Route-handler unit tests cover each outcome with a mocked resolve()
+      - With SSO off, the auth routes answer 404 and the proxy behaves as before
+      - Cookie attributes match research (Lax, httpOnly, the __Host- prefix on https, flow cookie Path and Max-Age)
+      - pnpm build:web:prod succeeds (new web routes, per LESSONS)
+    tdd:
+      red:
+        - Route tests and proxy tests for redirect, legacy-cookie clearing and SSO-off 404
+      green:
+        - Implement the three routes and the proxy changes
+      refactor:
+        - Share cookie-attribute construction between routes and proxy through sso-session helpers
+    estimatedEffort: M
+
+  - id: task-12
+    title: Account menu, denied and error pages
+    description: >
+      SsoAccountMenu in the sidebar footer shows the signed-in name and a Sign out button (a form
+      POST to /api/auth/logout). It is rendered only when GetWebSsoSessionUseCase reports enabled.
+      The /auth/denied page explains that the account is not in the required group, without naming
+      the group, and offers to sign in with another account. The /auth/error page says the identity
+      provider could not complete sign-in and offers a retry. Both pages are reachable without a
+      session: the guard allows /auth/* pages only for GET, with no data.
+    state: Todo
+    dependencies:
+      - task-11
+    acceptanceCriteria:
+      - Colocated stories for SsoAccountMenu and SsoStatusCard (Default, Loading, Error, Denied variants), pnpm build:storybook passes
+      - The menu is absent with SSO off (a story and a component test)
+      - Pages are reachable and render without a session; nothing else under /auth/ exists
+    tdd:
+      red:
+        - Component tests for the menu (enabled, disabled, sign-out posts) and for the pages
+      green:
+        - Implement the components and pages; add the /auth/ GET exemption to the guard matrix test first
+      refactor:
+        - Use existing shadcn primitives; no new styling tokens
+    estimatedEffort: S
+
+  - id: task-13
+    title: Full-flow integration test against a live provider
+    description: >
+      tests/integration/infrastructure/services/web-auth/sso-sign-in-flow.test.ts drives the real
+      guard, the route handlers and the use cases against the oidc-provider helper, with a cookie jar:
+      page → redirect → login → callback → requested page → API with the cookie → API with only a
+      header token → logout → page redirects again; plus a required group denied, a required group
+      admitted via userinfo, ?token= refused, and session expiry with an injected clock.
+    state: Todo
+    dependencies:
+      - task-11
+    acceptanceCriteria:
+      - Every spec success criterion that is not UI is asserted here at least once
+      - The test runs in pnpm test:int with no network beyond loopback
+    tdd:
+      red:
+        - Write the flow test (it fails until all pieces are wired)
+      green:
+        - Fix any wiring gaps it exposes
+      refactor:
+        - Share the cookie jar and provider setup through tests/helpers/oidc/
+    estimatedEffort: M
+
+  - id: task-14
+    title: Playwright e2e sign-in through the browser
+    description: >
+      tests/e2e/web/sso-sign-in.spec.ts starts the test provider and shep ui with the SHEP_OIDC_*
+      variables and an isolated SHEP_HOME. It opens a deep link, signs in on the provider's login
+      form, asserts the deep link loaded and the account menu shows the name, signs out, and asserts
+      the next visit goes to the provider. Wait with waitForURL (LESSONS). The test kills every
+      daemon it started in cleanup (LESSONS).
+    state: Todo
+    dependencies:
+      - task-12
+      - task-13
+    acceptanceCriteria:
+      - Passes locally with --retries=0 and --repeat-each=5
+      - No `_serve` process is left after the run (ps check)
+    tdd:
+      red:
+        - Write the e2e spec first; it fails without SSO wiring in the running daemon
+      green:
+        - Fix anything the real browser exposes (cookie attributes, redirects)
+      refactor:
+        - Reuse tests/helpers/oidc/ and the existing dev-server queue helper
+    estimatedEffort: M
+
+  - id: task-15
+    title: Documentation and lessons
+    description: >
+      New docs/guides/single-sign-on.md covers what SSO does, the variable table, provider
+      registration (redirect URI), examples for Keycloak (realm_access.roles), Authentik, Entra ID
+      (group IDs and overage), Google and Dex, the required-group behaviour, header-token clients
+      (A2A), sign-out semantics (all browsers) and a manual Dex smoke run. Add the variables to
+      docs/guides/configuration.md and CLAUDE.md, the event to docs/telemetry.md, and SSO mode to
+      docs/ui/architecture.md and the a2a guide (the header token still works). Add a LESSONS.md
+      entry for anything non-obvious learned during implementation.
+    state: Todo
+    dependencies:
+      - task-11
+    acceptanceCriteria:
+      - Every variable in sso-config.ts appears in configuration.md and the SSO guide with the same default
+      - pnpm format:check passes for the docs
+      - The cross-validate-artifacts doc check reports no contradictions for the touched docs
+    tdd: null
+    estimatedEffort: S
+
+totalEstimate: M (about 5–7 focused days)
+
 openQuestions: []
 
-# Markdown content — summary and acceptance checklist only.
-# Individual task details live in the tasks[] array above (no duplication).
 content: |
   ## Summary
 
-  {{BRIEF_DESCRIPTION_OF_SCOPE}} — {{TASK_COUNT}} tasks across {{PHASE_COUNT}} phases.
+  Opt-in OpenID Connect SSO for the web control center, configured by environment variables, with
+  an optional required group. Delivered as 15 tasks across 6 phases: foundation, pure building
+  blocks, the guard, the sign-in flow, the UI, and verification and docs.
 
   ## Acceptance Checklist
 
   Before marking feature complete:
 
   - [ ] All tasks completed
-  - [ ] Tests passing (`pnpm test`)
-  - [ ] Linting clean (`pnpm lint`)
+  - [ ] Tests passing (`pnpm test:unit && pnpm test:int`, plus the SSO e2e)
+  - [ ] Linting clean (`pnpm lint`, `pnpm format:check`)
   - [ ] Types valid (`pnpm typecheck`)
-  - [ ] TypeSpec compiles (`pnpm tsp:compile`)
+  - [ ] TypeSpec compiles and generated output is committed (`pnpm generate`)
+  - [ ] Builds (`pnpm build`, `pnpm build:web:prod`, `pnpm build:storybook`)
+  - [ ] Every spec success criterion checked off with the test that proves it
   - [ ] PR created and reviewed
 
   ---
