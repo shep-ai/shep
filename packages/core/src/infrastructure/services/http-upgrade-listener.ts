@@ -65,7 +65,7 @@ export function createUpgradeListener(
     try {
       // A request-target the URL parser rejects (e.g. `//[`) would otherwise
       // throw inside the `upgrade` event and take the whole server down.
-      request = guardRequestFromUpgrade(req);
+      request = guardRequestFromUpgrade(req, policy.sso?.sessionCookieName ?? null);
     } catch {
       reject(socket, HTTP_BAD_REQUEST);
       return;

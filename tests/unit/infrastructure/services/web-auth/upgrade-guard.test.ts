@@ -155,3 +155,57 @@ describe('evaluateUpgradeRequest', () => {
     expect(decision.kind).toBe('allow');
   });
 });
+
+describe('evaluateUpgradeRequest with single sign-on on', () => {
+  const SSO_COOKIE = 'shep_sso';
+  const VALID_SESSION = 'sealed-session';
+
+  function ssoPolicy(): GuardPolicy {
+    return policy({
+      sso: {
+        publicOrigin: `http://localhost:${PORT}`,
+        sessionCookieName: SSO_COOKIE,
+        verifySession: (cookie) => cookie === VALID_SESSION,
+      },
+    });
+  }
+
+  function ssoUpgrade(headers: Record<string, string> = {}) {
+    return guardRequestFromUpgrade(
+      { url: HMR_PATH, headers: { host: `localhost:${PORT}`, ...headers } },
+      SSO_COOKIE
+    );
+  }
+
+  it('reads the SSO session cookie named by the policy', () => {
+    const request = ssoUpgrade({ cookie: `other=1; ${SSO_COOKIE}=${VALID_SESSION}` });
+
+    expect(request.ssoCookie).toBe(VALID_SESSION);
+  });
+
+  it('allows a handshake that carries a valid session', () => {
+    const decision = evaluateUpgradeRequest(
+      ssoUpgrade({ cookie: `${SSO_COOKIE}=${VALID_SESSION}` }),
+      ssoPolicy()
+    );
+
+    expect(decision.kind).toBe('allow');
+  });
+
+  it('answers 401, not a sign-in redirect, when there is no session', () => {
+    expect(evaluateUpgradeRequest(ssoUpgrade(), ssoPolicy())).toEqual({
+      kind: 'deny',
+      status: HTTP_UNAUTHORIZED,
+      reason: DENY_REASON.MissingCredential,
+    });
+  });
+
+  it('refuses the raw-token shep_session cookie', () => {
+    const decision = evaluateUpgradeRequest(
+      ssoUpgrade({ cookie: `${SESSION_COOKIE_NAME}=${TOKEN}` }),
+      ssoPolicy()
+    );
+
+    expect(decision).toMatchObject({ kind: 'deny', status: HTTP_UNAUTHORIZED });
+  });
+});

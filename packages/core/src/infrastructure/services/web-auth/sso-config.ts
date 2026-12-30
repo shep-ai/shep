@@ -91,6 +91,11 @@ export type SsoConfigResult =
 /** The environment, as a plain map (process.env satisfies it). */
 export type SsoEnv = Readonly<Record<string, string | undefined>>;
 
+/** The one wording for a rejected configuration, shared by the daemon and the proxy. */
+export function ssoMisconfiguredMessage(problems: readonly string[]): string {
+  return `Single sign-on is misconfigured: ${problems.join(' ')}`;
+}
+
 type ReadSecretFile = (path: string) => string;
 
 const defaultReadSecretFile: ReadSecretFile = (path) => readFileSync(path, 'utf8');

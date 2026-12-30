@@ -202,7 +202,7 @@ tasks:
       before listening and rejects with an error naming the problems when Invalid. When SSO is
       Enabled it logs one line naming the issuer host and whether a group is required, never the
       client id or secret.
-    state: Todo
+    state: Done
     dependencies:
       - task-7
     acceptanceCriteria:

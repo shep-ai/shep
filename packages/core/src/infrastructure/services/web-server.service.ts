@@ -20,6 +20,12 @@ import { createRequestListener } from './http-request-listener.js';
 import { createUpgradeListener } from './http-upgrade-listener.js';
 import { readGuardPolicy } from './web-auth/guard-policy.js';
 import type { GuardPolicy } from './web-auth/request-guard.js';
+import {
+  SsoConfigKind,
+  parseSsoConfig,
+  ssoMisconfiguredMessage,
+  type SsoConfigResult,
+} from './web-auth/sso-config.js';
 
 type NextApp = ReturnType<typeof next>;
 
@@ -95,12 +101,15 @@ export interface WebServerDeps {
   createHttpServer: typeof http.createServer;
   /** Guard policy applied to WebSocket upgrades (they bypass the proxy). */
   readUpgradePolicy: () => GuardPolicy;
+  /** Single sign-on configuration from the environment (spec 156). */
+  readSsoConfig: () => SsoConfigResult;
 }
 
 const defaultDeps: WebServerDeps = {
   createNextApp: next,
   createHttpServer: http.createServer,
   readUpgradePolicy: readGuardPolicy,
+  readSsoConfig: () => parseSsoConfig(),
 };
 
 /**
@@ -209,6 +218,8 @@ export class WebServerService implements IWebServerService {
       }
     }
 
+    this.checkSsoConfig();
+
     // Bind to SHEP_BIND_HOST (default: localhost), refusing anything outside
     // the loopback interface without an explicit opt-in. Next's own hostname
     // is always 'localhost' so it generates correct relative URLs regardless
@@ -266,6 +277,25 @@ export class WebServerService implements IWebServerService {
    * Gracefully stop the server.
    * Destroys active connections to avoid hanging on keep-alive sockets.
    */
+  /**
+   * Refuse to start on a broken single sign-on configuration rather than
+   * serving a control center whose every request answers 503. Logs only the
+   * issuer host and whether a group is required: the client id and secret
+   * stay out of the daemon log.
+   */
+  private checkSsoConfig(): void {
+    const result = this.deps.readSsoConfig();
+    if (result.kind === SsoConfigKind.Invalid) {
+      throw new Error(ssoMisconfiguredMessage(result.problems));
+    }
+    if (result.kind === SsoConfigKind.Enabled) {
+      const { issuer, requiredGroup } = result.config;
+      const group = requiredGroup ? 'group required' : 'no group required';
+      // eslint-disable-next-line no-console
+      console.info(`[WebServerService] Single sign-on via ${new URL(issuer).host} (${group})`);
+    }
+  }
+
   async stop(): Promise<void> {
     if (this.isShuttingDown) return;
     this.isShuttingDown = true;

@@ -21,6 +21,7 @@ import {
   PUBLIC_URL_ENV,
   SsoConfigKind,
   parseSsoConfig,
+  ssoMisconfiguredMessage,
   type SsoConfigResult,
   type SsoEnv,
 } from './sso-config';
@@ -51,7 +52,7 @@ function readSsoPolicy(env: SsoEnv): { sso: SsoGuardPolicy; publicHost: string }
   const result = readSsoConfig(env);
   if (result.kind === SsoConfigKind.Disabled) return null;
   if (result.kind === SsoConfigKind.Invalid) {
-    throw new Error(`Single sign-on is misconfigured: ${result.problems.join(' ')}`);
+    throw new Error(ssoMisconfiguredMessage(result.problems));
   }
   const { publicOrigin, secureCookies } = result.config;
   return {
