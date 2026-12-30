@@ -21,6 +21,23 @@ const MAX_REDIRECTS = 10;
 const HTTP_REDIRECT_MIN = 300;
 const HTTP_REDIRECT_MAX = 399;
 const TEST_COOKIE_KEY = 'shep-test-oidc-provider-cookie-key';
+/** Explicit lifetimes (seconds), so the provider does not warn about defaults. */
+const ARTIFACT_TTL_SECONDS = 600;
+const POST_METHOD = 'POST';
+const LOGIN_FIELD = 'login';
+const HTML_CONTENT_TYPE = 'text/html; charset=utf-8';
+
+/** The provider's login page for browser tests: a username, no password. */
+const LOGIN_FORM = `<!doctype html><html><head><title>Test identity provider</title></head>
+<body><h1>Sign in to the test identity provider</h1>
+<form method="post"><label>Username <input name="${LOGIN_FIELD}" autofocus></label>
+<button type="submit">Sign in</button></form></body></html>`;
+
+async function readFormField(req: http.IncomingMessage, name: string): Promise<string | null> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  return new URLSearchParams(Buffer.concat(chunks).toString('utf8')).get(name);
+}
 
 export interface TestOidcClient {
   clientId: string;
@@ -89,6 +106,13 @@ function createProvider(issuer: string, options: TestOidcProviderOptions): Provi
     cookies: { keys: [TEST_COOKIE_KEY] },
     features: { devInteractions: { enabled: false } },
     pkce: { required: () => true },
+    ttl: {
+      Interaction: ARTIFACT_TTL_SECONDS,
+      Grant: ARTIFACT_TTL_SECONDS,
+      Session: ARTIFACT_TTL_SECONDS,
+      AccessToken: ARTIFACT_TTL_SECONDS,
+      IdToken: ARTIFACT_TTL_SECONDS,
+    },
     interactions: { url: (_ctx, interaction) => `${INTERACTION_PATH}${interaction.uid}` },
     findAccount: (_ctx, id) => {
       const account = accounts.get(id);
@@ -109,8 +133,15 @@ export async function startTestOidcProvider(
 
   const finishInteraction = async (req: http.IncomingMessage, res: http.ServerResponse) => {
     const details = await provider.interactionDetails(req, res);
-    const accountId = pendingAccount;
-    if (!accountId) throw new Error('test OIDC provider: login() was not called');
+    // login() names the account; a browser types it into the login form.
+    let accountId = pendingAccount;
+    pendingAccount = null;
+    if (!accountId && req.method === POST_METHOD) accountId = await readFormField(req, LOGIN_FIELD);
+    if (!accountId) {
+      res.setHeader('content-type', HTML_CONTENT_TYPE);
+      res.end(LOGIN_FORM);
+      return;
+    }
     const clientId = details.params.client_id ?? '';
     const grant = new provider.Grant({ accountId, clientId });
     grant.addOIDCScope(details.params.scope ?? 'openid');

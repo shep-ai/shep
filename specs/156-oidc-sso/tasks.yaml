@@ -364,7 +364,7 @@ tasks:
       form, asserts the deep link loaded and the account menu shows the name, signs out, and asserts
       the next visit goes to the provider. Wait with waitForURL (LESSONS). The test kills every
       daemon it started in cleanup (LESSONS).
-    state: Todo
+    state: Done
     dependencies:
       - task-12
       - task-13
