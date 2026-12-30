@@ -317,7 +317,7 @@ tasks:
       the group, and offers to sign in with another account. The /auth/error page says the identity
       provider could not complete sign-in and offers a retry. Both pages are reachable without a
       session: the guard allows /auth/* pages only for GET, with no data.
-    state: Todo
+    state: Done
     dependencies:
       - task-11
     acceptanceCriteria:

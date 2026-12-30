@@ -2448,5 +2448,18 @@
       "agent_type": "Tipo de agente",
       "repository": "Repositório"
     }
+  },
+  "sso": {
+    "signedInAs": "Sessão iniciada como {{name}}",
+    "signedIn": "Sessão iniciada",
+    "signOut": "Sair",
+    "signingOut": "Saindo…",
+    "deniedTitle": "Acesso não concedido",
+    "deniedBody": "Você entrou, mas esta conta não tem permissão para usar este centro de controle do Shep. Peça acesso ao seu administrador ou entre com outra conta.",
+    "deniedHint": "Para trocar de conta, saia primeiro do seu provedor de identidade.",
+    "signInWithAnotherAccount": "Entrar com outra conta",
+    "errorTitle": "Não foi possível concluir o login",
+    "errorBody": "O provedor de identidade não conseguiu concluir o login. Ele pode estar inacessível, ou o login demorou demais.",
+    "retry": "Tentar novamente"
   }
 }

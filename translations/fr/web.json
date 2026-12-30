@@ -2448,5 +2448,18 @@
       "agent_type": "Type d'agent",
       "repository": "Dépôt"
     }
+  },
+  "sso": {
+    "signedInAs": "Connecté en tant que {{name}}",
+    "signedIn": "Connecté",
+    "signOut": "Se déconnecter",
+    "signingOut": "Déconnexion…",
+    "deniedTitle": "Accès refusé",
+    "deniedBody": "Vous êtes connecté, mais ce compte n'est pas autorisé à utiliser ce centre de contrôle Shep. Demandez l'accès à votre administrateur ou connectez-vous avec un autre compte.",
+    "deniedHint": "Pour changer de compte, déconnectez-vous d'abord de votre fournisseur d'identité.",
+    "signInWithAnotherAccount": "Se connecter avec un autre compte",
+    "errorTitle": "La connexion n'a pas pu aboutir",
+    "errorBody": "Le fournisseur d'identité n'a pas pu finaliser la connexion. Il est peut-être injoignable, ou la connexion a pris trop de temps.",
+    "retry": "Réessayer"
   }
 }

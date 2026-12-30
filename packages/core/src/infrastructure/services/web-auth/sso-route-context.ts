@@ -29,6 +29,7 @@ export interface SsoCookie {
 export interface SsoRouteContext {
   /** The registered redirect URI; the token exchange must name it exactly. */
   redirectUri: string;
+  sessionCookieName: string;
   /** Absolute URL on the public origin for a same-origin path. */
   url(path: string): string;
   deniedUrl: string;
@@ -50,6 +51,7 @@ export function readSsoRouteContext(env: SsoEnv = process.env): SsoRouteContext 
 
   return {
     redirectUri,
+    sessionCookieName: session,
     url,
     deniedUrl: url(AUTH_DENIED_PAGE),
     errorUrl: url(AUTH_ERROR_PAGE),
