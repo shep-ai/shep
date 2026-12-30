@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react';
-import { SsoStatusCard, SsoStatusVariant } from './sso-status-card';
+import { SsoStatusCard } from './sso-status-card';
+import { SsoStatusVariant } from './sso-status-variant';
 
 const meta: Meta<typeof SsoStatusCard> = {
   title: 'Common/SsoStatusCard',

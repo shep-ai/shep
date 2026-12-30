@@ -16,6 +16,9 @@ import { startShepUi, type ShepUiDaemon } from './helpers/shep-ui-daemon';
 
 const CLIENT_ID = 'shep-e2e';
 const ALICE = { id: 'alice', name: 'Alice Admin', groups: ['shep-admins'] };
+const BOB = { id: 'bob', name: 'Bob Outsider', groups: ['staff'] };
+const DENIED_TITLE = 'Access not granted';
+const ERROR_TITLE = 'Sign-in could not be completed';
 const DEEP_LINK = '/settings';
 const SIDEBAR_OPEN_COOKIE = 'shep-sidebar-open';
 const FLOW_TIMEOUT_MS = 240_000;
@@ -32,7 +35,7 @@ test.describe('control-center single sign-on', () => {
     const port = await reserveFreePort();
     op = await startTestOidcProvider({
       clients: [{ clientId: CLIENT_ID, redirectUri: `http://localhost:${port}/api/auth/callback` }],
-      accounts: [ALICE],
+      accounts: [ALICE, BOB],
     });
     ui = await startShepUi({
       port,
@@ -74,5 +77,32 @@ test.describe('control-center single sign-on', () => {
     const toProvider = page.waitForRequest((request) => request.url().startsWith(`${issuer}/auth`));
     await page.goto(`${baseUrl}${DEEP_LINK}`);
     await toProvider;
+  });
+
+  // The status pages are server components rendering a client card: the
+  // variant must survive that boundary, which component tests cannot see.
+  test('shows the access-denied page to a user outside the group', async ({ page }) => {
+    test.setTimeout(FLOW_TIMEOUT_MS);
+    if (!ui || !op) throw new Error('setup failed');
+    const { baseUrl } = ui;
+
+    await page.goto(`${baseUrl}${DEEP_LINK}`);
+    await page.waitForURL(`${op.issuer}/interaction/**`, { timeout: NAVIGATION_TIMEOUT_MS });
+    await page.getByLabel('Username').fill(BOB.id);
+    await page.getByRole('button', { name: 'Sign in' }).click();
+
+    await page.waitForURL(`${baseUrl}/auth/denied`, { timeout: NAVIGATION_TIMEOUT_MS });
+    await expect(page.getByRole('heading', { name: DENIED_TITLE })).toBeVisible();
+    await expect(page.getByText(ERROR_TITLE)).toHaveCount(0);
+  });
+
+  test('shows the sign-in error page', async ({ page }) => {
+    test.setTimeout(FLOW_TIMEOUT_MS);
+    if (!ui) throw new Error('setup failed');
+
+    await page.goto(`${ui.baseUrl}/auth/error`);
+    await expect(page.getByRole('heading', { name: ERROR_TITLE })).toBeVisible({
+      timeout: NAVIGATION_TIMEOUT_MS,
+    });
   });
 });

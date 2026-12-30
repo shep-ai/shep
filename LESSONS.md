@@ -1,5 +1,15 @@
 # Lessons Learned
 
+## A server component cannot import values from a 'use client' module
+
+`/auth/denied` (a server page) imported the `SsoStatusVariant` constant from the `'use client'`
+card module. On the server every export of a client module is a client reference, so
+`SsoStatusVariant.Denied` was not `'denied'` and the page rendered the *error* text. The unit
+tests and stories render on the client and never saw it; only a browser against the production
+build did. Rules: constants, enums and helpers a server component needs live in a module
+without `'use client'` (here `sso-status-variant.ts`); a page that passes a prop across the
+server/client boundary gets an e2e assertion on what it actually renders.
+
 ## Behind a reverse proxy, an OIDC callback must name the registered redirect URI
 
 openid-client's `authorizationCodeGrant(config, currentUrl)` derives the `redirect_uri` it

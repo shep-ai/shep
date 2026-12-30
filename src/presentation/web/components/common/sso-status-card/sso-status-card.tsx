@@ -18,15 +18,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { AUTH_LOGIN_PATH } from '@/lib/auth-paths';
-
-export const SsoStatusVariant = {
-  /** Signed in at the provider, but not in the required group. */
-  Denied: 'denied',
-  /** The sign-in could not be completed. */
-  Error: 'error',
-} as const;
-
-export type SsoStatusVariant = (typeof SsoStatusVariant)[keyof typeof SsoStatusVariant];
+import { SsoStatusVariant } from './sso-status-variant';
 
 export interface SsoStatusCardProps {
   variant: SsoStatusVariant;
