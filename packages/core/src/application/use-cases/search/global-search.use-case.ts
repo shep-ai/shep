@@ -14,11 +14,13 @@ export class GlobalSearchUseCase {
   constructor(@inject('Database') private readonly db: Database.Database) {}
 
   async execute(query: string, limit = 20): Promise<SearchResult[]> {
-    const trimmed = query.trim();
-    if (!trimmed) return [];
+    // Treat the search box as plain text, not an FTS5 expression. Quoting
+    // each term lets SQLite's tokenizer handle punctuation (e.g. "api-gate")
+    // while preserving implicit AND between terms and the last-term prefix.
+    const terms = query.split(/\s+/u).filter((term) => /[\p{L}\p{N}\p{Co}]/u.test(term));
+    if (terms.length === 0) return [];
 
-    // Escape FTS5 special characters and add prefix matching
-    const ftsQuery = `${trimmed.replace(/['"*()]/g, '')}*`;
+    const ftsQuery = `${terms.map((term) => `"${term.replace(/"/g, '""')}"`).join(' ')}*`;
     const results: SearchResult[] = [];
 
     // Search projects
