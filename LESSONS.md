@@ -1,5 +1,15 @@
 # Lessons Learned
 
+## Ask before widening a feature branch's scope
+
+On spec 156 (OIDC SSO) I bumped 11 vulnerable dependencies and fixed a git-locale bug on the
+feature branch because the local checks surfaced them, without asking. The user had to ask why
+unrelated packages changed, and both fixes were moved to their own branches. "Own every failure"
+means fix it, not fix it silently inside an unrelated feature: when a check surfaces work outside
+the spec, stop, say what it is and ask whether it goes on this branch, a separate branch, or
+later. Planned refactors the spec relies on (the middleware.ts → proxy.ts move) must be named in
+the summary the user approves, not only in research.yaml.
+
 ## A test that asserts formatted numbers must not assume the machine's locale
 
 `harness-evals-panel.test.tsx` expected `54,795`, but the component formats with
