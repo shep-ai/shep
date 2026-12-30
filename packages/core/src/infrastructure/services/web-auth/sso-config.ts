@@ -17,7 +17,7 @@
 
 import { readFileSync } from 'node:fs';
 import { DEFAULT_GROUPS_CLAIM } from '../../../domain/shared/sso-group-admission';
-import { LOOPBACK_HOSTNAMES } from './request-guard';
+import { LOOPBACK_HOSTNAMES } from './request-guard-constants';
 
 /** Environment variables that configure OpenID Connect sign-in. */
 export const OIDC_ENV = {
