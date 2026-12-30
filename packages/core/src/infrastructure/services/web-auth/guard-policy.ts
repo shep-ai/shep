@@ -25,10 +25,8 @@ import {
   type SsoConfigResult,
   type SsoEnv,
 } from './sso-config';
-import { openSession, sessionCookieName } from './sso-session';
+import { epochSeconds, openSession, sessionCookieName } from './sso-session';
 import type { SsoGuardPolicy } from './request-guard-constants';
-
-const MILLISECONDS_PER_SECOND = 1000;
 
 /**
  * The parsed SSO configuration for the current environment. The policy is
@@ -43,10 +41,6 @@ function readSsoConfig(env: SsoEnv): SsoConfigResult {
   return ssoCache.result;
 }
 
-function nowSeconds(): number {
-  return Math.floor(Date.now() / MILLISECONDS_PER_SECOND);
-}
-
 /** The SSO part of the policy; throws on an Invalid configuration (fail closed). */
 function readSsoPolicy(env: SsoEnv): { sso: SsoGuardPolicy; publicHost: string } | null {
   const result = readSsoConfig(env);
@@ -59,7 +53,7 @@ function readSsoPolicy(env: SsoEnv): { sso: SsoGuardPolicy; publicHost: string }
     sso: {
       publicOrigin,
       sessionCookieName: sessionCookieName(secureCookies),
-      verifySession: (cookie) => openSession(cookie, nowSeconds()) !== null,
+      verifySession: (cookie) => openSession(cookie, epochSeconds()) !== null,
     },
     publicHost: new URL(publicOrigin).host,
   };

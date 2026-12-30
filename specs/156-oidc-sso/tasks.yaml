@@ -261,7 +261,7 @@ tasks:
       'WebSsoConfig' (registered from parseSsoConfig in infrastructure). register-web-sso.ts
       registers ports and use cases under string tokens only when SSO is Enabled; Begin, Complete and
       Get resolve to a disabled implementation that reports `enabled: false` otherwise.
-    state: Todo
+    state: Done
     dependencies:
       - task-2
       - task-5

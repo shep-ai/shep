@@ -57,6 +57,12 @@ import { registerProcesses } from '@/infrastructure/di/modules/register-processe
 import { registerHarnessLearning } from '@/infrastructure/di/modules/register-harness-learning.js';
 import { registerApprovalAudit } from '@/infrastructure/di/modules/register-approval-audit.js';
 import { registerFleetController } from '@/infrastructure/di/modules/register-fleet-controller.js';
+import {
+  WEB_SSO_USE_CASE_TOKENS,
+  registerWebSso,
+} from '@/infrastructure/di/modules/register-web-sso.js';
+import { SsoConfigKind } from '@/infrastructure/services/web-auth/sso-config.js';
+import { OpenIdClientSsoProvider } from '@/infrastructure/services/web-auth/openid-client-sso-provider.js';
 import { registerSpaces } from '@/infrastructure/di/modules/register-spaces.js';
 import { registerTrackers } from '@/infrastructure/di/modules/register-trackers.js';
 import { registerBugLoop } from '@/infrastructure/di/modules/register-bug-loop.js';
@@ -315,6 +321,11 @@ const CRITICAL_INFRA_TOKENS: readonly string[] = [
   'RunApprovalAuditUseCase',
   'GetApprovalAuditSummaryUseCase',
   'ListApprovalAuditsUseCase',
+  // Web single sign-on (spec 156) — resolvable with SSO off as well
+  'WebSsoConfig',
+  'IWebSsoProvider',
+  'IWebSessionSealer',
+  ...Object.values(WEB_SSO_USE_CASE_TOKENS),
   // Autonomous fleet controller (spec 155)
   'IFleetControlRepository',
   'ManageFleetControllerUseCase',
@@ -532,6 +543,8 @@ describe('DI container bootstrap (integration)', () => {
     registerHarnessLearning(scopedContainer);
     registerApprovalAudit(scopedContainer);
     registerFleetController(scopedContainer);
+    // Pin SSO off rather than reading the developer's environment.
+    registerWebSso(scopedContainer, () => ({ kind: SsoConfigKind.Disabled }));
 
     // Replicate the eager bootstrap done by initializeContainer() so the
     // test exercises the SAME container shape that web routes see at runtime.
@@ -710,6 +723,43 @@ describe('DI container bootstrap (integration)', () => {
         expect(instance).not.toBeNull();
       });
     }
+  });
+
+  describe('web SSO tokens resolve with SSO on', () => {
+    it('resolves every token and the real provider adapter, without network', () => {
+      const ssoOn = scopedContainer.createChildContainer();
+      registerWebSso(ssoOn, () => ({
+        kind: SsoConfigKind.Enabled,
+        config: {
+          issuer: 'https://id.example.com',
+          clientId: 'shep',
+          clientSecret: null,
+          scopes: ['openid'],
+          requiredGroup: 'shep-admins',
+          groupsClaim: 'groups',
+          sessionTtlSeconds: 3600,
+          publicOrigin: 'https://shep.example.com',
+          redirectUri: 'https://shep.example.com/api/auth/callback',
+          secureCookies: true,
+        },
+      }));
+
+      for (const token of Object.values(WEB_SSO_USE_CASE_TOKENS)) {
+        expect(ssoOn.resolve(token)).toBeDefined();
+      }
+      expect(ssoOn.resolve('IWebSsoProvider')).toBeInstanceOf(OpenIdClientSsoProvider);
+      expect(ssoOn.resolve('WebSsoConfig')).toMatchObject({
+        enabled: true,
+        requiredGroup: 'shep-admins',
+      });
+    });
+
+    it('fails closed at resolve on an invalid configuration', () => {
+      const broken = scopedContainer.createChildContainer();
+      registerWebSso(broken, () => ({ kind: SsoConfigKind.Invalid, problems: ['bad issuer'] }));
+
+      expect(() => broken.resolve('WebSsoConfig')).toThrow(/misconfigured: bad issuer/);
+    });
   });
 
   describe('every worker-critical use case resolves', () => {

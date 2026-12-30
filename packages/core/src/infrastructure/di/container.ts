@@ -129,6 +129,7 @@ import { registerProcesses } from './modules/register-processes.js';
 import { registerHarnessLearning } from './modules/register-harness-learning.js';
 import { registerApprovalAudit } from './modules/register-approval-audit.js';
 import { registerFleetController } from './modules/register-fleet-controller.js';
+import { registerWebSso } from './modules/register-web-sso.js';
 import { createInteractiveHarnessText } from '../services/harness-learning/learned-harness-session.factory.js';
 import { PruneRetainedDataUseCase } from '../../application/use-cases/maintenance/prune-retained-data.use-case.js';
 
@@ -194,6 +195,7 @@ export async function initializeContainer(): Promise<typeof container> {
   registerHarnessLearning(container);
   registerApprovalAudit(container);
   registerFleetController(container);
+  registerWebSso(container);
 
   // ─── Retention housekeeping ──────────────────────────────────────────────
   // The daemon may never have been started, so history (and worker log files)

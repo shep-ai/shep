@@ -24,6 +24,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import type { WebSsoIdentity } from '../../../application/ports/output/services/web-session-sealer.interface';
 import type { WebSsoFlow } from '../../../application/ports/output/services/web-sso-provider.interface';
 import { WEB_SESSION_KEY_FILENAME } from '../../../domain/shared/web-auth-token';
 import { getShepHomeDir } from '../filesystem/shep-directory.service';
@@ -32,6 +33,13 @@ import { SSO_CALLBACK_PATH } from './sso-config';
 
 /** How long a sign-in attempt may take, from redirect to callback. */
 export const FLOW_TTL_SECONDS = 600;
+
+const MILLISECONDS_PER_SECOND = 1000;
+
+/** Epoch seconds, the unit every sealed payload's times use. */
+export function epochSeconds(milliseconds: number = Date.now()): number {
+  return Math.floor(milliseconds / MILLISECONDS_PER_SECOND);
+}
 
 const SEAL_VERSION = 'v1';
 const SEGMENT_SEPARATOR = '.';
@@ -57,10 +65,7 @@ const Purpose = { Session: 'session', Flow: 'flow' } as const;
 type Purpose = (typeof Purpose)[keyof typeof Purpose];
 
 /** Who signed in. */
-export interface SsoIdentity {
-  subject: string;
-  name: string;
-}
+export type SsoIdentity = WebSsoIdentity;
 
 /** An open session. Times are epoch seconds. */
 export interface SsoSession extends SsoIdentity {
