@@ -1,5 +1,13 @@
 # Lessons Learned
 
+## A test that asserts formatted numbers must not assume the machine's locale
+
+`harness-evals-panel.test.tsx` expected `54,795`, but the component formats with
+`toLocaleString()` and the test ran on a `de_DE` machine, which prints `54.795`; CI (en-US)
+never saw it. When a component formats with the runtime locale on purpose, build the expected
+string with the same call (`(54795).toLocaleString()`); when the format is part of the contract,
+pass an explicit locale in the component. Run a suspicious suite once with another `LANG`.
+
 ## Parsing a tool's messages needs that tool's messages in English
 
 `GitPrService` classifies failures by git's text ("diverged", "CONFLICT", "not a valid branch").
