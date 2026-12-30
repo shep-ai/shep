@@ -20,12 +20,7 @@ import { createRequestListener } from './http-request-listener.js';
 import { createUpgradeListener } from './http-upgrade-listener.js';
 import { readGuardPolicy } from './web-auth/guard-policy.js';
 import type { GuardPolicy } from './web-auth/request-guard.js';
-import {
-  SsoConfigKind,
-  parseSsoConfig,
-  ssoMisconfiguredMessage,
-  type SsoConfigResult,
-} from './web-auth/sso-config.js';
+import { enabledSsoConfig, parseSsoConfig, type SsoConfigResult } from './web-auth/sso-config.js';
 
 type NextApp = ReturnType<typeof next>;
 
@@ -284,16 +279,11 @@ export class WebServerService implements IWebServerService {
    * stay out of the daemon log.
    */
   private checkSsoConfig(): void {
-    const result = this.deps.readSsoConfig();
-    if (result.kind === SsoConfigKind.Invalid) {
-      throw new Error(ssoMisconfiguredMessage(result.problems));
-    }
-    if (result.kind === SsoConfigKind.Enabled) {
-      const { issuer, requiredGroup } = result.config;
-      const group = requiredGroup ? 'group required' : 'no group required';
-      // eslint-disable-next-line no-console
-      console.info(`[WebServerService] Single sign-on via ${new URL(issuer).host} (${group})`);
-    }
+    const config = enabledSsoConfig(this.deps.readSsoConfig());
+    if (!config) return;
+    const group = config.requiredGroup ? 'group required' : 'no group required';
+    // eslint-disable-next-line no-console
+    console.info(`[WebServerService] Single sign-on via ${new URL(config.issuer).host} (${group})`);
   }
 
   async stop(): Promise<void> {

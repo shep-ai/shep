@@ -96,6 +96,17 @@ export function ssoMisconfiguredMessage(problems: readonly string[]): string {
   return `Single sign-on is misconfigured: ${problems.join(' ')}`;
 }
 
+/**
+ * The configuration when SSO is on, null when it is off. Throws on an
+ * Invalid result, so no caller can mistake a typo for "SSO off" (fail closed).
+ */
+export function enabledSsoConfig(result: SsoConfigResult): SsoConfig | null {
+  if (result.kind === SsoConfigKind.Invalid) {
+    throw new Error(ssoMisconfiguredMessage(result.problems));
+  }
+  return result.kind === SsoConfigKind.Enabled ? result.config : null;
+}
+
 type ReadSecretFile = (path: string) => string;
 
 const defaultReadSecretFile: ReadSecretFile = (path) => readFileSync(path, 'utf8');

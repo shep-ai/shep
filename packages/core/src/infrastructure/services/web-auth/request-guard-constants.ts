@@ -108,8 +108,14 @@ export const AUTH_LOGIN_PATH = '/api/auth/login';
 /** Ends the SSO session (POST); needs a session and an allowed Origin. */
 export const AUTH_LOGOUT_PATH = '/api/auth/logout';
 
-/** Pages shown when sign-in is denied or fails; reachable without a session (GET only). */
-export const AUTH_PUBLIC_PAGES = ['/auth/denied', '/auth/error'] as const;
+/** Page shown when the provider signed the user in but the required group is missing. */
+export const AUTH_DENIED_PAGE = '/auth/denied';
+
+/** Page shown when a sign-in attempt fails (provider down, forged or expired callback). */
+export const AUTH_ERROR_PAGE = '/auth/error';
+
+/** Pages reachable without a session (GET only). */
+export const AUTH_PUBLIC_PAGES = [AUTH_DENIED_PAGE, AUTH_ERROR_PAGE] as const;
 
 /** Query parameter carrying the path to return to after signing in. */
 export const RETURN_TO_PARAM = 'returnTo';

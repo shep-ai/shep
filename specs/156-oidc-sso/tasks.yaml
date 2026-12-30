@@ -290,7 +290,7 @@ tasks:
       the session cookie and returns 303 to the end-session URL or /. The routes resolve use cases by
       string token and import use-case types only (LESSONS). proxy.ts handles the redirect decision,
       clears shep_session when told to, and passes the SSO cookie into the guard.
-    state: Todo
+    state: Done
     dependencies:
       - task-7
       - task-10

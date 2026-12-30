@@ -16,39 +16,16 @@ import {
   type GuardPolicy,
 } from './request-guard';
 import { getOrCreateWebAuthToken } from './web-auth-token.service';
-import {
-  OIDC_ENV,
-  PUBLIC_URL_ENV,
-  SsoConfigKind,
-  parseSsoConfig,
-  ssoMisconfiguredMessage,
-  type SsoConfigResult,
-  type SsoEnv,
-} from './sso-config';
+import type { SsoEnv } from './sso-config';
+import { currentSsoConfig } from './current-sso-config';
 import { epochSeconds, openSession, sessionCookieName } from './sso-session';
 import type { SsoGuardPolicy } from './request-guard-constants';
 
-/**
- * The parsed SSO configuration for the current environment. The policy is
- * read on every request, so the parse (which may read a secret file) runs
- * again only when an SSO variable changes.
- */
-let ssoCache: { key: string; result: SsoConfigResult } | null = null;
-
-function readSsoConfig(env: SsoEnv): SsoConfigResult {
-  const key = JSON.stringify([...Object.values(OIDC_ENV), PUBLIC_URL_ENV].map((name) => env[name]));
-  if (ssoCache?.key !== key) ssoCache = { key, result: parseSsoConfig(env) };
-  return ssoCache.result;
-}
-
 /** The SSO part of the policy; throws on an Invalid configuration (fail closed). */
 function readSsoPolicy(env: SsoEnv): { sso: SsoGuardPolicy; publicHost: string } | null {
-  const result = readSsoConfig(env);
-  if (result.kind === SsoConfigKind.Disabled) return null;
-  if (result.kind === SsoConfigKind.Invalid) {
-    throw new Error(ssoMisconfiguredMessage(result.problems));
-  }
-  const { publicOrigin, secureCookies } = result.config;
+  const config = currentSsoConfig(env);
+  if (!config) return null;
+  const { publicOrigin, secureCookies } = config;
   return {
     sso: {
       publicOrigin,

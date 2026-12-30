@@ -29,9 +29,8 @@ import { DisabledWebSsoProvider } from '../../services/web-auth/disabled-web-sso
 import { OpenIdClientSsoProvider } from '../../services/web-auth/openid-client-sso-provider.js';
 import { SealedWebSessionAdapter } from '../../services/web-auth/sealed-web-session.adapter.js';
 import {
-  SsoConfigKind,
+  enabledSsoConfig,
   parseSsoConfig,
-  ssoMisconfiguredMessage,
   type SsoConfig,
   type SsoConfigResult,
 } from '../../services/web-auth/sso-config.js';
@@ -59,13 +58,7 @@ export function registerWebSso(
   readConfig: () => SsoConfigResult = () => parseSsoConfig()
 ): void {
   let cached: SsoConfigResult | null = null;
-  const enabledConfig = (): SsoConfig | null => {
-    cached ??= readConfig();
-    if (cached.kind === SsoConfigKind.Invalid) {
-      throw new Error(ssoMisconfiguredMessage(cached.problems));
-    }
-    return cached.kind === SsoConfigKind.Enabled ? cached.config : null;
-  };
+  const enabledConfig = (): SsoConfig | null => enabledSsoConfig((cached ??= readConfig()));
 
   container.register<WebSsoConfig>(WEB_SSO_CONFIG_TOKEN, {
     useFactory: instanceCachingFactory(() => useCaseConfig(enabledConfig())),
