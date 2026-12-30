@@ -69,6 +69,10 @@ export function proxy(request: NextRequest): NextResponse {
       headerToken: request.headers.get(TOKEN_HEADER_NAME),
       cookieToken: request.cookies.get(SESSION_COOKIE_NAME)?.value ?? null,
       queryToken: request.nextUrl.searchParams.get(TOKEN_QUERY_PARAM),
+      search: request.nextUrl.search,
+      ssoCookie: policy.sso
+        ? (request.cookies.get(policy.sso.sessionCookieName)?.value ?? null)
+        : null,
     },
     policy,
     timingSafeTokenEquals
@@ -83,9 +87,15 @@ export function proxy(request: NextRequest): NextResponse {
     );
   }
 
-  const response = NextResponse.next();
+  const response =
+    decision.kind === 'redirect' ? NextResponse.redirect(decision.location) : NextResponse.next();
 
-  if (decision.setSessionCookie) {
+  // With SSO on, the raw install token must not live on in a browser cookie.
+  if (decision.clearLegacyCookie) {
+    response.cookies.delete(SESSION_COOKIE_NAME);
+  }
+
+  if (decision.kind === 'allow' && decision.setSessionCookie) {
     response.cookies.set({
       name: SESSION_COOKIE_NAME,
       value: policy.token,

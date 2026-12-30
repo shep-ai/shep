@@ -86,7 +86,33 @@ export interface GuardRequest {
   headerToken: string | null;
   cookieToken: string | null;
   queryToken: string | null;
+  /** Query string including `?` (or empty); used for the sign-in return path. */
+  search?: string | null;
+  /** The sealed single sign-on session cookie, when SSO is on (spec 156). */
+  ssoCookie?: string | null;
 }
+
+/** Single sign-on part of the policy (spec 156); absent when SSO is off. */
+export interface SsoGuardPolicy {
+  /** Origin of SHEP_PUBLIC_URL, where the browser is sent to sign in. */
+  publicOrigin: string;
+  /** Name of the session cookie the adapters must read into `ssoCookie`. */
+  sessionCookieName: string;
+  /** Whether a sealed session cookie is genuine, current and unexpired. */
+  verifySession: (cookie: string | null) => boolean;
+}
+
+/** Starts an OpenID Connect sign-in; reachable without a session. */
+export const AUTH_LOGIN_PATH = '/api/auth/login';
+
+/** Ends the SSO session (POST); needs a session and an allowed Origin. */
+export const AUTH_LOGOUT_PATH = '/api/auth/logout';
+
+/** Pages shown when sign-in is denied or fails; reachable without a session (GET only). */
+export const AUTH_PUBLIC_PAGES = ['/auth/denied', '/auth/error'] as const;
+
+/** Query parameter carrying the path to return to after signing in. */
+export const RETURN_TO_PARAM = 'returnTo';
 
 /** Everything the policy needs to know about this installation. */
 export interface GuardPolicy {
@@ -98,10 +124,18 @@ export interface GuardPolicy {
   extraHosts: string[];
   /** When true, HTML pages also require the token (no cookie bootstrap). */
   requireTokenForPages: boolean;
+  /** Single sign-on, or null/absent when SSO is not configured. */
+  sso?: SsoGuardPolicy | null;
 }
 
 export type GuardDecision =
-  | { kind: 'allow'; setSessionCookie: boolean }
+  | {
+      kind: 'allow';
+      setSessionCookie: boolean;
+      /** SSO on and the raw-token `shep_session` cookie was sent: clear it. */
+      clearLegacyCookie?: boolean;
+    }
+  | { kind: 'redirect'; location: string; clearLegacyCookie: boolean }
   | { kind: 'deny'; status: number; reason: DenyReason };
 
 /** Constant-time string compare; see `web-auth-token.service.ts`. */

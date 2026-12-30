@@ -31,14 +31,19 @@ import {
   EXTERNALLY_AUTHENTICATED_PATHS,
   HTTP_FORBIDDEN,
   HTTP_UNAUTHORIZED,
-  SAFE_METHODS,
-  SAME_ORIGIN_FETCH_SITES,
   type GuardDecision,
   type GuardPolicy,
   type GuardRequest,
   type TokenComparator,
 } from './request-guard-constants';
-import { isAllowedHost, isAllowedOrigin, originFromReferer } from './request-guard-hosts';
+import {
+  crossSiteDenial,
+  isSafeMethod,
+  originDenial,
+  usesHeaderCredential,
+} from './request-guard-checks';
+import { isAllowedHost } from './request-guard-hosts';
+import { evaluateSsoRequest } from './request-guard-sso';
 
 export * from './request-guard-constants';
 export * from './request-guard-hosts';
@@ -54,10 +59,6 @@ export function isExternallyAuthenticatedPath(pathname: string): boolean {
   );
 }
 
-function isSafeMethod(method: string): boolean {
-  return (SAFE_METHODS as readonly string[]).includes(method.toUpperCase());
-}
-
 function presentedToken(request: GuardRequest): string | null {
   const authorization = request.authorization?.trim() ?? '';
   if (authorization.toLowerCase().startsWith(BEARER_PREFIX.toLowerCase())) {
@@ -70,15 +71,6 @@ function presentedToken(request: GuardRequest): string | null {
   if (request.queryToken) return request.queryToken;
 
   return null;
-}
-
-/** True when the credential arrived in a header a foreign page cannot set. */
-function usesHeaderCredential(request: GuardRequest, policy: GuardPolicy, eq: TokenComparator) {
-  const authorization = request.authorization?.trim() ?? '';
-  if (authorization.toLowerCase().startsWith(BEARER_PREFIX.toLowerCase())) {
-    return eq(policy.token, authorization.slice(BEARER_PREFIX.length).trim());
-  }
-  return eq(policy.token, request.headerToken);
 }
 
 /**
@@ -103,6 +95,12 @@ export function evaluateRequest(
     return { kind: 'deny', status: HTTP_FORBIDDEN, reason: DENY_REASON.HostNotAllowed };
   }
 
+  // 2b. Single sign-on (spec 156) has its own credential rules; with SSO off
+  //     everything below is exactly the token-only policy.
+  if (policy.sso) {
+    return evaluateSsoRequest(request, policy, policy.sso, compareTokens);
+  }
+
   const authenticated = compareTokens(policy.token, presentedToken(request));
   const isApi = request.pathname.startsWith(API_PATH_PREFIX);
 
@@ -120,10 +118,8 @@ export function evaluateRequest(
     // Origin/Host comparison for Server Actions; this is the same rule
     // applied one layer earlier and to every state-changing page request.
     if (!isSafeMethod(request.method)) {
-      const pageOrigin = request.origin ?? originFromReferer(request.referer);
-      if (!isAllowedOrigin(pageOrigin, policy)) {
-        return { kind: 'deny', status: HTTP_FORBIDDEN, reason: DENY_REASON.OriginNotAllowed };
-      }
+      const originDenied = originDenial(request, policy);
+      if (originDenied) return originDenied;
     }
 
     return {
@@ -140,22 +136,16 @@ export function evaluateRequest(
   // 5. Fetch metadata. A SameSite cookie is scoped to the registrable domain
   //    and ignores the port, so http://localhost:8080 is "same-site" and does
   //    receive the cookie. Only this check rejects it.
-  if (
-    request.secFetchSite &&
-    !(SAME_ORIGIN_FETCH_SITES as readonly string[]).includes(request.secFetchSite.toLowerCase())
-  ) {
-    return { kind: 'deny', status: HTTP_FORBIDDEN, reason: DENY_REASON.CrossSiteRequest };
-  }
+  const crossSite = crossSiteDenial(request);
+  if (crossSite) return crossSite;
 
   // 6. CSRF. Ambient credentials (the cookie) are attached by the browser, so
   //    a state-changing request must also prove which document issued it. A
   //    header credential cannot be set cross-origin without a preflight the
   //    daemon never answers, so header-authenticated clients are exempt.
   if (!isSafeMethod(request.method) && !usesHeaderCredential(request, policy, compareTokens)) {
-    const origin = request.origin ?? originFromReferer(request.referer);
-    if (!isAllowedOrigin(origin, policy)) {
-      return { kind: 'deny', status: HTTP_FORBIDDEN, reason: DENY_REASON.OriginNotAllowed };
-    }
+    const originDenied = originDenial(request, policy);
+    if (originDenied) return originDenied;
   }
 
   return { kind: 'allow', setSessionCookie: false };

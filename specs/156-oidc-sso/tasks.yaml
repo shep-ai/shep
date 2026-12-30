@@ -175,7 +175,7 @@ tasks:
       a credential and an allowed Origin; the public origin's host and origin are allowed. Extend
       readGuardPolicy to call parseSsoConfig and throw on Invalid (callers already fail closed), and
       wire verifySession through sso-session.
-    state: Todo
+    state: Done
     dependencies:
       - task-4
       - task-5
