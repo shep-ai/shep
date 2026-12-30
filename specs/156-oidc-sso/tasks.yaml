@@ -390,7 +390,7 @@ tasks:
       docs/guides/configuration.md and CLAUDE.md, the event to docs/telemetry.md, and SSO mode to
       docs/ui/architecture.md and the a2a guide (the header token still works). Add a LESSONS.md
       entry for anything non-obvious learned during implementation.
-    state: Todo
+    state: Done
     dependencies:
       - task-11
     acceptanceCriteria:

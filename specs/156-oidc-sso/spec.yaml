@@ -15,7 +15,7 @@ summary: >
   left to the provider. There is one Shep identity per install: no user accounts, roles or per-user
   data. The per-install token keeps working as a header credential for API, A2A and script clients,
   but no longer logs a browser in while SSO is on. With SSO unconfigured, behaviour is unchanged.
-phase: Planning
+phase: Complete
 sizeEstimate: M
 
 # Relationships

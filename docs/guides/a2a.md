@@ -33,6 +33,10 @@ is set. The daemon answers loopback only unless `SHEP_ALLOWED_HOSTS` says
 otherwise. Clients that send the token in a header need no Origin, so
 server-to-server clients work unchanged.
 
+With [single sign-on](./single-sign-on.md) on, browsers sign in through the provider, but the
+token keeps working in the `Authorization: Bearer` or `x-shep-token` header, so A2A clients need
+no change. Only `?token=` and the token cookie stop authenticating.
+
 In the web UI, **Settings → Connect agents** shows this install's endpoint (read from its
 agent card), the token file's path and a ready-to-copy request. It never shows the token.
 

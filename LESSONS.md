@@ -1,5 +1,24 @@
 # Lessons Learned
 
+## Behind a reverse proxy, an OIDC callback must name the registered redirect URI
+
+openid-client's `authorizationCodeGrant(config, currentUrl)` derives the `redirect_uri` it
+sends to the token endpoint from `currentUrl`. Behind a reverse proxy the route's `request.url`
+is the internal one (`http://localhost:4050/...`), so the exchange names a redirect URI the
+provider never registered and fails with `invalid_grant`. The callback route passes
+`<SHEP_PUBLIC_URL>/api/auth/callback` plus the request's query instead, and a route test asserts
+it with an internal request URL. Any code that hands a request URL to an OAuth library must build
+it from the configured public origin.
+
+## An e2e spec that needs its own daemon must run the release build
+
+Playwright's shared `webServer` already runs `next dev` on `src/presentation/web`, and Next
+refuses a second dev server on the same directory. A spec that starts its own `shep ui` with a
+different environment (the SSO spec) therefore runs `node dist/src/presentation/cli/index.js ui`
+against the `web/` bundle in production mode (`tests/e2e/web/helpers/shep-ui-daemon.ts`), fails
+loudly if `pnpm build:release` has not run, and waits for the process to exit in `stop()` so no
+daemon outlives the spec.
+
 ## Ask before widening a feature branch's scope
 
 On spec 156 (OIDC SSO) I bumped 11 vulnerable dependencies and fixed a git-locale bug on the
