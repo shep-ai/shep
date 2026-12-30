@@ -1,5 +1,14 @@
 # Lessons Learned
 
+## Parsing a tool's messages needs that tool's messages in English
+
+`GitPrService` classifies failures by git's text ("diverged", "CONFLICT", "not a valid branch").
+On a `de_DE` machine git translates them, so `syncMain` reported `GIT_ERROR` instead of
+`SYNC_FAILED` and six integration tests failed; CI (English) never noticed, and the test built
+its own `execFile` instead of the production one. The shared `createExecFunction` now runs git
+with `LC_ALL=C`. Rules: any adapter that matches a CLI's human-readable output must pin its
+message locale, and integration tests must run the production `ExecFunction`, not a copy.
+
 ## A retry loop around an exclusive resource is not a queue
 
 Two e2e files start `shep ui` from source, and Next.js allows one `next dev` per directory. A

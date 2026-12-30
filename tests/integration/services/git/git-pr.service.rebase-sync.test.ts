@@ -11,27 +11,20 @@ import { mkdtempSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { removeDirWithRetry } from '@tests/helpers/remove-dir.helper.js';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { execFile as execFileCb } from 'node:child_process';
-import { promisify } from 'node:util';
 import { GitPrService } from '../../../../packages/core/src/infrastructure/services/git/git-pr.service.js';
 import {
   GitPrError,
   GitPrErrorCode,
 } from '../../../../packages/core/src/application/ports/output/services/git-pr-service.interface.js';
 import type { ExecFunction } from '../../../../packages/core/src/infrastructure/services/git/worktree.service.js';
-
-const execFileRaw = promisify(execFileCb);
+import { createExecFunction } from '../../../../packages/core/src/infrastructure/services/process/exec-function.js';
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                            */
 /* ------------------------------------------------------------------ */
 
-function makeRealExec(): ExecFunction {
-  return (file, args, options) =>
-    execFileRaw(file, args, options ?? {}) as Promise<{ stdout: string; stderr: string }>;
-}
-
-const realExec = makeRealExec();
+/** The production ExecFunction, so git runs exactly as it does for users (LC_ALL=C). */
+const realExec: ExecFunction = createExecFunction();
 
 /** Run a git command in a given directory */
 function git(cwd: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
@@ -145,7 +138,7 @@ describe('GitPrService — syncMain (integration)', () => {
     cloneDir = harness.cloneDir;
     featureBranch = harness.featureBranch;
     dirs.push(bareDir, cloneDir);
-    service = new GitPrService(makeRealExec());
+    service = new GitPrService(realExec);
   }, HARNESS_HOOK_TIMEOUT_MS);
 
   afterEach(() => {
@@ -260,7 +253,7 @@ describe('GitPrService — rebaseOnMain (integration)', () => {
     cloneDir = harness.cloneDir;
     featureBranch = harness.featureBranch;
     dirs.push(bareDir, cloneDir);
-    service = new GitPrService(makeRealExec());
+    service = new GitPrService(realExec);
   }, HARNESS_HOOK_TIMEOUT_MS);
 
   afterEach(async () => {
@@ -409,7 +402,7 @@ describe('GitPrService — helper methods (integration)', () => {
     cloneDir = harness.cloneDir;
     featureBranch = harness.featureBranch;
     dirs.push(bareDir, cloneDir);
-    service = new GitPrService(makeRealExec());
+    service = new GitPrService(realExec);
   }, HARNESS_HOOK_TIMEOUT_MS);
 
   afterEach(async () => {
@@ -524,7 +517,7 @@ describe('GitPrService — stash (integration)', () => {
     cloneDir = harness.cloneDir;
     featureBranch = harness.featureBranch;
     dirs.push(bareDir, cloneDir);
-    service = new GitPrService(makeRealExec());
+    service = new GitPrService(realExec);
   }, HARNESS_HOOK_TIMEOUT_MS);
 
   afterEach(async () => {
@@ -635,7 +628,7 @@ describe('GitPrService — stash + rebase + pop flow (integration)', () => {
     cloneDir = harness.cloneDir;
     featureBranch = harness.featureBranch;
     dirs.push(bareDir, cloneDir);
-    service = new GitPrService(makeRealExec());
+    service = new GitPrService(realExec);
   }, HARNESS_HOOK_TIMEOUT_MS);
 
   afterEach(async () => {
