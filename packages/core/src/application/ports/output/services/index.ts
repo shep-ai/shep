@@ -145,3 +145,12 @@ export type {
   CommitCheckpointInput,
   CheckpointDiffStat,
 } from './git-checkpoint-service.interface.js';
+export type {
+  IWebSsoProvider,
+  WebSsoAuthorization,
+  WebSsoClaims,
+  WebSsoCompleteOptions,
+  WebSsoFlow,
+  WebSsoUser,
+} from './web-sso-provider.interface.js';
+export { SsoProviderError, WebSsoFailure } from './web-sso-provider.interface.js';

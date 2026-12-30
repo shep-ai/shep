@@ -231,7 +231,7 @@ tasks:
       provider text. tests/helpers/oidc/test-oidc-provider.ts starts oidc-provider on a random port
       with a configurable client, accounts with groups (ID token or userinfo only), and a
       programmatic login that needs no browser.
-    state: Todo
+    state: Done
     dependencies:
       - task-3
       - task-4

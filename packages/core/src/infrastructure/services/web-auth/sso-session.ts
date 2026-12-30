@@ -24,6 +24,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import type { WebSsoFlow } from '../../../application/ports/output/services/web-sso-provider.interface';
 import { WEB_SESSION_KEY_FILENAME } from '../../../domain/shared/web-auth-token';
 import { getShepHomeDir } from '../filesystem/shep-directory.service';
 import { createOwnerOnlyFile, writeOwnerOnlyFile } from './owner-only-file';
@@ -68,12 +69,7 @@ export interface SsoSession extends SsoIdentity {
 }
 
 /** One sign-in attempt, kept between the redirect and the callback. */
-export interface SsoFlow {
-  state: string;
-  nonce: string;
-  codeVerifier: string;
-  returnTo: string;
-}
+export type SsoFlow = WebSsoFlow;
 
 /** Cookie options in the shape both Next.js and `cookie` serialisers accept. */
 export interface SsoCookieOptions {
