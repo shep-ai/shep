@@ -77,7 +77,7 @@ tasks:
       devDependency. Pin to exact versions if the repo convention requires (check neighbours). Run
       pnpm install and confirm the lockfile change, the supply-chain checks (pnpm audit or the repo's
       equivalent) and the license allow-list.
-    state: Todo
+    state: Done
     dependencies: []
     acceptanceCriteria:
       - pnpm install, pnpm typecheck and pnpm build succeed
