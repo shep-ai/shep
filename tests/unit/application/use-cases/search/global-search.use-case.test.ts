@@ -95,6 +95,22 @@ describe('GlobalSearchUseCase', () => {
     ]);
   });
 
+  it('lets unicode61 decide which symbols are searchable', async () => {
+    db.exec(`
+      INSERT INTO pages VALUES
+        ('stop', 'p1', 'Release 🛑', '', NULL),
+        ('notes', 'p1', 'Release notes', '', NULL);
+    `);
+
+    for (const query of ['🛑', 'Release 🛑', '🛑 rel', 'Release\0🛑']) {
+      expect((await search.execute(query)).map((result) => result.id)).toEqual(['stop']);
+    }
+    expect((await search.execute('rel -')).map((result) => result.id).sort()).toEqual([
+      'notes',
+      'stop',
+    ]);
+  });
+
   it('preserves the per-entity limit', async () => {
     const results = await search.execute('API gate', 1);
     expect(results.map((result) => result.type)).toEqual(['project', 'workItem', 'page']);
