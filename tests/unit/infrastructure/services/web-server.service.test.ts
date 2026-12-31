@@ -28,6 +28,11 @@ import {
   type WebServerDeps,
 } from '@/infrastructure/services/web-server.service.js';
 import type { GuardPolicy } from '@/infrastructure/services/web-auth/request-guard.js';
+import {
+  SsoConfigKind,
+  type SsoConfig,
+  type SsoConfigResult,
+} from '@/infrastructure/services/web-auth/sso-config.js';
 
 const UPGRADE_POLICY: GuardPolicy = {
   token: 'd'.repeat(64),
@@ -69,6 +74,7 @@ function createMockDeps() {
     createNextApp: vi.fn().mockReturnValue(mockApp) as any,
     createHttpServer: vi.fn().mockReturnValue(mockServer) as any,
     readUpgradePolicy: () => UPGRADE_POLICY,
+    readSsoConfig: vi.fn((): SsoConfigResult => ({ kind: SsoConfigKind.Disabled })),
   };
 
   return { deps, mockApp, mockServer, mockHandle, mockUpgradeHandle };
@@ -187,6 +193,67 @@ describe('WebServerService', () => {
     });
   });
 
+  describe('single sign-on configuration', () => {
+    const CLIENT_ID = 'shep-client-id-value';
+    const CLIENT_SECRET = 'shep-client-secret-value';
+    const ENABLED: SsoConfig = {
+      issuer: 'https://login.example.com/realms/shep',
+      clientId: CLIENT_ID,
+      clientSecret: CLIENT_SECRET,
+      scopes: ['openid'],
+      requiredGroup: 'shep-admins',
+      groupsClaim: 'groups',
+      sessionTtlSeconds: 3600,
+      publicOrigin: 'https://shep.example.com',
+      redirectUri: 'https://shep.example.com/api/auth/callback',
+      secureCookies: true,
+    };
+    let infoSpy: ReturnType<typeof vi.spyOn>;
+
+    beforeEach(() => {
+      infoSpy = vi.spyOn(console, 'info').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      infoSpy.mockRestore();
+    });
+
+    it('refuses to start, before listening, when the configuration is invalid', async () => {
+      vi.mocked(mocks.deps.readSsoConfig).mockReturnValueOnce({
+        kind: SsoConfigKind.Invalid,
+        problems: ['SHEP_OIDC_CLIENT_ID is required'],
+      });
+
+      await expect(service.start(4050, '/path/to/web')).rejects.toThrow(
+        /single sign-on.*SHEP_OIDC_CLIENT_ID is required/i
+      );
+      expect(mocks.deps.createNextApp).not.toHaveBeenCalled();
+      expect(mocks.mockServer.listen).not.toHaveBeenCalled();
+    });
+
+    it('logs the issuer host and group requirement, never the client credentials', async () => {
+      vi.mocked(mocks.deps.readSsoConfig).mockReturnValueOnce({
+        kind: SsoConfigKind.Enabled,
+        config: ENABLED,
+      });
+
+      await service.start(4050, '/path/to/web');
+
+      expect(infoSpy).toHaveBeenCalledTimes(1);
+      const line = String(infoSpy.mock.calls[0]?.[0]);
+      expect(line).toContain('login.example.com');
+      expect(line).toMatch(/group required/i);
+      expect(line).not.toContain(CLIENT_ID);
+      expect(line).not.toContain(CLIENT_SECRET);
+    });
+
+    it('logs nothing about sign-on when it is off', async () => {
+      await service.start(4050, '/path/to/web');
+
+      expect(infoSpy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('error handling', () => {
     it('should propagate error when app.prepare() rejects', async () => {
       mocks.mockApp.prepare.mockRejectedValueOnce(new Error('Prepare failed'));
@@ -297,7 +364,7 @@ describe('WebServerService', () => {
       expect(warnSpy).toHaveBeenCalled();
     });
 
-    it('publishes the listening port so the middleware can validate Host headers', async () => {
+    it('publishes the listening port so the proxy can validate Host headers', async () => {
       await service.start(4050, '/path/to/web');
 
       expect(process.env[WEB_PORT_ENV]).toBe('4050');

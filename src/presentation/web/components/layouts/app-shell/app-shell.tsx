@@ -11,6 +11,7 @@ import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/s
 import { AppSidebar } from '@/components/layouts/app-sidebar';
 import { pickFolder } from '@/components/common/add-repository-button/pick-folder';
 import { buildCreateUrl } from '@/lib/url-params';
+import { isAuthPage } from '@/lib/auth-paths';
 
 // Heavy global overlays — defer their JS chunks until the user actually
 // needs them. Each pulls in a non-trivial dependency chain (assistant-ui,
@@ -365,6 +366,8 @@ export function AppShell({
 }: AppShellProps) {
   const { i18n } = useTranslation();
   const dir = i18n.dir();
+  // Sign-in result pages (spec 156) have no session: none of the app's data providers.
+  if (isAuthPage(usePathname())) return children;
 
   return (
     <Direction.Provider dir={dir}>

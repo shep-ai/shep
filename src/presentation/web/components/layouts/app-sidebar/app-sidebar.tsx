@@ -51,6 +51,7 @@ import { SidebarNavGroup } from '@/components/common/sidebar-nav-group/sidebar-n
 import { SidebarCollapseToggle } from '@/components/common/sidebar-collapse-toggle';
 import { ShepLogo } from '@/components/common/shep-logo';
 import { VersionBadge } from '@/components/common/version-badge';
+import { SsoAccountMenuSlot } from '@/components/common/sso-account-menu';
 import { FeatureListItem } from '@/components/common/feature-list-item';
 import { useSoundEnabled } from '@/hooks/use-sound-enabled';
 import { useAnimationsEnabled } from '@/hooks/use-animations-enabled';
@@ -364,6 +365,7 @@ export function AppSidebar({
 
       <SidebarFooter className="border-t p-2">
         <SidebarMenu>
+          <SsoAccountMenuSlot collapsed={collapsed} />
           <SidebarMenuItem>
             <div className="flex items-center gap-1">
               <TooltipProvider>

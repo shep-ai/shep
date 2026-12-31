@@ -10518,6 +10518,7 @@ export enum TelemetryEvent {
   FleetBreakerTripped = 'fleet.breaker.tripped',
   ApprovalAuditCompleted = 'approval.audit.completed',
   FleetControllerDecided = 'fleet.controller.decided',
+  WebSsoSignIn = 'web.sso.signin',
 }
 export enum TelemetryDisabledReason {
   Ci = 'ci',
@@ -10537,6 +10538,11 @@ export enum OnboardingStep {
   ProjectAdded = 'project-added',
   StartFromPrompt = 'start-from-prompt',
   TelemetryNotice = 'telemetry-notice',
+}
+export enum SsoSignInOutcome {
+  Succeeded = 'succeeded',
+  DeniedGroup = 'denied-group',
+  Failed = 'failed',
 }
 export enum CoordinationOutcome {
   Disabled = 'disabled',

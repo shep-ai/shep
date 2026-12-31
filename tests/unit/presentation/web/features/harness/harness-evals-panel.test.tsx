@@ -20,8 +20,8 @@ describe('HarnessEvalsPanel', () => {
   it('shows the baseline vs query-aware comparison of the selected run', async () => {
     render(<HarnessEvalsPanel initial={fixtureEvalListing} />);
     expect(await screen.findByTestId('harness-eval-report')).toBeDefined();
-    expect(screen.getByText('54,795')).toBeDefined();
-    expect(screen.getByText('13,640')).toBeDefined();
+    expect(screen.getByText((54795).toLocaleString())).toBeDefined();
+    expect(screen.getByText((13640).toLocaleString())).toBeDefined();
     expect(screen.getByText('-75%')).toBeDefined();
   });
 

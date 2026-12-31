@@ -2448,5 +2448,18 @@
       "agent_type": "Tipo de agente",
       "repository": "Repositorio"
     }
+  },
+  "sso": {
+    "signedInAs": "Sesión iniciada como {{name}}",
+    "signedIn": "Sesión iniciada",
+    "signOut": "Cerrar sesión",
+    "signingOut": "Cerrando sesión…",
+    "deniedTitle": "Acceso no concedido",
+    "deniedBody": "Has iniciado sesión, pero esta cuenta no puede usar este centro de control de Shep. Pide acceso a tu administrador o inicia sesión con otra cuenta.",
+    "deniedHint": "Para cambiar de cuenta, cierra primero la sesión en tu proveedor de identidad.",
+    "signInWithAnotherAccount": "Iniciar sesión con otra cuenta",
+    "errorTitle": "No se pudo completar el inicio de sesión",
+    "errorBody": "El proveedor de identidad no pudo completar el inicio de sesión. Puede que no esté disponible o que el inicio de sesión haya tardado demasiado.",
+    "retry": "Reintentar"
   }
 }

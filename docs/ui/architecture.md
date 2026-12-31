@@ -672,6 +672,26 @@ CLI bootstrap / dev-server
 3. **Always add `export const dynamic = 'force-dynamic'`** to server component pages that call `resolve()`.
 4. **Keep `serverExternalPackages` up to date** -- if a new `@shepai/core` dependency with native bindings is added, include it in the list.
 
+## Request Guard and Single Sign-On
+
+Every request passes `proxy.ts` (the Next.js proxy) before any page or route runs. It applies
+the pure policy in `@shepai/core/infrastructure/services/web-auth/request-guard` — Host check,
+then the credential, then the Origin/Referer and `Sec-Fetch-Site` checks — and the WebSocket
+upgrade listener applies the same policy to handshakes.
+
+With OpenID Connect configured (spec 156, [guide](../guides/single-sign-on.md)) the guard
+switches to SSO mode:
+
+| Piece | Where | Role |
+| ----- | ----- | ---- |
+| Auth routes | `app/api/auth/{login,callback,logout}/route.ts` | Thin adapters over the web-SSO use cases, resolved by string token; `404` with SSO off |
+| Route context | `lib/sso-route.ts` → core `sso-route-context.ts` | Public URLs, redirect URI and cookie names and attributes, shared with the proxy |
+| Account | `lib/sso-account.ts`, `hooks/sso-account-context.tsx` | The root layout reads the signed-in name server-side; `SsoAccountMenuSlot` in the sidebar footer renders only while SSO is on |
+| Result pages | `app/auth/{denied,error}/page.tsx` | Reachable without a session (GET only). `AppShell` renders them bare, without the data providers |
+
+A page without a session redirects to `/api/auth/login?returnTo=…`; an API call, server action
+or WebSocket gets `401`. The install token then authenticates only as a header.
+
 ## File Naming Conventions
 
 | Type       | Convention            | Example                    |

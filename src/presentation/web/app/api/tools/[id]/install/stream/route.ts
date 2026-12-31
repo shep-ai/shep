@@ -9,7 +9,7 @@
  * and no readable response, which made
  * `<img src="http://localhost:4050/api/tools/<id>/install/stream">` on any
  * page the operator visited a remote code execution primitive. POST puts it
- * behind the middleware's Origin check; the `autoInstall` gate in
+ * behind the proxy's Origin check; the `autoInstall` gate in
  * `InstallToolUseCase` is the second lock.
  */
 

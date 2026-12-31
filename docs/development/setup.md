@@ -302,7 +302,7 @@ during development:
 | `SHEP_HOME`     | Overrides the `~/.shep` home directory (database, logs, worktree metadata). Useful for an isolated scratch instance.     |
 | `DEBUG`         | Truthy → verbose CLI + deployment logging.                                                                              |
 | `DEBUG_SQL`     | Truthy → log every SQLite statement and migration step.                                                                 |
-| `SHEP_WEB_PORT` | **Internal, not an override.** The daemon writes the port it actually bound into this variable so the Next.js middleware can reject Host headers naming a different port (DNS-rebinding defence). |
+| `SHEP_WEB_PORT` | **Internal, not an override.** The daemon writes the port it actually bound into this variable so the Next.js proxy can reject Host headers naming a different port (DNS-rebinding defence). |
 
 > There is no `.shep/config.json`, and no `SHEP_PORT`, `SHEP_HOST`,
 > `SHEP_API_KEY` or `SHEP_LOG_LEVEL`. If you find those in older notes, they

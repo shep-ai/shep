@@ -11,6 +11,7 @@ Guides for using Shep AI CLI effectively.
 | [configuration.md](./configuration.md)                               | Settings, agents, and env vars          |
 | [cli-commands.md](./cli-commands.md)                                 | Complete CLI command reference          |
 | [web-ui.md](./web-ui.md)                                             | Web interface usage                     |
+| [single-sign-on.md](./single-sign-on.md)                             | Sign browsers in with OpenID Connect    |
 | [langgraph-agents.md](./langgraph-agents.md)                         | LangGraph agent system guide            |
 | [custom-worktree-provisioning.md](./custom-worktree-provisioning.md) | Custom worktree create / setup commands |
 | [spaces.md](./spaces.md)                                             | Keep personal and work knowledge apart  |

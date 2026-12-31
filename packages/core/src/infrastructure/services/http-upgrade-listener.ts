@@ -10,7 +10,7 @@ import { timingSafeTokenEquals } from './web-auth/web-auth-token.service.js';
 type UpgradeHandler = (req: IncomingMessage, socket: Duplex, head: Buffer) => unknown;
 export type UpgradeListener = (req: IncomingMessage, socket: Duplex, head: Buffer) => void;
 
-/** Status returned when the guard itself cannot run (mirrors the middleware). */
+/** Status returned when the guard itself cannot run (mirrors the proxy). */
 const HTTP_SERVICE_UNAVAILABLE = 503;
 /** Status returned for a handshake whose request-target cannot be parsed. */
 const HTTP_BAD_REQUEST = 400;
@@ -38,7 +38,7 @@ function reject(socket: Duplex, status: number): void {
 /**
  * Wrap a WebSocket upgrade handler (Next's HMR socket) in the control-center
  * request guard. Upgrades bypass the request listener — and so the Next.js
- * middleware — entirely, so without this an upgrade skips the Host, Origin
+ * proxy — entirely, so without this an upgrade skips the Host, Origin
  * and token checks every other request goes through.
  */
 export function createUpgradeListener(
@@ -53,7 +53,7 @@ export function createUpgradeListener(
     try {
       policy = readPolicy();
     } catch (error) {
-      // Same as the middleware: no token means no gate, so fail CLOSED.
+      // Same as the proxy: no token means no gate, so fail CLOSED.
       logger.error('[WebServer] Upgrade refused: authentication is unavailable', {
         error: error instanceof Error ? error.message : String(error),
       });
@@ -65,7 +65,7 @@ export function createUpgradeListener(
     try {
       // A request-target the URL parser rejects (e.g. `//[`) would otherwise
       // throw inside the `upgrade` event and take the whole server down.
-      request = guardRequestFromUpgrade(req);
+      request = guardRequestFromUpgrade(req, policy.sso?.sessionCookieName ?? null);
     } catch {
       reject(socket, HTTP_BAD_REQUEST);
       return;

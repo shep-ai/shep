@@ -138,8 +138,12 @@ error messages. Identity fields (agent account hash, GitHub username, GitHub own
 every statement; `DEBUG` (any truthy value — it is a plain truthy check, not a namespace filter)
 turns on verbose CLI/deployment logging. The web daemon's port comes from `shep start --port` /
 `shep ui --port`, not an env var — `SHEP_WEB_PORT` is *written* by the server and read only by
-the middleware's Host-header check. `SHEP_BIND_HOST`, `SHEP_ALLOW_PUBLIC_BIND`,
+the proxy's (`src/presentation/web/proxy.ts`) Host-header check. `SHEP_BIND_HOST`, `SHEP_ALLOW_PUBLIC_BIND`,
 `SHEP_ALLOWED_HOSTS` and `SHEP_WEB_REQUIRE_TOKEN` gate non-localhost access.
+`SHEP_PUBLIC_URL` plus `SHEP_OIDC_*` (`ISSUER`, `CLIENT_ID`, optional `CLIENT_SECRET[_FILE]`,
+`SCOPES`, `REQUIRED_GROUP`, `GROUPS_CLAIM`, `SESSION_TTL_HOURS`) turn on OpenID Connect sign-in
+for browsers (spec 156, [single-sign-on](./docs/guides/single-sign-on.md)); the install token then
+works only as a header, and `~/.shep/web-session-key` seals the session cookies.
 `SHEP_TELEMETRY_DISABLED=1`, `DO_NOT_TRACK=1` and `CI` force usage metrics off;
 `SHEP_POSTHOG_KEY` / `SHEP_POSTHOG_HOST` override the PostHog project key and host.
 

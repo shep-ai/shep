@@ -268,13 +268,25 @@ actually reads are:
 | `SHEP_ALLOW_PUBLIC_BIND` | Set to `1` to allow `SHEP_BIND_HOST` to leave the loopback interface.                                                                   |
 | `SHEP_ALLOWED_HOSTS`     | Extra `Host` header values to accept, for reverse-proxy setups.                                                                         |
 | `SHEP_WEB_REQUIRE_TOKEN` | Set to `1` to require the control-center token for HTML pages too, not just API routes.                                                 |
+| `SHEP_PUBLIC_URL` | Origin browsers use to reach Shep (e.g. `https://shep.example.com`). Required for single sign-on; the redirect URI is `<origin>/api/auth/callback`. |
+| `SHEP_OIDC_ISSUER` | OpenID Connect issuer URL. Setting any `SHEP_OIDC_*` variable turns single sign-on on; a partial configuration stops the daemon. |
+| `SHEP_OIDC_CLIENT_ID` | Client ID registered at the provider. Required for single sign-on. |
+| `SHEP_OIDC_CLIENT_SECRET` | Client secret for a confidential client. Omit for a public client (PKCE only). |
+| `SHEP_OIDC_CLIENT_SECRET_FILE` | File holding the client secret instead. Not together with `SHEP_OIDC_CLIENT_SECRET`. |
+| `SHEP_OIDC_SCOPES` | Space-separated scopes to request; must include `openid`. Default `openid profile email`. |
+| `SHEP_OIDC_REQUIRED_GROUP` | Group a user must have. Unset (the default) admits everyone the provider signs in. |
+| `SHEP_OIDC_GROUPS_CLAIM` | Claim (name or dot path) holding the groups. Default `groups`. |
+| `SHEP_OIDC_SESSION_TTL_HOURS` | Session lifetime in whole hours, 1 to 168. Default `12`. |
 
 ```bash
 DEBUG=1 shep feat new "Add dark mode"
 DEBUG_SQL=1 shep settings show
 ```
 
-`SHEP_WEB_PORT` also exists, but it is **published by** the daemon so the Next.js middleware can
+See [single-sign-on.md](./single-sign-on.md) for setting up OpenID Connect sign-in, provider
+notes and what changes for scripts and A2A clients.
+
+`SHEP_WEB_PORT` also exists, but it is **published by** the daemon so the Next.js proxy can
 reject `Host` headers naming a different port. Setting it yourself does not move the server.
 
 There are additional `SHEP_*` variables used internally by the test suite and by mock executors

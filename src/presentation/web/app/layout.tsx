@@ -8,6 +8,8 @@ import { getFeatureFlags } from '@/lib/feature-flags';
 import { getFabLayout } from '@/lib/fab-layout';
 import { FeatureFlagsProvider } from '@/hooks/feature-flags-context';
 import { FabLayoutProvider } from '@/hooks/fab-layout-context';
+import { SsoAccountProvider } from '@/hooks/sso-account-context';
+import { getSsoAccount } from '@/lib/sso-account';
 import { QueryProvider } from '@/components/providers/query-provider';
 import { I18nProvider } from '@/components/providers/i18n-provider';
 import { getLanguagePreference } from '@/lib/language';
@@ -47,6 +49,7 @@ export default async function RootLayout({
   const sidebarOpen = cookieStore.get('shep-sidebar-open')?.value === 'true';
   const shellVariant = parseShellVariant(cookieStore.get(SHELL_VARIANT_COOKIE)?.value);
   const { language, dir } = getLanguagePreference();
+  const ssoAccount = getSsoAccount((name) => cookieStore.get(name)?.value);
 
   let hasRepositories = false;
   try {
@@ -85,13 +88,15 @@ export default async function RootLayout({
           <QueryProvider>
             <FeatureFlagsProvider flags={getFeatureFlags()}>
               <FabLayoutProvider layout={getFabLayout()}>
-                <AppShell
-                  sidebarOpen={sidebarOpen}
-                  variant={shellVariant}
-                  initialHasRepositories={hasRepositories}
-                >
-                  {children}
-                </AppShell>
+                <SsoAccountProvider account={ssoAccount}>
+                  <AppShell
+                    sidebarOpen={sidebarOpen}
+                    variant={shellVariant}
+                    initialHasRepositories={hasRepositories}
+                  >
+                    {children}
+                  </AppShell>
+                </SsoAccountProvider>
               </FabLayoutProvider>
             </FeatureFlagsProvider>
           </QueryProvider>

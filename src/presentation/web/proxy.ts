@@ -1,13 +1,14 @@
 /**
- * Control-center middleware — authentication, Host and CSRF gate.
+ * Control-center proxy — authentication, Host and CSRF gate.
  *
  * Runs in front of every page and every `/api/*` route. The decision logic
  * lives in `lib/request-guard.ts`; this file is the Next.js adapter:
  * it reads the per-install token, translates a `NextRequest` into the
  * policy's input shape, and turns the decision into a response.
  *
- * Runs on the Node.js runtime because the token is persisted in SHEP_HOME and
- * compared with `crypto.timingSafeEqual`.
+ * A Next.js 16 proxy always runs on the Node.js runtime, which the gate needs:
+ * the token is persisted in SHEP_HOME and compared with `crypto.timingSafeEqual`.
+ * (Setting `runtime` in a proxy file fails the build, so there is no export.)
  */
 
 import { NextResponse, type NextRequest } from 'next/server';
@@ -21,8 +22,6 @@ import {
   evaluateRequest,
   type GuardPolicy,
 } from '@/lib/request-guard';
-
-export const runtime = 'nodejs';
 
 /**
  * Everything except Next's own immutable build output. Page requests are
@@ -43,7 +42,7 @@ const DENY_MESSAGES: Record<string, string> = {
 /** Status returned when the gate itself cannot run. */
 const HTTP_SERVICE_UNAVAILABLE = 503;
 
-export function middleware(request: NextRequest): NextResponse {
+export function proxy(request: NextRequest): NextResponse {
   let policy: GuardPolicy;
   try {
     policy = readGuardPolicy();
@@ -70,6 +69,10 @@ export function middleware(request: NextRequest): NextResponse {
       headerToken: request.headers.get(TOKEN_HEADER_NAME),
       cookieToken: request.cookies.get(SESSION_COOKIE_NAME)?.value ?? null,
       queryToken: request.nextUrl.searchParams.get(TOKEN_QUERY_PARAM),
+      search: request.nextUrl.search,
+      ssoCookie: policy.sso
+        ? (request.cookies.get(policy.sso.sessionCookieName)?.value ?? null)
+        : null,
     },
     policy,
     timingSafeTokenEquals
@@ -84,9 +87,15 @@ export function middleware(request: NextRequest): NextResponse {
     );
   }
 
-  const response = NextResponse.next();
+  const response =
+    decision.kind === 'redirect' ? NextResponse.redirect(decision.location) : NextResponse.next();
 
-  if (decision.setSessionCookie) {
+  // With SSO on, the raw install token must not live on in a browser cookie.
+  if (decision.clearLegacyCookie) {
+    response.cookies.delete(SESSION_COOKIE_NAME);
+  }
+
+  if (decision.kind === 'allow' && decision.setSessionCookie) {
     response.cookies.set({
       name: SESSION_COOKIE_NAME,
       value: policy.token,

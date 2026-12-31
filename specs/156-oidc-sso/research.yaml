@@ -1,0 +1,367 @@
+# Research Artifact (YAML)
+# This is the source of truth. Markdown is auto-generated from this file.
+
+name: oidc-sso
+summary: >
+  Use openid-client 6 (discovery, PKCE, state, nonce, ID token validation) behind a port for the
+  three sign-in routes, and keep the per-request check dependency-free: an AES-256-GCM sealed
+  session cookie verified with node:crypto against a per-install key in SHEP_HOME, plugged into the
+  existing pure request guard so pages, API, server actions and WebSocket upgrades share one rule.
+  Configuration is environment-only. Logout rotates the key, which for a single-user install is the
+  right meaning of "sign out". Proven against panva's certified oidc-provider running in-process.
+
+relatedFeatures:
+  - 149-agent-activity-stream
+  - 082-messaging-remote-control
+  - 133-telemetry
+
+technologies:
+  - TypeScript
+  - TypeSpec
+  - openid-client 6
+  - node:crypto (AES-256-GCM)
+  - Next.js 16 proxy
+  - oidc-provider (tests only)
+  - Vitest
+  - Playwright
+
+relatedLinks:
+  - title: openid-client
+    url: https://github.com/panva/openid-client
+  - title: authorizationCodeGrant (openid-client API)
+    url: https://jsr.io/@panva/openid-client/doc/~/authorizationCodeGrant
+  - title: oidc-provider (OpenID Certified OP)
+    url: https://github.com/panva/node-oidc-provider
+  - title: Next.js 16 — middleware renamed to proxy
+    url: https://nextjs.org/docs/messages/middleware-to-proxy
+  - title: Next.js proxy file convention
+    url: https://nextjs.org/docs/app/api-reference/file-conventions/proxy
+
+decisions:
+  - title: OIDC client library
+    chosen: >-
+      openid-client 6.9.1 (panva), used only inside one infrastructure adapter: discovery(),
+      buildAuthorizationUrl(), authorizationCodeGrant() with pkceCodeVerifier, expectedState and
+      expectedNonce, fetchUserInfo() and buildEndSessionUrl()
+    rejected:
+      - Hand-rolled flow on jose — re-implements discovery, JWKS rotation, iss/aud/azp/nonce/at_hash checks; every one is a place to get security wrong
+      - Auth.js / next-auth — v4 is legacy and v5 brings its own session model, cookies and route conventions that would sit beside, not inside, the existing request guard and the WebSocket upgrade path
+      - oauth4webapi directly — the lower layer openid-client is built on; same author and checks but more glue code for no gain
+    rationale: >-
+      openid-client is the reference Node relying-party library (OpenID Certified author, only
+      dependencies are jose and oauth4webapi, ESM, maintained: 6.9.1 published 2026-11-20). It does
+      the protocol checks the spec's success criteria list, so Shep's code is reduced to wiring and
+      policy. Isolating it behind a port keeps it out of the guard and replaceable.
+
+  - title: Session state
+    chosen: >-
+      Stateless session cookie sealed with AES-256-GCM (node:crypto) under a 32-byte per-install key
+      file `web-session-key` in SHEP_HOME (mode 0600, created on first use, same shape as
+      web-auth-token). Payload: version, sub, display name, issued-at, absolute expiry. Sign-out
+      rotates the key, which ends every browser session of the install.
+    rejected:
+      - SQLite session table — needs a migration and a database handle inside the proxy, which runs outside the DI container
+      - iron-session — an extra dependency and its own cookie handling for about forty lines of node:crypto; the web-auth modules are dependency-free on purpose so the proxy and the upgrade listener can import them
+      - Signed but unencrypted JWT — would expose the user's name and subject to anything that reads the cookie jar; encryption costs nothing extra
+      - In-memory session map — lost on daemon restart and not shared between the proxy bundle, route bundle and upgrade listener, which are separate module instances
+    rationale: >-
+      Single user means "sign out" correctly means "sign out everywhere", so rotating the key is a
+      complete revocation without server-side state. The key cache is keyed by path and file mtime
+      (one statSync per request) so a rotation by the logout route is seen at once by the proxy and
+      the upgrade listener even though they hold separate module instances.
+
+  - title: Sign-in flow state (state, nonce, PKCE verifier, return path)
+    chosen: >-
+      A second sealed cookie `shep_sso_flow`, Path=/api/auth/callback, SameSite=Lax, Max-Age 600,
+      cleared by the callback whatever its outcome
+    rejected:
+      - Server-side store keyed by state — same cross-bundle and restart problems as an in-memory session map
+      - Putting the verifier in the state parameter — the verifier would travel through the provider and the browser history
+    rationale: >-
+      Keeps the flow stateless and one-shot. Lax is required: the callback is a cross-site top-level
+      navigation from the provider, and Strict cookies are not sent on it.
+
+  - title: Cookie attributes
+    chosen: >-
+      Session cookie `__Host-shep_sso` (Secure, Path=/, no Domain) when the public URL is https;
+      `shep_sso` without Secure only for a loopback http public URL. httpOnly, SameSite=Lax.
+      A name distinct from today's raw-token `shep_session`, which is ignored and cleared while SSO
+      is on.
+    rejected:
+      - SameSite=Strict — the cookie set on the callback (reached cross-site) is withheld from the redirect that follows, which loops back to the provider
+    rationale: >-
+      CSRF protection does not rely on SameSite: the guard keeps its Origin/Referer check on every
+      state-changing request and its Sec-Fetch-Site check on /api. The __Host- prefix pins the cookie
+      to the exact origin.
+
+  - title: Where the code lives
+    chosen: >-
+      (1) Pure, dependency-free modules in infrastructure/services/web-auth/: sso-config.ts
+      (parse and validate env), sso-session.ts (seal, unseal, key file) and the extended
+      request-guard.ts; imported by the proxy and the upgrade listener, as web-auth-token is today.
+      (2) A port IWebSsoProvider (begin, complete, end-session URL) with an openid-client adapter.
+      (3) Use cases BeginSsoSignInUseCase, CompleteSsoSignInUseCase and SignOutSsoUseCase, which
+      apply the group rule, seal the session and record telemetry; the three routes resolve them by
+      string token. (4) The group rule as a pure domain function domain/shared/sso-group-admission.ts.
+    rejected:
+      - Doing the flow inside the route handlers — business logic in presentation, untestable without Next
+      - Running the OIDC flow inside the proxy — the proxy would need network access and the container
+    rationale: >-
+      The per-request check must run before the container exists (the existing precedent and
+      constraint); the flow itself is a normal use case with an injected port, so it is testable with
+      a double and the routes stay thin.
+
+  - title: Guard integration
+    chosen: >-
+      GuardPolicy gains `sso: SsoGuardPolicy | null`; GuardRequest gains the SSO cookie. With SSO on:
+      credentials are a valid session cookie or a header token (Bearer / x-shep-token) — the
+      ?token= query and the shep_session cookie are not credentials; an unauthenticated page GET
+      gets a new `redirect` decision to /api/auth/login?returnTo=<path>; an unauthenticated page
+      POST, /api request or WebSocket upgrade gets 401. /api/auth/login and /api/auth/callback pass
+      the Host check but are exempt from credential and Sec-Fetch-Site checks; /api/auth/logout is a
+      POST that needs a session and an allowed Origin. The public URL's host is added to the allowed
+      hosts and origins. With SSO off, evaluation is byte-for-byte today's.
+    rejected:
+      - A second, separate SSO guard in front of the existing one — two policies drift, and the upgrade path would need both
+    rationale: >-
+      The guard is already a pure function with a strong test suite and is shared by the proxy and the
+      upgrade listener, so one extension covers every surface and every existing test still pins the
+      SSO-off behaviour.
+
+  - title: Configuration
+    chosen: >-
+      Environment variables, parsed by parseSsoConfig(env) into Disabled | Enabled | Invalid(missing,
+      problems). Required together: SHEP_OIDC_ISSUER, SHEP_OIDC_CLIENT_ID, SHEP_PUBLIC_URL.
+      Optional: SHEP_OIDC_CLIENT_SECRET or SHEP_OIDC_CLIENT_SECRET_FILE (absent = public client,
+      PKCE only), SHEP_OIDC_SCOPES (default "openid profile email"), SHEP_OIDC_REQUIRED_GROUP,
+      SHEP_OIDC_GROUPS_CLAIM (default "groups", dot path allowed), SHEP_OIDC_SESSION_TTL_HOURS
+      (default 12, 1–168). Any SHEP_OIDC_* set without the required ones is Invalid. A non-https
+      public URL is Invalid unless its host is loopback.
+    rejected:
+      - Shep settings in the database — decided in the spec (lock-out risk, secret in the DB)
+      - Requiring a client secret — some providers register single-page or native clients without one; PKCE already binds the code
+    rationale: >-
+      Invalid stops `shep start` / `shep ui` before listening, and the proxy fails closed (503) if it
+      ever reads an Invalid config, so a typo can never mean "running unprotected".
+
+  - title: Where the groups come from
+    chosen: >-
+      The configured claim (dot path, e.g. realm_access.roles) from the validated ID token; if absent
+      and the provider has a userinfo endpoint, from userinfo. A string or an array of strings, exact
+      case-sensitive match. No required group configured = no claim read at all.
+    rejected:
+      - ID token only — several providers (Keycloak by default mapper choice, Authentik) put groups only in userinfo
+      - Resolving overage (Entra ID `_claim_names` / Graph API) — provider-specific; documented instead (emit group IDs or configure an app role)
+    rationale: >-
+      Covers Keycloak, Authentik, Dex, Okta, Google Workspace (via a groups scope where offered) and
+      Entra with group claims configured, with one small pure function.
+
+  - title: Live-provider testing
+    chosen: >-
+      Integration tests start panva's oidc-provider (OpenID Certified OP, dev dependency) in-process
+      on a random port and run the full flow through the real use cases and guard: success, wrong
+      state, replayed callback, wrong audience, expired session, missing group, group from userinfo.
+      One Playwright e2e signs in through the browser against the same provider. The SSO guide
+      documents a manual smoke run against Dex.
+    rejected:
+      - oauth2-mock-server — a mock that issues whatever tokens a test asks for; LESSONS.md (082) shows mocks only check what we think the protocol is
+      - Keycloak or Dex container in CI — Docker in every CI job and 20–60 s startup for no extra protocol coverage over a certified OP
+    rationale: >-
+      Satisfies the spec's live-provider criterion with a real, certified implementation that runs
+      anywhere Node runs.
+
+  - title: middleware.ts → proxy.ts
+    chosen: >-
+      Migrate src/presentation/web/middleware.ts to proxy.ts (export `proxy`, drop the `runtime`
+      export) as a behaviour-free first step, before adding SSO
+    rejected:
+      - Keep middleware.ts — deprecated in Next 16 and slated for removal; the file is being rewritten anyway (refactor before extending)
+    rationale: >-
+      Proxy runs on Node by default, which the guard needs; setting `runtime` in a proxy file fails
+      the build, so the export must go. Done first and alone so any regression is attributable.
+
+openQuestions: []
+
+content: |
+  ## Status
+
+  - **Phase:** Planning
+  - **Updated:** 2026-12-29
+
+  ## Findings That Shape the Design
+
+  - The proxy (today `middleware.ts`) and the WebSocket upgrade listener both call the pure
+    `evaluateRequest` in `web-auth/request-guard.ts` with a policy from `readGuardPolicy()`. Both
+    run outside the DI container, so the web-auth modules are dependency-free on purpose
+    (`web-auth-token.service.ts` explains this).
+  - Today an unauthenticated page GET is allowed and its response sets `shep_session` to the raw
+    install token. Off loopback that is full access for anyone; SSO mode must remove both the
+    bootstrap and the cookie.
+  - Telemetry events and their property enums are TypeSpec (`tsp/common/enums/telemetry.tsp`,
+    `TelemetryEventPropertyMap`), so the sign-in outcome needs `TelemetryEvent.WebSsoSignIn` and an
+    `SsoSignInOutcome` enum (`Succeeded`, `DeniedGroup`, `Failed`). There is still no entity and
+    no migration.
+  - Next.js is 16.4.6. `middleware.ts` is deprecated in favour of `proxy.ts`, which runs on Node and
+    must not export `runtime`.
+
+  ## Technology Decisions
+
+  ### OIDC client library
+
+  **Options considered:**
+
+  1. openid-client 6 behind a port
+  2. Hand-rolled on jose
+  3. Auth.js / next-auth
+  4. oauth4webapi directly
+
+  **Decision:** openid-client 6.9.1, only inside the `IWebSsoProvider` adapter.
+
+  **Rationale:** It performs discovery, PKCE (S256), state, nonce and full ID token validation
+  (signature via JWKS, iss, aud, exp, nonce), so each security success criterion maps onto a checked
+  library call. Auth.js would bring a second session system that the request guard and the upgrade
+  path do not know about.
+
+  ### Session state
+
+  **Options considered:**
+
+  1. Stateless AES-256-GCM sealed cookie, per-install key file, logout rotates the key
+  2. SQLite session table
+  3. iron-session
+  4. Signed (unencrypted) JWT
+
+  **Decision:** Option 1.
+
+  **Rationale:** No database inside the proxy, no new dependency, and complete revocation on
+  sign-out because the install has a single user. The key cache checks the file's mtime on each
+  request (one `statSync`) so the logout route, the proxy and the upgrade listener, which are
+  separate module instances, all see a rotation immediately.
+
+  ### Flow state and cookies
+
+  **Decision:** A one-shot sealed `shep_sso_flow` cookie (Path `/api/auth/callback`, Lax, 10 min)
+  holds state, nonce, PKCE verifier and the return path. The session cookie is `__Host-shep_sso`
+  (Secure, Lax, httpOnly) on https, or `shep_sso` on a loopback http public URL. Lax, not
+  Strict, because the callback is a cross-site navigation and Strict cookies are withheld from the
+  redirect after it, causing a login loop. CSRF protection stays with the guard's Origin/Referer
+  and Sec-Fetch-Site checks.
+
+  ### Where the code lives
+
+  | Piece | Layer | Notes |
+  | ----- | ----- | ----- |
+  | `sso-config.ts` | infrastructure/web-auth (pure) | `parseSsoConfig(env)` → Disabled / Enabled / Invalid |
+  | `sso-session.ts` | infrastructure/web-auth (node:crypto only) | seal, unseal, key file, rotate |
+  | `request-guard.ts` | infrastructure/web-auth (pure) | SSO mode: credentials, `redirect` decision, auth-route exemptions |
+  | `sso-group-admission.ts` | domain/shared (pure) | dot-path claim lookup, string or array, exact match |
+  | `IWebSsoProvider` | application/ports/output | begin, complete, end-session URL |
+  | `OpenIdClientSsoProvider` | infrastructure | openid-client adapter, discovery cached per process, failures not cached |
+  | `BeginSsoSignInUseCase`, `CompleteSsoSignInUseCase`, `SignOutSsoUseCase` | application | group rule, sealing, telemetry |
+  | `app/api/auth/{login,callback,logout}/route.ts` | presentation | thin, resolve use cases by string token |
+  | `proxy.ts` | presentation | adapter: cookie in, redirect / deny / allow out |
+
+  ### Guard behaviour with SSO on
+
+  | Request | No valid credential | Valid session cookie | Header token |
+  | ------- | ------------------- | -------------------- | ------------ |
+  | Page GET | 302 → `/api/auth/login?returnTo=` | allow | allow |
+  | Page POST (server action) | 401 | allow if Origin allowed | allow if Origin allowed |
+  | `/api/*` | 401 JSON | allow (Sec-Fetch-Site + Origin checks) | allow |
+  | WebSocket upgrade | 401 | allow if Origin allowed | allow |
+  | `/api/auth/login`, `/api/auth/callback` | allow (Host check only) | allow | allow |
+  | `/api/auth/logout` (POST) | 401 | allow if Origin allowed | — |
+  | `/auth/denied`, `/auth/error` pages (GET only, no data) | allow | allow | allow |
+  | Webhook paths | unchanged (self-authenticated) | unchanged | unchanged |
+
+  `?token=` and the raw-token `shep_session` cookie never authenticate while SSO is on. The
+  `returnTo` value must be a same-origin path starting with a single `/`; anything else becomes `/`.
+
+  ### Configuration
+
+  | Variable | Required | Default | Meaning |
+  | -------- | -------- | ------- | ------- |
+  | `SHEP_OIDC_ISSUER` | yes | — | Issuer URL; discovery at `/.well-known/openid-configuration` |
+  | `SHEP_OIDC_CLIENT_ID` | yes | — | Client id registered at the provider |
+  | `SHEP_PUBLIC_URL` | yes | — | Browser-facing base URL; redirect URI is `<url>/api/auth/callback`. https unless loopback |
+  | `SHEP_OIDC_CLIENT_SECRET` / `_FILE` | no | — | Confidential client; absent = public client with PKCE |
+  | `SHEP_OIDC_SCOPES` | no | `openid profile email` | Add e.g. `groups` where the provider needs it |
+  | `SHEP_OIDC_REQUIRED_GROUP` | no | — | Unset = admit every authenticated user |
+  | `SHEP_OIDC_GROUPS_CLAIM` | no | `groups` | Dot path, e.g. `realm_access.roles` |
+  | `SHEP_OIDC_SESSION_TTL_HOURS` | no | `12` | 1–168, absolute (not sliding) |
+
+  Any `SHEP_OIDC_*` without all required variables, a non-https non-loopback public URL, or an out
+  of range TTL is Invalid: the daemon refuses to start and names the problem; the proxy answers 503
+  if it ever reads an Invalid config.
+
+  ### Groups
+
+  Read only when a required group is configured: from the validated ID token, falling back to
+  userinfo when the claim is absent there. Entra ID group overage (`_claim_names`) is treated as
+  "no groups" and documented (configure group IDs or an app role instead).
+
+  ### Live-provider testing
+
+  `oidc-provider` (OpenID Certified, dev dependency) runs in-process in integration tests and in
+  one Playwright e2e. Mocks such as oauth2-mock-server were rejected because they only check our
+  own idea of the protocol (LESSONS.md, spec 082). A manual Dex smoke run is documented in the
+  guide.
+
+  ### middleware.ts → proxy.ts
+
+  Migrated first, with no behaviour change, because the file is deprecated in Next 16 and is about
+  to be rewritten. The `runtime` export is removed, since a proxy file that sets it fails the
+  build.
+
+  ## Library Analysis
+
+  | Library | Version | Purpose | Pros | Cons |
+  | ------- | ------- | ------- | ---- | ---- |
+  | openid-client | 6.9.1 | Relying party flow | Certified author, full ID token validation, PKCE, small deps (jose, oauth4webapi), ESM | ESM-only (core is already ESM) |
+  | oidc-provider | 9.16.4 | Test OP (dev only) | OpenID Certified, in-process, no Docker | Brings koa into dev dependencies |
+  | jose | 6.3.1 | (transitive) | JWKS and JWT | Not used directly |
+  | next-auth | 4.24.15 | rejected | Popular | Own session system, legacy v4 |
+  | iron-session | 9.1.1 | rejected | Simple sealing | Extra dependency for ~40 lines of node:crypto |
+  | oauth2-mock-server | 9.5.0 | rejected | Easy test setup | A mock, not a real OP |
+
+  ## Security Considerations
+
+  - **Fail closed:** an Invalid config stops startup; a key file that cannot be read or created
+    makes the proxy answer 503, as the token does today.
+  - **No raw-token browser path with SSO on:** `?token=` and `shep_session` are not credentials,
+    and `shep_session` is cleared. The install token is a header credential only.
+  - **Protocol checks:** PKCE S256, state, nonce, issuer, audience, expiry and signature are all
+    checked by openid-client. The flow cookie is one-shot and expires after 10 minutes, so a
+    replayed callback fails.
+  - **Session cookie:** AES-256-GCM with a random 96-bit IV per seal, so tampering fails
+    authentication; absolute expiry inside the sealed payload; `__Host-` prefix and Secure on
+    https; httpOnly; key file 0600.
+  - **Revocation:** sign-out rotates the key, ending all sessions; deleting `web-session-key`
+    does the same by hand.
+  - **CSRF and rebinding:** Host, Origin/Referer and Sec-Fetch-Site checks are unchanged and apply
+    to SSO-authenticated requests; logout is a POST with an Origin check.
+  - **Open redirect:** `returnTo` accepts only same-origin paths (one leading `/`, no `//` or
+    `/\`).
+  - **Secrets:** the client secret comes from the environment or a file and is never logged,
+    stored or sent to telemetry. Error pages and logs name the failure class only.
+  - **Telemetry:** one `web.sso.signin` event with an `SsoSignInOutcome` enum; never subject,
+    email, group names or issuer.
+  - **WebSocket:** the upgrade listener evaluates the same policy, so terminal and HMR sockets
+    need the session as well.
+
+  ## Performance Implications
+
+  - Per request: one `statSync` on the key file and one AES-GCM open of a cookie under 1 KB
+    (microseconds). No network and no database on the hot path.
+  - Discovery and JWKS are fetched on the first sign-in and cached for the process lifetime, with
+    openid-client handling key rotation. A failed discovery is not cached, so a provider outage
+    recovers without a restart.
+  - SSO off: one extra env parse at policy read; otherwise unchanged.
+
+  ## Open Questions
+
+  All questions resolved.
+
+  ---
+
+  _Updated by `/shep-kit:research` — proceed with `/shep-kit:plan`_

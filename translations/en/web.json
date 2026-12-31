@@ -2448,5 +2448,18 @@
       "agent_type": "Agent type",
       "repository": "Repository"
     }
+  },
+  "sso": {
+    "signedInAs": "Signed in as {{name}}",
+    "signedIn": "Signed in",
+    "signOut": "Sign out",
+    "signingOut": "Signing out…",
+    "deniedTitle": "Access not granted",
+    "deniedBody": "You signed in, but this account is not allowed to use this Shep control center. Ask your administrator for access, or sign in with another account.",
+    "deniedHint": "To switch accounts, sign out of your identity provider first.",
+    "signInWithAnotherAccount": "Sign in with another account",
+    "errorTitle": "Sign-in could not be completed",
+    "errorBody": "The identity provider could not complete the sign-in. It may be unreachable, or the sign-in took too long.",
+    "retry": "Try again"
   }
 }

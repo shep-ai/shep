@@ -1,5 +1,61 @@
 # Lessons Learned
 
+## A server component cannot import values from a 'use client' module
+
+`/auth/denied` (a server page) imported the `SsoStatusVariant` constant from the `'use client'`
+card module. On the server every export of a client module is a client reference, so
+`SsoStatusVariant.Denied` was not `'denied'` and the page rendered the *error* text. The unit
+tests and stories render on the client and never saw it; only a browser against the production
+build did. Rules: constants, enums and helpers a server component needs live in a module
+without `'use client'` (here `sso-status-variant.ts`); a page that passes a prop across the
+server/client boundary gets an e2e assertion on what it actually renders.
+
+## Behind a reverse proxy, an OIDC callback must name the registered redirect URI
+
+openid-client's `authorizationCodeGrant(config, currentUrl)` derives the `redirect_uri` it
+sends to the token endpoint from `currentUrl`. Behind a reverse proxy the route's `request.url`
+is the internal one (`http://localhost:4050/...`), so the exchange names a redirect URI the
+provider never registered and fails with `invalid_grant`. The callback route passes
+`<SHEP_PUBLIC_URL>/api/auth/callback` plus the request's query instead, and a route test asserts
+it with an internal request URL. Any code that hands a request URL to an OAuth library must build
+it from the configured public origin.
+
+## An e2e spec that needs its own daemon must run the release build
+
+Playwright's shared `webServer` already runs `next dev` on `src/presentation/web`, and Next
+refuses a second dev server on the same directory. A spec that starts its own `shep ui` with a
+different environment (the SSO spec) therefore runs `node dist/src/presentation/cli/index.js ui`
+against the `web/` bundle in production mode (`tests/e2e/web/helpers/shep-ui-daemon.ts`), fails
+loudly if `pnpm build:release` has not run, and waits for the process to exit in `stop()` so no
+daemon outlives the spec.
+
+## Ask before widening a feature branch's scope
+
+On spec 156 (OIDC SSO) I bumped 11 vulnerable dependencies and fixed a git-locale bug on the
+feature branch because the local checks surfaced them, without asking. The user had to ask why
+unrelated packages changed, and both fixes were moved to their own branches. "Own every failure"
+means fix it, not fix it silently inside an unrelated feature: when a check surfaces work outside
+the spec, stop, say what it is and ask whether it goes on this branch, a separate branch, or
+later. Planned refactors the spec relies on (the middleware.ts → proxy.ts move) must be named in
+the summary the user approves, not only in research.yaml.
+
+## A test that asserts formatted numbers must not assume the machine's locale
+
+`harness-evals-panel.test.tsx` expected `54,795`, but the component formats with
+`toLocaleString()` and the test ran on a `de_DE` machine, which prints `54.795`; CI (en-US)
+never saw it. When a component formats with the runtime locale on purpose, build the expected
+string with the same call (`(54795).toLocaleString()`); when the format is part of the contract,
+pass an explicit locale in the component. Run a suspicious suite once with another `LANG`.
+
+## Parsing a tool's messages needs that tool's messages in English
+
+`GitPrService` classifies failures by git's text ("diverged", "CONFLICT", "not a valid branch").
+On a `de_DE` machine git translates them, so `syncMain` reported `GIT_ERROR` instead of
+`SYNC_FAILED` and six integration tests failed; CI (English) never noticed, and the test built
+its own `execFile` instead of the production one. The shared `createExecFunction` now runs git
+with `LC_ALL=C`. Rules: any adapter that matches a CLI's human-readable output must pin its
+message locale, and integration tests must run the production `ExecFunction`, not a copy.
+
 ## A retry loop around an exclusive resource is not a queue
 
 Two e2e files start `shep ui` from source, and Next.js allows one `next dev` per directory. A

@@ -1,0 +1,45 @@
+feature:
+  id: '156-oidc-sso'
+  name: 'oidc-sso'
+  number: 156
+  branch: 'feat/156-oidc-sso'
+  lifecycle: 'review'
+  createdAt: '2026-12-29T22:07:34Z'
+
+status:
+  phase: 'ready-for-review'
+  progress:
+    completed: 15
+    total: 15
+    percentage: 100
+  currentTask: null
+  lastUpdated: '2026-12-30T11:45:31Z'
+  lastUpdatedBy: 'shep-kit:implement'
+
+validation:
+  lastRun: null
+  gatesPassed: []
+  autoFixesApplied: []
+
+tasks:
+  current: null
+  blocked: []
+  failed: []
+
+checkpoints:
+  - phase: 'feature-created'
+    completedAt: '2026-12-29T22:07:34Z'
+    completedBy: 'shep-kit:new-feature'
+  - phase: 'research-complete'
+    completedAt: '2026-12-29T22:20:28Z'
+    completedBy: 'shep-kit:research'
+  - phase: 'plan-complete'
+    completedAt: '2026-12-30T07:24:46Z'
+    completedBy: 'shep-kit:plan'
+  - phase: 'implementation-complete'
+    completedAt: '2026-12-30T11:45:44Z'
+    completedBy: 'shep-kit:implement'
+
+errors:
+  current: null
+  history: []

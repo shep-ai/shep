@@ -30,6 +30,12 @@
  *
  * Resolution is cached per executable name: this function is called for every
  * git invocation and a PATH walk per call would be a real cost.
+ *
+ * Git always runs with `LC_ALL=C`. Git services classify failures by git's own
+ * messages ("CONFLICT", "diverged", "not a valid branch"); under a translated
+ * locale (de_DE, fr_FR, …) git localises them and every such failure fell back
+ * to a generic error. File names and commit text are bytes to git, so the C
+ * locale changes only the language of its messages.
  */
 
 import { execFile } from 'node:child_process';
@@ -58,6 +64,24 @@ export interface ExecFunctionDeps {
 
 const defaultExecFileAsync = promisify(execFile) as unknown as ExecFileAsync;
 
+/** The executable whose messages Shep parses and therefore pins to English. */
+const GIT_EXECUTABLE = 'git';
+
+/** The locale that disables message translation (POSIX "C"). */
+const UNTRANSLATED_LOCALE = 'C';
+
+type ExecOptions = { env?: NodeJS.ProcessEnv } & Record<string, unknown>;
+
+/** Options for `file`: git gets `LC_ALL=C` over the caller's env (or the process env). */
+function withMessageLocale(file: string, options: object | undefined): object | undefined {
+  if (file !== GIT_EXECUTABLE) return options;
+  const given = (options ?? {}) as ExecOptions;
+  return {
+    ...given,
+    env: { ...(given.env ?? process.env), LC_ALL: UNTRANSLATED_LOCALE },
+  };
+}
+
 const defaultResolveExecutable = (file: string): Promise<string | null> =>
   Promise.resolve(
     findWindowsShim(file, { env: process.env, cwd: process.cwd(), isFile: isRegularFile })
@@ -78,7 +102,8 @@ export function createExecFunction(overrides: Partial<ExecFunctionDeps> = {}): E
   };
 
   if (!deps.isWindows) {
-    return (file, args, options) => deps.execFileAsync(file, args, options);
+    return (file, args, options) =>
+      deps.execFileAsync(file, args, withMessageLocale(file, options));
   }
 
   const resolutions = new Map<string, Promise<string | null>>();
@@ -94,7 +119,7 @@ export function createExecFunction(overrides: Partial<ExecFunctionDeps> = {}): E
     const resolved = await resolveOnce(file);
     const launch = planWindowsLaunch(file, args, resolved, deps.comspec);
     return deps.execFileAsync(launch.file, launch.args, {
-      ...options,
+      ...withMessageLocale(file, options),
       ...(launch.verbatim ? { windowsVerbatimArguments: true } : {}),
       windowsHide: true,
     });

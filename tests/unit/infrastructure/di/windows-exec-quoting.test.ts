@@ -209,7 +209,10 @@ describe('createExecFunction', () => {
     expect(resolveExecutable).not.toHaveBeenCalled();
     expect(execFileAsync).toHaveBeenCalledWith('git', ['push', 'origin', '--', 'feat/x'], {
       cwd: '/repo',
+      // Git always runs with an untranslated message locale (see exec-function.ts).
+      env: expect.objectContaining({ LC_ALL: 'C' }),
     });
+    expect(execFileAsync.mock.calls[0][2]).not.toHaveProperty('shell');
   });
 
   it('keeps the argv array for a resolved .exe on windows', async () => {

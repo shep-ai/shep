@@ -2448,5 +2448,18 @@
       "agent_type": "Agententyp",
       "repository": "Repository"
     }
+  },
+  "sso": {
+    "signedInAs": "Angemeldet als {{name}}",
+    "signedIn": "Angemeldet",
+    "signOut": "Abmelden",
+    "signingOut": "Abmeldung läuft…",
+    "deniedTitle": "Zugriff nicht gewährt",
+    "deniedBody": "Du bist angemeldet, aber dieses Konto darf dieses Shep-Kontrollzentrum nicht verwenden. Bitte deine Administration um Zugriff oder melde dich mit einem anderen Konto an.",
+    "deniedHint": "Um das Konto zu wechseln, melde dich zuerst bei deinem Identitätsanbieter ab.",
+    "signInWithAnotherAccount": "Mit einem anderen Konto anmelden",
+    "errorTitle": "Anmeldung konnte nicht abgeschlossen werden",
+    "errorBody": "Der Identitätsanbieter konnte die Anmeldung nicht abschließen. Er ist möglicherweise nicht erreichbar, oder die Anmeldung hat zu lange gedauert.",
+    "retry": "Erneut versuchen"
   }
 }

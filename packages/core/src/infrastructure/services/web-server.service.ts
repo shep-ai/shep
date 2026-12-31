@@ -20,6 +20,7 @@ import { createRequestListener } from './http-request-listener.js';
 import { createUpgradeListener } from './http-upgrade-listener.js';
 import { readGuardPolicy } from './web-auth/guard-policy.js';
 import type { GuardPolicy } from './web-auth/request-guard.js';
+import { enabledSsoConfig, parseSsoConfig, type SsoConfigResult } from './web-auth/sso-config.js';
 
 type NextApp = ReturnType<typeof next>;
 
@@ -30,7 +31,7 @@ export const BIND_HOST_ENV = 'SHEP_BIND_HOST';
 export const ALLOW_PUBLIC_BIND_ENV = 'SHEP_ALLOW_PUBLIC_BIND';
 
 /**
- * Environment variable the service publishes so the Next.js middleware can
+ * Environment variable the service publishes so the Next.js proxy can
  * validate Host headers against the port actually in use (the CLI picks a
  * free port at startup, so it is not a constant).
  */
@@ -93,14 +94,17 @@ export function resolveBindHost(
 export interface WebServerDeps {
   createNextApp: typeof next;
   createHttpServer: typeof http.createServer;
-  /** Guard policy applied to WebSocket upgrades (they bypass the middleware). */
+  /** Guard policy applied to WebSocket upgrades (they bypass the proxy). */
   readUpgradePolicy: () => GuardPolicy;
+  /** Single sign-on configuration from the environment (spec 156). */
+  readSsoConfig: () => SsoConfigResult;
 }
 
 const defaultDeps: WebServerDeps = {
   createNextApp: next,
   createHttpServer: http.createServer,
   readUpgradePolicy: readGuardPolicy,
+  readSsoConfig: () => parseSsoConfig(),
 };
 
 /**
@@ -209,6 +213,8 @@ export class WebServerService implements IWebServerService {
       }
     }
 
+    this.checkSsoConfig();
+
     // Bind to SHEP_BIND_HOST (default: localhost), refusing anything outside
     // the loopback interface without an explicit opt-in. Next's own hostname
     // is always 'localhost' so it generates correct relative URLs regardless
@@ -222,7 +228,7 @@ export class WebServerService implements IWebServerService {
       console.warn(`[WebServerService] ${warning}`);
     }
 
-    // Publish the port so `middleware.ts` can reject Host headers that name a
+    // Publish the port so `proxy.ts` can reject Host headers that name a
     // different port (DNS rebinding defence).
     process.env[WEB_PORT_ENV] = String(port);
 
@@ -244,7 +250,7 @@ export class WebServerService implements IWebServerService {
       server.on('error', reject);
 
       // Forward WebSocket upgrades to Next.js for HMR/Fast Refresh. Only dev
-      // mode has an HMR socket, and an upgrade never reaches the middleware,
+      // mode has an HMR socket, and an upgrade never reaches the proxy,
       // so the listener re-applies its Host/Origin/token guard itself.
       if (dev) {
         server.on(
@@ -266,6 +272,20 @@ export class WebServerService implements IWebServerService {
    * Gracefully stop the server.
    * Destroys active connections to avoid hanging on keep-alive sockets.
    */
+  /**
+   * Refuse to start on a broken single sign-on configuration rather than
+   * serving a control center whose every request answers 503. Logs only the
+   * issuer host and whether a group is required: the client id and secret
+   * stay out of the daemon log.
+   */
+  private checkSsoConfig(): void {
+    const config = enabledSsoConfig(this.deps.readSsoConfig());
+    if (!config) return;
+    const group = config.requiredGroup ? 'group required' : 'no group required';
+    // eslint-disable-next-line no-console
+    console.info(`[WebServerService] Single sign-on via ${new URL(config.issuer).host} (${group})`);
+  }
+
   async stop(): Promise<void> {
     if (this.isShuttingDown) return;
     this.isShuttingDown = true;
